@@ -429,7 +429,7 @@
       .guest-tiles { position: absolute; top: 74px; left: 10px; right: 10px; display: flex; gap: 6px; z-index: 5; pointer-events: none; }
       .guest-tile { flex: 1; max-width: 112px; aspect-ratio: 3 / 4; border-radius: 12px; overflow: hidden; background: #111; border: 2px solid rgba(255,255,255,.4); position: relative; display: none; }
       .guest-tile.on { display: block; }
-      .guest-tile.empty { display: block; background: rgba(255,255,255,.08); border: 2px dashed rgba(255,255,255,.35); }
+      .guest-tile.empty { display: block; background: rgba(255,255,255,.14); border: 2px dashed rgba(255,255,255,.35); } /* v61: halki seat — .08 se kaali dikhti thi */
       .mode-tabs { display: flex; gap: 8px; margin: .2rem 0 .9rem; }
       .mode-tab { flex: 1; padding: .65rem .2rem; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 800; font-size: .78rem; cursor: pointer; }
       .mode-tab.on { background: var(--brand); border-color: var(--brand); color: #fff; }
@@ -445,8 +445,9 @@
       .guest-tiles.audio-mode .guest-tile { max-width: none; aspect-ratio: 1 / 1; }
       .guest-tile.empty { pointer-events: auto; cursor: pointer; }
       .guest-tile .seat-chair { display: none; }
-      .guest-tile.empty .seat-chair { display: flex; position: absolute; inset: 0; flex-direction: column; align-items: center; justify-content: center; color: rgba(255,255,255,.75); gap: 2px; }
+      .guest-tile.empty .seat-chair { display: flex; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); flex-direction: column; align-items: center; justify-content: center; color: rgba(255,255,255,.75); gap: 2px; } /* v61: icon bilkul beech mein — inset:0 + flex se Multi-Guest ki lambi seat mein icon upar chala jata tha */
       .guest-tile.empty .seat-chair svg { width: 2rem; height: 2rem; }
+      .guest-tiles:not(.audio-mode) .guest-tile.empty .seat-chair svg { width: 3rem; height: 3rem; } /* v61: Multi-Guest ki lambi seat mein icon bada */
       .guest-tile.empty .seat-chair b { font-size: 1.1rem; line-height: 1; }
       .guest-tiles:not(.audio-mode) .guest-tile.empty .seat-chair b { display: none; } /* v60: Multi-Guest khaali seat mein "+" chhupao — neeche "+ Join" likha hai, do "+" galat lagenge */
       .guest-tile .geq { display: none; position: absolute; right: 6px; bottom: 5px; }
@@ -2131,7 +2132,7 @@
           var seat = ordered[i] || null;
           var vid = tile.querySelector("video");
           var nm = tile.querySelector(".gname");
-          if (!seat) { tile.classList.remove("on"); tile.classList.remove("audio"); if (vid.srcObject) vid.srcObject = null; detachEqTile(tile); /* v38: khaali seat — bars band */ var _m = tile.querySelector(".gmute"); if (_m) { _m.classList.remove("show"); _m.onclick = null; } tile.onclick = null; var guestsOn = room && room.data && room.data.multiGuest !== false && room.data.mode !== 'video'; if (isAudio) { tile.classList.add("empty"); nm.textContent = ""; if (!room.isHost) { tile.onclick = (function(sn){ return function(){ requestGuest(sn); }; })(i + 1); } else { tile.onclick = null; /* v46: host ke liye invite wala tareeqa khatam — khaali seat dabane se kuch nahi hota, sirf guest request se seat milti hai */ } } else if (guestsOn) { tile.classList.add("empty"); nm.textContent = room.isHost ? "Empty seat" : "+ Join"; if (!room.isHost) { tile.onclick = (function(sn){ return function(){ requestGuest(sn); }; })(i + 1); } else { tile.onclick = null; /* v46: host ke liye invite wala tareeqa khatam — khaali seat dabane se kuch nahi hota, sirf guest request se seat milti hai */ } } else { tile.classList.remove("empty"); nm.textContent = ""; } continue; }
+          if (!seat) { tile.classList.remove("on"); tile.classList.remove("audio"); if (vid.srcObject) vid.srcObject = null; detachEqTile(tile); /* v38: khaali seat — bars band */ var _m = tile.querySelector(".gmute"); if (_m) { _m.classList.remove("show"); _m.onclick = null; } tile.onclick = null; var guestsOn = room && room.data && room.data.multiGuest !== false && room.data.mode !== 'video'; if (isAudio) { tile.classList.add("empty"); nm.textContent = ""; if (!room.isHost) { tile.onclick = (function(sn){ return function(){ requestGuest(sn); }; })(i + 1); } else { tile.onclick = null; /* v46: host ke liye invite wala tareeqa khatam — khaali seat dabane se kuch nahi hota, sirf guest request se seat milti hai */ } } else if (guestsOn) { tile.classList.add("empty"); nm.textContent = room.isHost ? "Empty" : "+ Join"; if (!room.isHost) { tile.onclick = (function(sn){ return function(){ requestGuest(sn); }; })(i + 1); } else { tile.onclick = null; /* v46: host ke liye invite wala tareeqa khatam — khaali seat dabane se kuch nahi hota, sirf guest request se seat milti hai */ } } else { tile.classList.remove("empty"); nm.textContent = ""; } continue; }
           tile.classList.add("on"); tile.classList.remove("empty"); tile.onclick = null;
           var mute = tile.querySelector(".gmute"); // v31: mute button / indicator
           if (mute) {
