@@ -108,7 +108,9 @@
         padding: .65rem .9rem .55rem;
         flex: 0 0 auto;
       }
-      .brandmark { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+      .brandmark { display: flex; align-items: center; gap: .5rem; min-width: 0; cursor: pointer; } /* v68: logo/name Home link — click se Home page */
+      .brandmark:hover { opacity: .82; } /* v68: hover feedback */
+      .brandmark:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 9px; } /* v68: keyboard focus */
       .brandmark .dot {
         width: 30px; height: 30px; border-radius: 9px; flex: 0 0 auto;
         background: var(--brand); color: #fff;
@@ -859,7 +861,7 @@
 
       <!-- ===== Top bar ===== -->
       <header class="topbar">
-        <div class="brandmark">
+        <div class="brandmark" id="brandHomeBtn" role="button" tabindex="0" title="Home" aria-label="Chai Live — go to Home">
           <img class="brand-img" src="/icon-192.png" alt="">
           <h1>Chai <span>Live</span></h1>
         </div>
@@ -1719,6 +1721,13 @@
       document.querySelectorAll(".tab").forEach(function(t){
         t.addEventListener("click", function(){ showScreen(t.getAttribute("data-screen")); });
       });
+      /* v68: topbar logo/name (Chai Live) click → Home page — har screen se (room khula ho to topbar room ke neeche chhupa hota hai, is liye live nahi chhootta) */
+      (function(){
+        var b = $("brandHomeBtn");
+        if (!b) return;
+        b.addEventListener("click", function(){ showScreen("home"); });
+        b.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); showScreen("home"); } });
+      })();
       document.querySelectorAll("#homeModeTabs .mode-tab").forEach(function(b){ // v24
         b.addEventListener("click", function(){
           homeMode = b.getAttribute("data-mode");
