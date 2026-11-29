@@ -48,7 +48,7 @@ const OWNER_EMAIL = (process.env.OWNER_EMAIL || "younusthaheem07@gmail.com").toL
 // Client ID nahi hai to Google button "not set up" batayega — email login tab bhi poora kaam karta hai.
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "";
 const OTP_EXPIRY_MS = 10 * 60 * 1000; // OTP 10 minute mein expire
-const OTP_RESEND_MS = 60 * 1000; // dobara OTP 60 second ke baad
+const OTP_RESEND_MS = 45 * 1000; // V77: dobara OTP 45 second ke baad (picture ke mutabiq)
 const OTP_MAX_SEND_PER_HOUR = 5; // ek email par ghante mein zyada se zyada 5 OTP
 const OTP_MAX_ATTEMPTS = 5; // ek OTP par zyada se zyada 5 ghalat koshishein
 const VERIFY_TOKEN_MS = 15 * 60 * 1000; // OTP verify ke baad ka token 15 minute
@@ -1029,6 +1029,25 @@ function ageFromDob(dob) {
   if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age--;
   return age;
 }
+// V77: picture ke password rules — naye password (signup + reset) ke liye.
+// Purane account ka login password is se nahi badalta — legacy login waisa hi chalta hai.
+function isStrongPassword(p) {
+  if (typeof p !== "string" || p.length < 8) return "Password must be at least 8 characters.";
+  if (!/[A-Z]/.test(p)) return "Password needs at least one uppercase letter.";
+  if (!/[0-9]/.test(p)) return "Password needs at least one number.";
+  return "";
+}
+function isValidChosenId(id) { return /^[A-Za-z0-9]{3,20}$/.test(id); }
+function chosenIdTaken(users, id) {
+  const low = String(id).toLowerCase();
+  return Object.keys(users).some(function(k){ return users[k] && (k.toLowerCase() === low || String(users[k].id || "").toLowerCase() === low); });
+}
+// V77: signup mein age seedha dropdown se aati hai; purana DOB tareeqa bhi chalta rahe.
+function signupAge(data, dob) {
+  const a = parseInt(data && data.age, 10);
+  if (!isNaN(a) && a > 0) return a;
+  return ageFromDob(typeof dob === "string" ? dob : "");
+}
 function loadOtps() { try { const o = JSON.parse(fs.readFileSync(OTPS_FILE, "utf8")); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
 function saveOtps(o) { try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(OTPS_FILE, JSON.stringify(o)); return true; } catch (e) { console.error("otps.json save nahi hua:", e.message); return false; } }
 // OTP email bhejein — SMTP set hai to asal email, warna test mode (code response mein wapas).
@@ -1160,28 +1179,34 @@ function handleAuthSignup(data, res) {
   const confirm = typeof data.confirmPassword === "string" ? data.confirmPassword : "";
   const displayName = typeof data.displayName === "string" ? data.displayName.trim() : "";
   const dob = typeof data.dob === "string" ? data.dob.trim() : "";
+  const userId = typeof data.userId === "string" ? data.userId.trim() : ""; // V77: Choose User ID (optional)
   const verifyToken = typeof data.verifyToken === "string" ? data.verifyToken : "";
   if (!isValidEmail(email)) return sendJSON(res, 400, { ok: false, error: "Please enter a valid email address." });
   if (!checkVerifyToken(email, verifyToken, "signup")) return sendJSON(res, 400, { ok: false, error: "Please verify your email with the OTP code first." });
-  if (password.length < 6) return sendJSON(res, 400, { ok: false, error: "Password must be at least 6 characters." });
+  const pwErr = isStrongPassword(password); // V77: picture ke rules (8+, uppercase, number)
+  if (pwErr) return sendJSON(res, 400, { ok: false, error: pwErr });
   if (password !== confirm) return sendJSON(res, 400, { ok: false, error: "Passwords do not match." });
   if (!displayName) return sendJSON(res, 400, { ok: false, error: "Please enter your display name." });
   if (displayName.length > 30) return sendJSON(res, 400, { ok: false, error: "Display name must be 30 characters or less." });
-  const age = ageFromDob(dob);
-  if (age < 0) return sendJSON(res, 400, { ok: false, error: "Please enter a valid date of birth." });
+  const age = signupAge(data, dob); // V77: age dropdown se (DOB optional)
+  if (age < 0) return sendJSON(res, 400, { ok: false, error: "Please select your age." });
   if (age < MIN_SIGNUP_AGE) return sendJSON(res, 400, { ok: false, error: "You must be at least " + MIN_SIGNUP_AGE + " years old to sign up." });
+  if (age > 120) return sendJSON(res, 400, { ok: false, error: "Please enter a valid age." });
+  if (userId && !isValidChosenId(userId)) return sendJSON(res, 400, { ok: false, error: "User ID must be 3–20 English letters and/or numbers only." });
   const users = loadUsers();
   if (emailTakenBy(users, email)) return sendJSON(res, 400, { ok: false, error: "This email is already registered — please log in instead." });
   if (findUserKey(users, email)) return sendJSON(res, 400, { ok: false, error: "This email is already registered — please log in instead." });
-  users[email] = { pass: hashPassword(password), created: new Date().toISOString(), id: makeUserId(users), displayName: displayName, idChanged: false, banned: false, email: email, emailVerified: true, dob: dob, age: age, authProvider: "email", coins: WELCOME_COINS, beans: 0, giftsReceived: 0, lastClaim: "", followers: [], following: [], country: "", city: "", locationOn: false, xp: 0, livesHosted: 0, privateAccount: false, allowFollow: true, hideOnline: false, hideActive: false, dndStrangers: false, lastSeen: Date.now() };
+  if (userId && chosenIdTaken(users, userId)) return sendJSON(res, 400, { ok: false, error: "This User ID is already taken — please choose another one." });
+  const key = userId || email; // V77: chosen ID ho to wahi login naam/ID banta hai
+  users[key] = { pass: hashPassword(password), created: new Date().toISOString(), id: userId || makeUserId(users), displayName: displayName, idChanged: false, banned: false, email: email, emailVerified: true, dob: dob, age: age, authProvider: "email", coins: WELCOME_COINS, beans: 0, giftsReceived: 0, lastClaim: "", followers: [], following: [], country: "", city: "", locationOn: false, xp: 0, livesHosted: 0, privateAccount: false, allowFollow: true, hideOnline: false, hideActive: false, dndStrangers: false, lastSeen: Date.now() };
   const refCode = typeof data.ref === "string" ? data.ref.trim() : "";
   if (refCode) {
-    const refKey = Object.keys(users).find(function(k){ return users[k] && String(users[k].id || "") === refCode && k.toLowerCase() !== email.toLowerCase(); });
-    if (refKey) users[email].referredBy = refKey;
+    const refKey = Object.keys(users).find(function(k){ return users[k] && String(users[k].id || "") === refCode && k.toLowerCase() !== key.toLowerCase(); });
+    if (refKey) users[key].referredBy = refKey;
   }
-  if (!saveUsers(users)) { delete users[email]; return sendJSON(res, 500, { ok: false, error: "Account could not be saved — please try again." }); }
+  if (!saveUsers(users)) { delete users[key]; return sendJSON(res, 500, { ok: false, error: "Account could not be saved — please try again." }); }
   consumeVerifyToken(email, "signup");
-  sendJSON(res, 200, { ok: true, name: email, id: users[email].id, displayName: displayName });
+  sendJSON(res, 200, { ok: true, name: key, id: users[key].id, displayName: displayName });
 }
 function handleAuthLogin(data, res) {
   const identifier = typeof data.identifier === "string" ? data.identifier.trim() : "";
@@ -1219,7 +1244,8 @@ function handleAuthResetPassword(data, res) {
   const confirm = typeof data.confirmPassword === "string" ? data.confirmPassword : "";
   if (!isValidEmail(email)) return sendJSON(res, 400, { ok: false, error: "Please enter a valid email address." });
   if (!checkVerifyToken(email, verifyToken, "forgot")) return sendJSON(res, 400, { ok: false, error: "Please verify the OTP code sent to your email first." });
-  if (newPassword.length < 6) return sendJSON(res, 400, { ok: false, error: "Password must be at least 6 characters." });
+  const pwErr = isStrongPassword(newPassword); // V77: picture ke rules
+  if (pwErr) return sendJSON(res, 400, { ok: false, error: pwErr });
   if (newPassword !== confirm) return sendJSON(res, 400, { ok: false, error: "Passwords do not match." });
   const users = loadUsers();
   const key = emailTakenBy(users, email);
@@ -1292,19 +1318,24 @@ function handleAuthGoogleComplete(data, res) {
   const idToken = typeof data.idToken === "string" ? data.idToken : "";
   const displayName = typeof data.displayName === "string" ? data.displayName.trim() : "";
   const dob = typeof data.dob === "string" ? data.dob.trim() : "";
+  const userId = typeof data.userId === "string" ? data.userId.trim() : ""; // V77: Choose User ID (optional)
   if (!displayName) return sendJSON(res, 400, { ok: false, error: "Please enter your display name." });
   if (displayName.length > 30) return sendJSON(res, 400, { ok: false, error: "Display name must be 30 characters or less." });
-  const age = ageFromDob(dob);
-  if (age < 0) return sendJSON(res, 400, { ok: false, error: "Please enter a valid date of birth." });
+  const age = signupAge(data, dob); // V77: age dropdown se (DOB optional)
+  if (age < 0) return sendJSON(res, 400, { ok: false, error: "Please select your age." });
   if (age < MIN_SIGNUP_AGE) return sendJSON(res, 400, { ok: false, error: "You must be at least " + MIN_SIGNUP_AGE + " years old to sign up." });
+  if (age > 120) return sendJSON(res, 400, { ok: false, error: "Please enter a valid age." });
+  if (userId && !isValidChosenId(userId)) return sendJSON(res, 400, { ok: false, error: "User ID must be 3–20 English letters and/or numbers only." });
   verifyGoogleIdToken(idToken).then(function(v){
     if (!v.ok) return sendJSON(res, 400, { ok: false, error: v.error });
     const users = loadUsers();
     if (emailTakenBy(users, v.email) || findUserKey(users, v.email)) return sendJSON(res, 400, { ok: false, error: "This Google account is already registered — please log in instead." });
+    if (userId && chosenIdTaken(users, userId)) return sendJSON(res, 400, { ok: false, error: "This User ID is already taken — please choose another one." });
     // Google se account banta hai — password nahi hota (login hamesha Google se). Random hash rakhein taake password login na ho.
-    users[v.email] = { pass: hashPassword(crypto.randomBytes(24).toString("hex")), created: new Date().toISOString(), id: makeUserId(users), displayName: displayName, idChanged: false, banned: false, email: v.email, emailVerified: true, dob: dob, age: age, authProvider: "google", avatar: v.picture || "", coins: WELCOME_COINS, beans: 0, giftsReceived: 0, lastClaim: "", followers: [], following: [], country: "", city: "", locationOn: false, xp: 0, livesHosted: 0, privateAccount: false, allowFollow: true, hideOnline: false, hideActive: false, dndStrangers: false, lastSeen: Date.now() };
-    if (!saveUsers(users)) { delete users[v.email]; return sendJSON(res, 500, { ok: false, error: "Account could not be saved — please try again." }); }
-    sendJSON(res, 200, { ok: true, name: v.email, id: users[v.email].id, displayName: displayName });
+    const key = userId || v.email; // V77: chosen ID ho to wahi login naam/ID banta hai
+    users[key] = { pass: hashPassword(crypto.randomBytes(24).toString("hex")), created: new Date().toISOString(), id: userId || makeUserId(users), displayName: displayName, idChanged: false, banned: false, email: v.email, emailVerified: true, dob: dob, age: age, authProvider: "google", avatar: v.picture || "", coins: WELCOME_COINS, beans: 0, giftsReceived: 0, lastClaim: "", followers: [], following: [], country: "", city: "", locationOn: false, xp: 0, livesHosted: 0, privateAccount: false, allowFollow: true, hideOnline: false, hideActive: false, dndStrangers: false, lastSeen: Date.now() };
+    if (!saveUsers(users)) { delete users[key]; return sendJSON(res, 500, { ok: false, error: "Account could not be saved — please try again." }); }
+    sendJSON(res, 200, { ok: true, name: key, id: users[key].id, displayName: displayName });
   }).catch(function(){ return sendJSON(res, 500, { ok: false, error: "Google sign-in failed. Please try again." }); });
 }
 

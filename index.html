@@ -317,6 +317,76 @@
         min-height: 3rem; font-size: .95rem;
       }
 
+
+      /* ---------- V77: picture jaisa auth — dark purple + neon waves + gold/pink ---------- */
+      .auth-v77 { background: radial-gradient(120% 60% at 50% 0%, #3b0a6e 0%, #1c0338 45%, #12021f 100%); min-height: 100%; color: #fff; }
+      .auth-v77 .auth-wrap { padding: 0 .9rem 1.5rem; position: relative; overflow: hidden; }
+      .auth-v77 .auth-wrap::before { content: ""; position: absolute; left: -25%; right: -25%; bottom: -12%; height: 46%; background: radial-gradient(50% 100% at 30% 100%, rgba(168,85,247,.55), transparent 70%), radial-gradient(50% 100% at 75% 100%, rgba(236,72,153,.45), transparent 70%); pointer-events: none; }
+      .auth-v77 .auth-wrap::after { content: ""; position: absolute; left: -10%; right: -10%; bottom: 0; height: 90px; background: linear-gradient(180deg, transparent, rgba(168,85,247,.35)); border-radius: 50% 50% 0 0 / 100% 100% 0 0; pointer-events: none; }
+      .auth-v77 .auth-card { background: transparent; border: none; padding: 0; max-width: 380px; position: relative; z-index: 1; }
+      .auth-v77 h2 { color: #fff; }
+      .auth-v77 .sub { color: #d8b4fe; }
+      .auth-v77 .auth-note { color: #d8b4fe; }
+      .auth-v77 .auth-error { color: #fda4af; }
+      .auth-v77 .auth-link { color: #f0abfc; }
+      .auth-v77 .auth-link:disabled { opacity: .55; cursor: default; }
+      .auth-topbar { display: flex; justify-content: space-between; align-items: center; padding: .7rem 0 .2rem; }
+      .auth-topbtn { background: none; border: none; color: #e9d5ff; font-size: 1.5rem; line-height: 1; cursor: pointer; padding: .3rem .5rem; }
+      .auth-hero { text-align: center; padding: .6rem 0 .2rem; }
+      .auth-hero img { width: 110px; height: 110px; border-radius: 24px; }
+      .auth-hero h1 { font-size: 2.5rem; margin: .3rem 0 .1rem; background: linear-gradient(135deg, #fbbf24, #f59e0b 40%, #ec4899 75%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+      .auth-hero h1 span { background: linear-gradient(135deg, #f472b6, #c084fc); -webkit-background-clip: text; background-clip: text; color: transparent; }
+      .auth-hero .tagline { color: #e9d5ff; font-size: .95rem; font-weight: 700; margin: .1rem 0 .9rem; }
+      .auth-hero .journey { color: #fff; font-size: 1.05rem; font-weight: 700; line-height: 1.4; margin: 0 0 1.2rem; }
+      .auth-hero .journey .heart { color: #ec4899; }
+      .btn-gradient { background: linear-gradient(135deg, #a855f7, #ec4899) !important; border: none; color: #fff; }
+      .auth-v77 .btn-primary svg { vertical-align: -3px; margin-right: .4rem; }
+      .auth-v77 .btn-google { border-radius: 14px; min-height: 3.2rem; }
+      .auth-v77 .btn-auth-secondary { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); color: #fff; border-radius: 14px; min-height: 3.2rem; }
+      .auth-v77 .auth-divider { color: #d8b4fe; }
+      .auth-v77 .auth-divider::before, .auth-v77 .auth-divider::after { background: rgba(255,255,255,.25); }
+      .auth-terms { text-align: center; color: #c4b5fd; font-size: .75rem; line-height: 1.5; margin: 1rem 0 0; }
+      .auth-terms button { background: none; border: none; color: #f0abfc; text-decoration: underline; font-size: .75rem; cursor: pointer; padding: 0; }
+      .auth-logo-sm { display: flex; flex-direction: column; align-items: center; margin-bottom: .2rem; }
+      .auth-logo-sm img { width: 74px; height: 74px; border-radius: 18px; }
+      .auth-logo-sm h1 { font-size: 1.6rem; margin: .2rem 0 0; background: linear-gradient(135deg, #fbbf24, #f59e0b 45%, #ec4899 80%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+      .auth-logo-sm h1 span { background: linear-gradient(135deg, #f472b6, #c084fc); -webkit-background-clip: text; background-clip: text; color: transparent; }
+      .auth-tabs { display: flex; gap: .4rem; margin: .9rem 0 1rem; }
+      .auth-tab { flex: 1; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); border-bottom: 3px solid transparent; color: #e9d5ff; font-weight: 800; font-size: .95rem; border-radius: 12px 12px 0 0; padding: .7rem .4rem; cursor: pointer; }
+      .auth-tab svg { width: 16px; height: 16px; vertical-align: -3px; margin-right: .3rem; }
+      .auth-tab.on { background: rgba(168,85,247,.25); border-bottom-color: #ec4899; color: #fff; }
+      .auth-ic { position: absolute; left: .8rem; top: 50%; transform: translateY(-50%); color: #c4b5fd; display: grid; place-items: center; pointer-events: none; font-weight: 800; }
+      .auth-ic svg { width: 18px; height: 18px; display: block; }
+      .auth-field { position: relative; }
+      .auth-v77 .field input[type="text"], .auth-v77 .field input[type="password"], .auth-v77 .field input[type="email"], .auth-v77 .field select { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.22); color: #fff; border-radius: 14px; }
+      .auth-v77 .field input::placeholder { color: #c4b5fd; }
+      .auth-v77 .field input[type="date"] { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.22); color: #fff; border-radius: 14px; }
+      .auth-v77 .auth-field input, .auth-v77 .pw-wrap input { padding-left: 2.4rem; }
+      .auth-v77 .field label { color: #e9d5ff; }
+      .auth-v77 .field select option { color: #1a1a1a; }
+      .auth-switch { text-align: center; color: #d8b4fe; font-size: .85rem; margin: .9rem 0 0; }
+      .auth-link-inline { background: none; border: none; color: #f0abfc; font-weight: 800; font-size: .85rem; cursor: pointer; padding: 0; }
+      .auth-v77 .otp-boxes input { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.3); color: #fff; border-radius: 14px; }
+      .auth-v77 .otp-meta { color: #d8b4fe; }
+      .auth-v77 .otp-meta b { color: #fff; }
+      .pw-wrap { position: relative; }
+      .pw-wrap input { padding-right: 2.6rem !important; }
+      .pw-eye { position: absolute; right: .5rem; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; padding: .3rem; color: #c4b5fd; display: grid; place-items: center; }
+      .pw-eye svg { width: 20px; height: 20px; }
+      .pw-check { list-style: none; margin: .2rem 0 .9rem; padding: 0; }
+      .pw-check li { display: flex; align-items: center; gap: .5rem; color: #d8b4fe; font-size: .85rem; font-weight: 600; padding: .2rem 0; }
+      .pw-check li .ck { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: .75rem; background: rgba(255,255,255,.12); color: #a78bfa; flex: 0 0 auto; }
+      .pw-check li.ok { color: #bbf7d0; }
+      .pw-check li.ok .ck { background: #16a34a; color: #fff; }
+      .ph-wrap { position: relative; display: inline-block; }
+      .setup-photo .ph-av { border-color: rgba(255,255,255,.35); background: rgba(255,255,255,.1); color: #e9d5ff; }
+      .ph-cam { position: absolute; right: -2px; bottom: -2px; width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #a855f7, #ec4899); border: 2px solid #2a0a4a; display: grid; place-items: center; color: #fff; cursor: pointer; padding: 0; }
+      .setup-photo-pill { border: none; color: #fff; font-weight: 800; border-radius: 999px; padding: .5rem 1.2rem; cursor: pointer; font-size: .9rem; }
+      .auth-success-check { width: 120px; height: 120px; margin: 1.2rem auto .8rem; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #fde68a, #f59e0b 55%, #b45309); display: grid; place-items: center; font-size: 3.2rem; font-weight: 800; color: #fff; box-shadow: 0 0 40px 8px rgba(245,158,11,.55), 0 0 90px 20px rgba(245,158,11,.25); }
+      .auth-success-title { color: #fbbf24 !important; }
+      .auth-success-script { text-align: center; font-family: Georgia, serif; font-style: italic; color: #fbbf24; font-size: 1.5rem; line-height: 1.3; margin-top: 1.4rem; }
+      .auth-success-script .heart { color: #ec4899; font-style: normal; }
+
       /* ---------- Profile ---------- */
       .profile-wrap { padding: .4rem .9rem 0; position: relative; }
       .gear-btn { position: absolute; top: .5rem; right: .9rem; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 2; }
@@ -1131,63 +1201,96 @@
       <div class="screens" id="screens">
 
         <!-- ===== WELCOME / LOGIN (V76-new) ===== -->
-        <section class="screen" id="screen-auth">
+        <section class="screen auth-v77" id="screen-auth">
           <div class="auth-wrap">
             <div class="auth-card">
-              <div class="auth-logo">
-                <img class="brand-img" src="/icon-192.png" alt="">
+              <div class="auth-hero">
+                <img src="/icon-192.png" alt="Chai Live logo">
                 <h1>Chai <span>Live</span></h1>
+                <p class="tagline">Live • Connect • Enjoy</p>
+                <p class="journey">Start Your Live Journey<br>with Chai Live <span class="heart">♥</span></p>
               </div>
-              <h2>Welcome to Chai Live</h2>
-              <p class="sub">Watch live, go live, and meet people — right from your phone.</p>
               <div id="googleBtnWrap"></div>
               <button class="btn-google" id="googleBtn" type="button">
                 <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.5 6.1 29.5 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.5 6.1 29.5 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.4-11.3-8.1l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
                 Continue with Google
               </button>
               <p class="auth-note" id="googleNote" style="display:none">Google sign-in needs setup — please use Email for now.</p>
-              <div class="auth-divider">or</div>
-              <button class="btn-primary" id="emailContinueBtn" type="button">Continue with Email</button>
+              <button class="btn-primary btn-gradient" id="emailContinueBtn" type="button">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+                Continue with Email
+              </button>
               <button class="auth-link" id="forgotLink" type="button">Forgot Password?</button>
-              <button class="btn-auth-secondary" id="guestBtn" type="button">Explore as Guest</button>
-              <p class="auth-note">Your password is never stored as plain text. Existing accounts keep their ID, coins, followers and everything else.</p>
+              <div class="auth-divider">or</div>
+              <button class="btn-auth-secondary" id="guestBtn" type="button">Explore as Guest <span>›</span></button>
+              <p class="auth-terms">By continuing, you agree to our <button id="termsLink" type="button">Terms &amp; Privacy Policy</button></p>
               <button class="auth-link muted" id="adminLoginLink" type="button">Admin Login</button>
             </div>
           </div>
         </section>
 
         <!-- ===== EMAIL / USERNAME (V76-new) ===== -->
-        <section class="screen" id="screen-auth-email">
+        <section class="screen auth-v77" id="screen-auth-email">
           <div class="auth-wrap">
             <div class="auth-card">
-              <button class="auth-back" id="emailBackBtn" type="button">← Back</button>
-              <h2>Continue with Email</h2>
-              <p class="sub">Enter your email to log in, or to create a new account.</p>
-              <div class="field">
-                <label for="authEmail">Email or username</label>
-                <input type="text" id="authEmail" maxlength="80" placeholder="you@example.com" autocomplete="email" />
+              <div class="auth-topbar">
+                <button class="auth-topbtn" id="emailBackBtn" type="button" aria-label="Back">‹</button>
+                <button class="auth-topbtn" id="emailCloseBtn" type="button" aria-label="Close">✕</button>
               </div>
-              <p class="auth-error" id="authEmailError"></p>
-              <button class="btn-primary" id="authEmailContinueBtn" type="button">Continue</button>
-              <div id="authLoginPassWrap" style="display:none">
-                <div class="field">
-                  <label for="authLoginPass">Password</label>
-                  <input type="password" id="authLoginPass" maxlength="50" placeholder="Your password" autocomplete="current-password" />
+              <div class="auth-logo-sm">
+                <img src="/icon-192.png" alt="Chai Live logo">
+                <h1>Chai <span>Live</span></h1>
+              </div>
+              <h2 id="authEmailTitle">Create Your Account</h2>
+              <p class="sub" id="authEmailSub">Sign up with your email to get started.</p>
+              <div class="auth-tabs">
+                <button type="button" class="auth-tab" id="authTabGoogle"><svg viewBox="0 0 48 48" width="16" height="16" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.5 6.1 29.5 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.5 6.1 29.5 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.4-11.3-8.1l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>Google</button>
+                <button type="button" class="auth-tab on" id="authTabEmail"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>Email</button>
+              </div>
+              <div id="authGooglePane" style="display:none">
+                <div id="googleBtnWrap2"></div>
+                <button class="btn-google" id="authGoogleBtn2" type="button">
+                  <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.5 6.1 29.5 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.5 6.1 29.5 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.4-11.3-8.1l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+                  Continue with Google
+                </button>
+                <p class="auth-note" id="googleNote2" style="display:none">Google sign-in needs setup — please use Email for now.</p>
+              </div>
+              <div id="authEmailForm">
+                <div class="field auth-field">
+                  <span class="auth-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></span>
+                  <input type="text" id="authEmail" maxlength="80" placeholder="Enter your email address" autocomplete="email" />
                 </div>
-                <p class="auth-error" id="authLoginError"></p>
-                <button class="btn-primary" id="authLoginBtn" type="button">Log in</button>
-                <button class="auth-link" id="authLoginForgotBtn" type="button">Forgot Password?</button>
+                <p class="auth-error" id="authEmailError"></p>
+                <button class="btn-primary btn-gradient" id="authEmailContinueBtn" type="button">Send OTP</button>
+                <div id="authLoginPassWrap" style="display:none">
+                  <div class="field auth-field">
+                    <span class="auth-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                    <input type="password" id="authLoginPass" maxlength="50" placeholder="Your password" autocomplete="current-password" />
+                  </div>
+                  <p class="auth-error" id="authLoginError"></p>
+                  <button class="btn-primary btn-gradient" id="authLoginBtn" type="button">Log in</button>
+                  <button class="auth-link" id="authLoginForgotBtn" type="button">Forgot Password?</button>
+                </div>
+                <p class="auth-switch" id="authModeLoginRow">Already have an account? <button class="auth-link-inline" id="authModeLoginLink" type="button">Login</button></p>
+                <p class="auth-switch" id="authModeSignupRow" style="display:none">New here? <button class="auth-link-inline" id="authModeSignupLink" type="button">Create an account</button></p>
               </div>
             </div>
           </div>
         </section>
 
         <!-- ===== OTP VERIFY (V76-new) ===== -->
-        <section class="screen" id="screen-auth-otp">
+        <section class="screen auth-v77" id="screen-auth-otp">
           <div class="auth-wrap">
             <div class="auth-card">
-              <button class="auth-back" id="otpBackBtn" type="button">← Back</button>
-              <h2>Enter the 6-digit code</h2>
+              <div class="auth-topbar">
+                <button class="auth-topbtn" id="otpBackBtn" type="button" aria-label="Back">‹</button>
+                <button class="auth-topbtn" id="otpCloseBtn" type="button" aria-label="Close">✕</button>
+              </div>
+              <div class="auth-logo-sm">
+                <img src="/icon-192.png" alt="Chai Live logo">
+                <h1>Chai <span>Live</span></h1>
+              </div>
+              <h2 id="otpTitle">Verify Your Email</h2>
               <p class="sub" id="otpSub">We sent a code to your email.</p>
               <div class="otp-boxes" id="otpBoxes">
                 <input type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code" />
@@ -1200,73 +1303,125 @@
               <p class="otp-meta" id="otpTimer">Code expires in 10:00</p>
               <p class="auth-error" id="otpError"></p>
               <div class="otp-dev" id="otpDevBox" style="display:none"></div>
-              <button class="btn-primary" id="otpVerifyBtn" type="button">Verify</button>
-              <button class="btn-auth-secondary" id="otpResendBtn" type="button" disabled>Resend code (60s)</button>
+              <button class="btn-primary btn-gradient" id="otpVerifyBtn" type="button">Verify OTP</button>
+              <button class="auth-link" id="otpResendBtn" type="button" disabled>◷ Resend OTP in 00:45</button>
+              <button class="auth-link" id="otpChangeEmailLink" type="button">Change Email</button>
             </div>
           </div>
         </section>
 
         <!-- ===== CREATE / RESET PASSWORD (V76-new) ===== -->
-        <section class="screen" id="screen-auth-password">
+        <section class="screen auth-v77" id="screen-auth-password">
           <div class="auth-wrap">
             <div class="auth-card">
-              <button class="auth-back" id="pwBackBtn" type="button">← Back</button>
-              <h2 id="pwTitle">Create a password</h2>
-              <p class="sub" id="pwSub">Choose a password of at least 6 characters.</p>
-              <div class="field">
-                <label for="authNewPass">New password</label>
-                <input type="password" id="authNewPass" maxlength="50" placeholder="At least 6 characters" autocomplete="new-password" />
+              <div class="auth-topbar">
+                <button class="auth-topbtn" id="pwBackBtn" type="button" aria-label="Back">‹</button>
+                <button class="auth-topbtn" id="pwCloseBtn" type="button" aria-label="Close">✕</button>
               </div>
-              <div class="field">
-                <label for="authConfirmPass">Confirm password</label>
-                <input type="password" id="authConfirmPass" maxlength="50" placeholder="Type it again" autocomplete="new-password" />
+              <div class="auth-logo-sm">
+                <img src="/icon-192.png" alt="Chai Live logo">
+                <h1>Chai <span>Live</span></h1>
               </div>
+              <h2 id="pwTitle">Set Your Password</h2>
+              <p class="sub" id="pwSub">Create a strong password for your account</p>
+              <div class="field pw-wrap">
+                <span class="auth-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                <input type="password" id="authNewPass" maxlength="50" placeholder="Enter new password" autocomplete="new-password" />
+                <button class="pw-eye" id="pwEye1" type="button" aria-label="Show password"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              </div>
+              <div class="field pw-wrap">
+                <span class="auth-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                <input type="password" id="authConfirmPass" maxlength="50" placeholder="Confirm password" autocomplete="new-password" />
+                <button class="pw-eye" id="pwEye2" type="button" aria-label="Show password"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              </div>
+              <ul class="pw-check" id="pwChecklist">
+                <li id="pwCheckLen"><span class="ck">○</span>At least 8 characters</li>
+                <li id="pwCheckUpper"><span class="ck">○</span>One uppercase letter</li>
+                <li id="pwCheckNum"><span class="ck">○</span>One number</li>
+              </ul>
               <p class="auth-error" id="pwError"></p>
-              <button class="btn-primary" id="pwSaveBtn" type="button">Continue</button>
+              <button class="btn-primary btn-gradient" id="pwSaveBtn" type="button">Continue</button>
             </div>
           </div>
         </section>
 
         <!-- ===== PROFILE SETUP (V76-new) ===== -->
-        <section class="screen" id="screen-auth-setup">
+        <section class="screen auth-v77" id="screen-auth-setup">
           <div class="auth-wrap">
             <div class="auth-card">
-              <button class="auth-back" id="setupBackBtn" type="button">← Back</button>
-              <h2>Set up your profile</h2>
-              <p class="sub">Tell us a little about you — then you're in.</p>
+              <div class="auth-topbar">
+                <button class="auth-topbtn" id="setupBackBtn" type="button" aria-label="Back">‹</button>
+                <button class="auth-topbtn" id="setupCloseBtn" type="button" aria-label="Close">✕</button>
+              </div>
+              <div class="auth-logo-sm">
+                <img src="/icon-192.png" alt="Chai Live logo">
+                <h1>Chai <span>Live</span></h1>
+              </div>
+              <h2>Complete Your Profile</h2>
+              <p class="sub">Tell us about yourself</p>
               <div class="setup-photo">
-                <div class="ph-av" id="setupPhotoAv">?</div>
-                <button class="btn-auth-secondary" id="setupPhotoBtn" type="button" style="width:auto;margin-top:0;padding:.5rem 1rem;min-height:0">Add a profile photo (optional)</button>
+                <div class="ph-wrap">
+                  <div class="ph-av" id="setupPhotoAv">?</div>
+                  <button class="ph-cam" id="setupPhotoCamBtn" type="button" aria-label="Change photo"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
+                </div>
+                <button class="btn-gradient setup-photo-pill" id="setupPhotoBtn" type="button">Change Photo</button>
                 <input type="file" id="setupPhotoInput" accept="image/*" style="display:none" />
               </div>
-              <div class="field">
-                <label for="setupDob">Date of birth</label>
-                <input type="date" id="setupDob" />
+              <div class="field auth-field">
+                <span class="auth-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+                <input type="text" id="setupDisplayName" maxlength="30" placeholder="Enter Your Name" />
               </div>
-              <p class="otp-meta" id="setupAgeLine"></p>
-              <div class="field">
-                <label for="setupDisplayName">Display name</label>
-                <input type="text" id="setupDisplayName" maxlength="30" placeholder="How should we call you?" />
+              <div class="field auth-field">
+                <span class="auth-ic">@</span>
+                <input type="text" id="setupUserId" maxlength="20" placeholder="Choose User ID" autocomplete="off" />
+              </div>
+              <p class="auth-note" id="setupIdNote">You can change your ID only once.</p>
+              <div class="field auth-field">
+                <span class="auth-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+                <select id="setupAge">
+                  <option value="">Select Age</option>
+                </select>
               </div>
               <p class="auth-error" id="setupError"></p>
-              <button class="btn-primary" id="setupContinueBtn" type="button">Continue</button>
+              <button class="btn-primary btn-gradient" id="setupContinueBtn" type="button">Continue</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== ACCOUNT CREATED (V77: picture jaisa) ===== -->
+        <section class="screen auth-v77" id="screen-auth-success">
+          <div class="auth-wrap">
+            <div class="auth-card">
+              <div class="auth-success-check">✓</div>
+              <h2 class="auth-success-title">Account Created!</h2>
+              <p class="sub">Welcome to Chai Live<br>Enjoy your live journey!</p>
+              <button class="btn-primary btn-gradient" id="successGoProfileBtn" type="button">Go to Profile ›</button>
+              <p class="auth-success-script">Welcome to<br>Chai Live <span class="heart">♥</span></p>
             </div>
           </div>
         </section>
 
         <!-- ===== FORGOT PASSWORD (V76-new) ===== -->
-        <section class="screen" id="screen-auth-forgot">
+        <section class="screen auth-v77" id="screen-auth-forgot">
           <div class="auth-wrap">
             <div class="auth-card">
-              <button class="auth-back" id="forgotBackBtn" type="button">← Back</button>
-              <h2>Forgot Password</h2>
-              <p class="sub">Enter the email you signed up with. We'll send you a 6-digit code to reset your password.</p>
-              <div class="field">
-                <label for="forgotEmail">Email</label>
-                <input type="email" id="forgotEmail" maxlength="80" placeholder="you@example.com" autocomplete="email" />
+              <div class="auth-topbar">
+                <button class="auth-topbtn" id="forgotBackBtn" type="button" aria-label="Back">‹</button>
+                <button class="auth-topbtn" id="forgotCloseBtn" type="button" aria-label="Close">✕</button>
+              </div>
+              <div class="auth-logo-sm">
+                <img src="/icon-192.png" alt="Chai Live logo">
+                <h1>Chai <span>Live</span></h1>
+              </div>
+              <h2>Forgot Password?</h2>
+              <p class="sub">Enter your email address to receive an OTP</p>
+              <div class="field auth-field">
+                <span class="auth-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></span>
+                <input type="email" id="forgotEmail" maxlength="80" placeholder="Enter your email address" autocomplete="email" />
               </div>
               <p class="auth-error" id="forgotError"></p>
-              <button class="btn-primary" id="forgotSendBtn" type="button">Send code</button>
+              <button class="btn-primary btn-gradient" id="forgotSendBtn" type="button">Send OTP</button>
+              <button class="auth-link" id="forgotBackLoginLink" type="button">Back to Login</button>
               <p class="auth-note">If your account has no email linked yet, log in with your username and add an email from Profile → Account → Link Email.</p>
             </div>
           </div>
@@ -6196,6 +6351,10 @@
       var guestName = "";
       var authFlow = { mode: "signup", email: "", verifyToken: "", idToken: "", googleName: "", googlePicture: "", setupPhoto: "", purpose: "signup" };
       var otpTimerInt = null, otpResendInt = null;
+      var pendingCreatedUser = null; // V77: signup kamyab — success screen ke baad enterAppAs is se
+      var authEmailMode = "signup"; // V77: auth-email screen — "signup" ya "login"
+      var EYE_OPEN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+      var EYE_OFF_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
       function authPost(path, body){
         return fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(function(r){ return r.json(); });
       }
@@ -6263,13 +6422,13 @@
       }
       otpWireBoxes("otpBoxes"); otpWireBoxes("linkOtpBoxes");
       function otpStartTimers(){
-        var remain = 600, resend = 60;
+        var remain = 600, resend = 45; // V77: picture ke mutabiq resend 45 second
         if (otpTimerInt) clearInterval(otpTimerInt);
         if (otpResendInt) clearInterval(otpResendInt);
         var timerEl = $("otpTimer"), resendBtn = $("otpResendBtn");
-        function fmt(s){ return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+        function fmt(s){ return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); } // V77: "00:45" jaisa picture mein hai
         if (timerEl) timerEl.textContent = "Code expires in " + fmt(remain);
-        if (resendBtn) { resendBtn.disabled = true; resendBtn.textContent = "Resend code (" + resend + "s)"; }
+        if (resendBtn) { resendBtn.disabled = true; resendBtn.textContent = "◷ Resend OTP in " + fmt(resend); }
         otpTimerInt = setInterval(function(){
           remain--;
           if (remain <= 0) { clearInterval(otpTimerInt); if (timerEl) timerEl.textContent = "Code expired — please request a new one."; return; }
@@ -6278,7 +6437,7 @@
         otpResendInt = setInterval(function(){
           resend--;
           if (resend <= 0) { clearInterval(otpResendInt); if (resendBtn) { resendBtn.disabled = false; resendBtn.textContent = "Resend code"; } return; }
-          if (resendBtn) resendBtn.textContent = "Resend code (" + resend + "s)";
+          if (resendBtn) resendBtn.textContent = "◷ Resend OTP in " + fmt(resend);
         }, 1000);
       }
       function otpShowDev(devCode){
@@ -6287,12 +6446,37 @@
         else if (box) { box.style.display = "none"; box.textContent = ""; }
       }
       // --- Welcome screen ---
-      $("emailContinueBtn").addEventListener("click", function(){ authShow("auth-email"); $("authEmail").focus(); });
+      $("emailContinueBtn").addEventListener("click", function(){ setAuthEmailMode("signup"); setAuthTab("email"); authShow("auth-email"); $("authEmail").focus(); });
+      $("termsLink").addEventListener("click", function(){ toast("Terms & Privacy Policy — coming soon."); });
       $("forgotLink").addEventListener("click", function(){ authShow("auth-forgot"); });
       $("guestBtn").addEventListener("click", function(){ enterAsGuest(); });
       $("adminLoginLink").addEventListener("click", function(){ openAdminLogin(); });
-      // --- Email / username ---
+      // --- Email / username (V77: signup + login modes, Google/Email tabs) ---
+      function setAuthEmailMode(mode){
+        authEmailMode = mode;
+        var login = (mode === "login");
+        $("authEmailTitle").textContent = login ? "Welcome Back" : "Create Your Account";
+        $("authEmailSub").textContent = login ? "Log in to your account." : "Sign up with your email to get started.";
+        $("authEmailContinueBtn").style.display = login ? "none" : "";
+        $("authLoginPassWrap").style.display = login ? "" : "none";
+        $("authModeLoginRow").style.display = login ? "none" : "";
+        $("authModeSignupRow").style.display = login ? "" : "none";
+        if (!login) $("authLoginPass").value = "";
+      }
+      function setAuthTab(tab){
+        var email = (tab === "email");
+        $("authTabEmail").classList.toggle("on", email);
+        $("authTabGoogle").classList.toggle("on", !email);
+        $("authEmailForm").style.display = email ? "" : "none";
+        $("authGooglePane").style.display = email ? "none" : "";
+        if (!email) { if (GOOGLE_CLIENT_ID) googleRenderButton(); else googleNotConfigured(); }
+      }
       $("emailBackBtn").addEventListener("click", function(){ authShow("auth"); });
+      $("emailCloseBtn").addEventListener("click", function(){ authShow("auth"); });
+      $("authTabEmail").addEventListener("click", function(){ setAuthTab("email"); });
+      $("authTabGoogle").addEventListener("click", function(){ setAuthTab("google"); });
+      $("authModeLoginLink").addEventListener("click", function(){ setAuthEmailMode("login"); $("authLoginPass").focus(); });
+      $("authModeSignupLink").addEventListener("click", function(){ setAuthEmailMode("signup"); $("authEmail").focus(); });
       $("authEmailContinueBtn").addEventListener("click", function(){
         var id = $("authEmail").value.trim();
         if (!id) { setAuthErr("authEmailError", "Please enter your email or username."); return; }
@@ -6303,7 +6487,7 @@
           if (!d || !d.ok) { setAuthErr("authEmailError", d && d.error ? d.error : "Something went wrong."); return; }
           authFlow.email = id;
           if (d.status === "login") {
-            $("authLoginPassWrap").style.display = "";
+            setAuthEmailMode("login");
             $("authLoginPass").focus();
             toast(d.kind === "email" ? "Account found — please enter your password." : "Welcome back — please enter your password.");
           } else {
@@ -6336,7 +6520,9 @@
         authFlow.purpose = purpose;
         setAuthErr("otpError", "");
         otpClear("otpBoxes"); otpShowDev("");
-        $("otpSub").textContent = "We sent a 6-digit code to " + authFlow.email + ".";
+        $("otpTitle").textContent = purpose === "forgot" ? "Enter OTP" : "Verify Your Email";
+        $("otpChangeEmailLink").style.display = purpose === "forgot" ? "none" : "";
+        $("otpSub").textContent = "We have sent a 6-digit code to " + authFlow.email + ".";
         authShow("auth-otp");
         otpStartTimers();
         authPost("/api/auth/send-otp", { email: authFlow.email, purpose: purpose }).then(function(d){
@@ -6349,6 +6535,8 @@
         }).catch(function(){ setAuthErr("otpError", "Can't reach the server — please try again."); });
       }
       $("otpBackBtn").addEventListener("click", function(){ authShow(authFlow.purpose === "forgot" ? "auth-forgot" : "auth-email"); });
+      $("otpCloseBtn").addEventListener("click", function(){ authShow("auth"); });
+      $("otpChangeEmailLink").addEventListener("click", function(){ setAuthEmailMode("signup"); authShow("auth-email"); $("authEmail").focus(); });
       $("otpResendBtn").addEventListener("click", function(){
         var btn = $("otpResendBtn"); btn.disabled = true;
         authPost("/api/auth/send-otp", { email: authFlow.email, purpose: authFlow.purpose }).then(function(d){
@@ -6367,25 +6555,53 @@
             authFlow.verifyToken = d.verifyToken;
             if (authFlow.purpose === "forgot") {
               $("pwTitle").textContent = "Reset your password";
-              $("pwSub").textContent = "Choose a new password of at least 6 characters.";
+              $("pwSub").textContent = "Choose a new strong password for your account.";
               $("pwSaveBtn").textContent = "Save new password";
               authFlow.mode = "reset";
               authShow("auth-password");
             } else {
-              $("pwTitle").textContent = "Create a password";
-              $("pwSub").textContent = "Choose a password of at least 6 characters.";
+              $("pwTitle").textContent = "Set Your Password";
+              $("pwSub").textContent = "Create a strong password for your account";
               $("pwSaveBtn").textContent = "Continue";
               authFlow.mode = "signup";
               authShow("auth-password");
             }
+            $("authNewPass").value = ""; $("authConfirmPass").value = ""; pwCheckUpdate();
           } else setAuthErr("otpError", d && d.error ? d.error : "Verification failed.");
         }).catch(function(){ btn.disabled = false; setAuthErr("otpError", "Can't reach the server — please try again."); });
       });
-      // --- Password (create / reset) ---
+      // --- Password (create / reset) — V77: picture ke rules (8+, uppercase, number) + eye + live checklist ---
+      function setPwCheck(id, ok){
+        var li = $(id); if (!li) return;
+        li.classList.toggle("ok", !!ok);
+        var ck = li.querySelector(".ck"); if (ck) ck.textContent = ok ? "✓" : "○";
+      }
+      function pwCheckUpdate(){
+        var p = $("authNewPass").value;
+        setPwCheck("pwCheckLen", p.length >= 8);
+        setPwCheck("pwCheckUpper", /[A-Z]/.test(p));
+        setPwCheck("pwCheckNum", /[0-9]/.test(p));
+      }
+      function pwEyeWire(inputId, btnId){
+        var btn = $(btnId); if (!btn) return;
+        btn.innerHTML = EYE_OPEN_SVG;
+        btn.addEventListener("click", function(){
+          var inp = $(inputId);
+          var show = inp.type === "password";
+          inp.type = show ? "text" : "password";
+          btn.innerHTML = show ? EYE_OFF_SVG : EYE_OPEN_SVG;
+        });
+      }
+      pwEyeWire("authNewPass", "pwEye1");
+      pwEyeWire("authConfirmPass", "pwEye2");
+      $("authNewPass").addEventListener("input", pwCheckUpdate);
       $("pwBackBtn").addEventListener("click", function(){ authShow("auth-otp"); });
+      $("pwCloseBtn").addEventListener("click", function(){ authShow("auth"); });
       $("pwSaveBtn").addEventListener("click", function(){
         var p1 = $("authNewPass").value, p2 = $("authConfirmPass").value;
-        if (p1.length < 6) { setAuthErr("pwError", "Password must be at least 6 characters."); return; }
+        if (p1.length < 8) { setAuthErr("pwError", "Password must be at least 8 characters."); return; }
+        if (!/[A-Z]/.test(p1)) { setAuthErr("pwError", "Password needs at least one uppercase letter."); return; }
+        if (!/[0-9]/.test(p1)) { setAuthErr("pwError", "Password needs at least one number."); return; }
         if (p1 !== p2) { setAuthErr("pwError", "Passwords do not match."); return; }
         setAuthErr("pwError", "");
         var btn = $("pwSaveBtn"); btn.disabled = true;
@@ -6395,9 +6611,9 @@
             if (d && d.ok) {
               $("authNewPass").value = ""; $("authConfirmPass").value = "";
               toast("Password reset! Please log in with your new password.");
+              setAuthEmailMode("login");
               authShow("auth-email");
               $("authEmail").value = authFlow.email;
-              $("authLoginPassWrap").style.display = "";
             } else setAuthErr("pwError", d && d.error ? d.error : "Could not reset the password.");
           }).catch(function(){ btn.disabled = false; setAuthErr("pwError", "Can't reach the server — please try again."); });
           return;
@@ -6406,33 +6622,25 @@
         authFlow.password = p1;
         $("authNewPass").value = ""; $("authConfirmPass").value = "";
         $("setupDisplayName").value = "";
-        $("setupDob").value = "";
-        $("setupAgeLine").textContent = "";
+        $("setupAge").value = "";
+        $("setupUserId").value = "";
         updateSetupPhoto();
         authShow("auth-setup");
         btn.disabled = false;
       });
-      // --- Profile setup (DOB, display name, optional photo) ---
-      function ageFromDobStr(dob){
-        if (!dob) return -1;
-        var d = new Date(dob + "T00:00:00");
-        if (isNaN(d.getTime()) || d > new Date()) return -1;
-        var now = new Date(), age = now.getFullYear() - d.getFullYear();
-        var m = now.getMonth() - d.getMonth();
-        if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age--;
-        return age;
-      }
+      // --- Profile setup (V77: photo, display name, Choose User ID, Select Age dropdown) ---
+      (function(){
+        var sel = $("setupAge");
+        if (sel) { for (var a = 13; a <= 100; a++) { var o = document.createElement("option"); o.value = String(a); o.textContent = a + " years"; sel.appendChild(o); } }
+      })();
       function updateSetupPhoto(){
         var av = $("setupPhotoAv");
         if (authFlow.setupPhoto) av.innerHTML = '<img src="' + authFlow.setupPhoto + '" alt="">';
         else av.textContent = ($("setupDisplayName").value.trim().charAt(0) || "?").toUpperCase();
       }
-      $("setupDob").addEventListener("change", function(){
-        var age = ageFromDobStr($("setupDob").value);
-        $("setupAgeLine").textContent = age >= 0 ? "Your age: " + age + " years" : "";
-      });
       $("setupDisplayName").addEventListener("input", updateSetupPhoto);
       $("setupPhotoBtn").addEventListener("click", function(){ $("setupPhotoInput").click(); });
+      $("setupPhotoCamBtn").addEventListener("click", function(){ $("setupPhotoInput").click(); });
       $("setupPhotoInput").addEventListener("change", function(){
         var f = $("setupPhotoInput").files && $("setupPhotoInput").files[0];
         if (!f) return;
@@ -6452,37 +6660,45 @@
         reader.readAsDataURL(f);
       });
       $("setupBackBtn").addEventListener("click", function(){ authShow("auth-password"); });
+      $("setupCloseBtn").addEventListener("click", function(){ authShow("auth"); });
       $("setupContinueBtn").addEventListener("click", function(){
-        var dob = $("setupDob").value;
+        var age = parseInt($("setupAge").value, 10);
         var name = $("setupDisplayName").value.trim();
-        var age = ageFromDobStr(dob);
-        if (age < 0) { setAuthErr("setupError", "Please enter a valid date of birth."); return; }
-        if (age < 13) { setAuthErr("setupError", "You must be at least 13 years old to sign up."); return; }
+        var userId = $("setupUserId").value.trim();
         if (!name) { setAuthErr("setupError", "Please enter your display name."); return; }
+        if (!age || age < 13) { setAuthErr("setupError", "Please select your age (13 or older)."); return; }
+        if (userId && !/^[A-Za-z0-9]{3,20}$/.test(userId)) { setAuthErr("setupError", "User ID must be 3–20 English letters and/or numbers only."); return; }
         setAuthErr("setupError", "");
         var btn = $("setupContinueBtn"); btn.disabled = true;
         if (authFlow.idToken) {
           // Google signup — profile setup ke baad account banta hai
-          authPost("/api/auth/google-complete", { idToken: authFlow.idToken, displayName: name, dob: dob }).then(function(d){
+          authPost("/api/auth/google-complete", { idToken: authFlow.idToken, displayName: name, age: age, userId: userId, dob: "" }).then(function(d){
             btn.disabled = false;
             if (d && d.ok) {
               if (authFlow.setupPhoto) uploadSetupPhoto(d.name);
               authFlow.idToken = "";
-              enterAppAs(d);
-              toast("Account created — welcome, " + name + "!");
+              pendingCreatedUser = d;
+              authShow("auth-success");
             } else setAuthErr("setupError", d && d.error ? d.error : "Could not create the account.");
           }).catch(function(){ btn.disabled = false; setAuthErr("setupError", "Can't reach the server — please try again."); });
           return;
         }
-        authPost("/api/auth/signup", { email: authFlow.email, password: authFlow.password, confirmPassword: authFlow.password, displayName: name, dob: dob, verifyToken: authFlow.verifyToken }).then(function(d){
+        authPost("/api/auth/signup", { email: authFlow.email, password: authFlow.password, confirmPassword: authFlow.password, displayName: name, age: age, userId: userId, dob: "", verifyToken: authFlow.verifyToken }).then(function(d){
           btn.disabled = false;
           if (d && d.ok) {
             if (authFlow.setupPhoto) uploadSetupPhoto(d.name);
             authFlow.password = "";
-            enterAppAs(d);
-            toast("Account created — welcome, " + name + "!");
+            pendingCreatedUser = d;
+            authShow("auth-success");
           } else setAuthErr("setupError", d && d.error ? d.error : "Could not create the account.");
         }).catch(function(){ btn.disabled = false; setAuthErr("setupError", "Can't reach the server — please try again."); });
+      });
+      // --- Account Created! (V77: picture jaisa success screen) ---
+      $("successGoProfileBtn").addEventListener("click", function(){
+        if (!pendingCreatedUser) { authShow("auth"); return; }
+        var u = pendingCreatedUser; pendingCreatedUser = null;
+        enterAppAs(u);
+        showScreen("profile");
       });
       function uploadSetupPhoto(name){
         if (!authFlow.setupPhoto) return;
@@ -6491,6 +6707,8 @@
       }
       // --- Forgot password ---
       $("forgotBackBtn").addEventListener("click", function(){ authShow("auth"); });
+      $("forgotCloseBtn").addEventListener("click", function(){ authShow("auth"); });
+      $("forgotBackLoginLink").addEventListener("click", function(){ setAuthEmailMode("login"); authShow("auth-email"); });
       $("forgotSendBtn").addEventListener("click", function(){
         var email = $("forgotEmail").value.trim().toLowerCase();
         if (!email || email.indexOf("@") === -1) { setAuthErr("forgotError", "Please enter a valid email address."); return; }
@@ -6503,7 +6721,9 @@
             authFlow.purpose = "forgot";
             setAuthErr("otpError", "");
             otpClear("otpBoxes");
-            $("otpSub").textContent = "We sent a 6-digit code to " + email + ".";
+            $("otpTitle").textContent = "Enter OTP";
+            $("otpChangeEmailLink").style.display = "none";
+            $("otpSub").textContent = "We have sent a code to " + email + ".";
             if (d.devCode) otpShowDev(d.devCode); else otpShowDev("");
             authShow("auth-otp");
             otpStartTimers();
@@ -6557,7 +6777,14 @@
       // --- Google Sign-In ---
       function googleNotConfigured(){
         var n = $("googleNote"); if (n) n.style.display = "";
+        var n2 = $("googleNote2"); if (n2) n2.style.display = "";
         var b = $("googleBtn"); if (b) b.disabled = true;
+        var b2 = $("authGoogleBtn2"); if (b2) b2.disabled = true;
+      }
+      function googleBtnClicked(){
+        if (!GOOGLE_CLIENT_ID) { googleNotConfigured(); toast("Google sign-in is not set up yet — please use Email."); return; }
+        googleInit();
+        toast("Please choose your Google account.");
       }
       function googleInit(){
         if (!GOOGLE_CLIENT_ID) { googleNotConfigured(); return; }
@@ -6579,6 +6806,12 @@
             google.accounts.id.renderButton(wrap, { theme: "outline", size: "large", width: 340, text: "continue_with" });
             var gb = $("googleBtn"); if (gb) gb.style.display = "none";
           }
+          var wrap2 = $("googleBtnWrap2");
+          if (wrap2) {
+            wrap2.innerHTML = "";
+            google.accounts.id.renderButton(wrap2, { theme: "outline", size: "large", width: 340, text: "continue_with" });
+            var gb2 = $("authGoogleBtn2"); if (gb2) gb2.style.display = "none";
+          }
         } catch (e) { googleNotConfigured(); }
       }
       function googleOnCredential(resp){
@@ -6593,19 +6826,16 @@
             authFlow.googlePicture = d.googlePicture || "";
             authFlow.setupPhoto = "";
             $("setupDisplayName").value = d.googleName || "";
-            $("setupDob").value = "";
-            $("setupAgeLine").textContent = "";
+            $("setupAge").value = "";
+            $("setupUserId").value = "";
             updateSetupPhoto();
             toast("Almost done — please set your date of birth and display name.");
             authShow("auth-setup");
           } else toast(d && d.error ? d.error : "Google sign-in failed.");
         }).catch(function(){ toast("Can't reach the server — please try again."); });
       }
-      $("googleBtn").addEventListener("click", function(){
-        if (!GOOGLE_CLIENT_ID) { googleNotConfigured(); toast("Google sign-in is not set up yet — please use Email."); return; }
-        googleInit();
-        toast("Please choose your Google account.");
-      });
+      $("googleBtn").addEventListener("click", googleBtnClicked);
+      $("authGoogleBtn2").addEventListener("click", googleBtnClicked);
       // --- Admin Login (separate route — owner only) ---
       function openAdminLogin(){
         setAuthErr("adminLoginError", "");
