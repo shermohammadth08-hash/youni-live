@@ -391,6 +391,7 @@
       #roomView.room-multi #guestTiles > #roomVideo { position: static; display: block; width: 100%; height: 100%; grid-column: span 2; grid-row: span 2; object-fit: cover; border-radius: 12px; pointer-events: auto; background: #000; } /* v64: host video 2x2 bari tile — camera off ho to bhi kaali tile rehti hai, grid nahi toot-ta; tap se camera on/off (v62) */
       /* v62: Multi-Guest header — title/eye/X upar, video se overlap khatam */
       #roomView.room-multi .room-title-bar { display: none; } /* duplicate title — header mein pehle se hai */
+      #roomView:not(.room-multi):not(.audio-mode) .room-title-bar { display: none; } /* v69: plain LIVE mein bhi duplicate title hatao — header (title + eye + X) hi upar dikhe, jaise Audio/Multi mein */
       #roomView.room-multi .live-timer { display: none !important; } /* timer header ke neeche aata tha — video se overlap; Audio mein rehta hai */
       #roomView.room-multi .room-head-row { position: absolute; top: 0; left: 0; right: 0; z-index: 10; }
       #roomView.room-multi .chat { max-height: 22dvh; } /* v63: chat chhoti — video/seats se overlap khatam, chat andar scroll hogi */
@@ -608,6 +609,8 @@
       } /* v50: asli <button> — har browser/device par click chale */
       .room-viewers:active { background: rgba(255,255,255,.25); }
       .room-viewers svg { width: 13px; height: 13px; }
+      .room-likes { background: rgba(10,10,16,.55); border-radius: 999px; padding: .4rem .6rem; font-size: .76rem; font-weight: 700; display: inline-flex; gap: .3rem; align-items: center; } /* v70: host ko likes count — header mein eye ke saath (like button host ko nahi dikhta, count yahan dikhe) */
+      .room-likes svg { width: 13px; height: 13px; }
       .close-btn {
         width: 2.4rem; height: 2.4rem; border-radius: 50%; border: none; cursor: pointer;
         background: rgba(10,10,16,.55); color: #fff; display: grid; place-items: center; flex: 0 0 auto;
@@ -765,7 +768,7 @@
       .viewer-live-badge, .viewer-live-badge.show { display: none !important; } /* v56: "LIVE · Audio only" badge hata diya — sahi nahi lag raha tha; LIVE ki pehchan host circle (● LIVE) aur timer (ON AIR) se rehti hai */
       .host-pill { display: none !important; } /* v55: host pill (Younus + followers) PERMANENT — sirf ooper wala room header dikhe, ye duplicate na dikhe; eye + X + Follow button rehte hain */
       .room-info-head { order: 0; align-self: flex-start; position: relative; z-index: 3; display: flex; align-items: center; gap: .55rem; max-width: 82%; background: rgba(10,10,16,.78); border: 1px solid rgba(255,255,255,.18); border-radius: 999px; padding: .3rem .7rem .3rem .32rem; color: #fff; cursor: pointer; text-align: left; margin-bottom: .35rem; box-sizing: border-box; }
-      .room-head-row { order: 0; display: flex; align-items: center; gap: .5rem; width: 100%; padding: .7rem .7rem 0; box-sizing: border-box; margin-bottom: .35rem; } /* v58: header + eye/X ek hi row mein (upar) */
+      .room-head-row { position: relative; z-index: 10; order: 0; display: flex; align-items: center; gap: .5rem; width: 100%; padding: .7rem .7rem 0; box-sizing: border-box; margin-bottom: .35rem; } /* v58: header + eye/X ek hi row mein (upar) */ /* v69: position+z-index — plain LIVE room mein header host ki video ke peeche chhup jata tha (video absolute hai, header static tha); ab header video se upar dikhega, jaise title-bar/badge/timer (z-index 3) dikhte hain */
       .room-head-row .room-info-head { flex: 1 1 auto; min-width: 0; max-width: none; margin-bottom: 0; align-self: auto; } /* v58: header row mein — eye/X ke liye jagah chhode */
       .room-head-row .room-top { flex: 0 0 auto; padding: 0; } /* v58: room-top row mein — padding wrapper se */ /* v54: div (button nahi) + gehra background + z-index — phone par header saaf dikhe */
       .rih-dp { width: 2.1rem; height: 2.1rem; border-radius: .5rem; overflow: hidden; flex-shrink: 0; background: #7a4fd0; }
@@ -1228,6 +1231,10 @@
           </div>
           <button class="follow-btn" id="followBtn" type="button">Follow</button>
           <div class="spacer"></div>
+          <span class="room-likes" id="hostLikeCount" style="display:none" title="Likes">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.7C6.4 17 3 13.6 3 9.9 3 7.2 5 5 7.6 5c1.7 0 3.4 1 4.4 2.4C13 6 14.7 5 16.4 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7.1-9 10.8z"/></svg>
+            <span id="hostLikeCountNum">0</span>
+          </span>
           <button type="button" class="room-viewers" id="viewerEyeBtn" aria-label="Viewers" title="Viewers">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 5c5 0 9.3 3 11 7-1.7 4-6 7-11 7S2.7 16 1 12c1.7-4 6-7 11-7zm0 2C8.2 7 4.8 9 3.2 12 4.8 15 8.2 17 12 17s7.2-2 8.8-5C19.2 9 15.8 7 12 7zm0 1.5a3.5 3.5 0 110 7 3.5 3.5 0 010-7z"/></svg>
             <span id="roomViewerCount">0</button>
@@ -1297,7 +1304,9 @@
         </button>
         <div id="sideMenu">
           <button type="button" id="sideMenuMusic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Music</span></button>
-          <button type="button" id="sideMenuPk"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">⚡</span><span>PK</span></button>
+          <button type="button" id="sideMenuPk"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">⚡</span><span id="sideMenuPkTxt">PK</span></button>
+          <button type="button" id="sideMenuMic"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">🎙️</span><span id="sideMenuMicTxt">Mic Off</span></button>
+          <button type="button" id="sideMenuCam"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">📷</span><span id="sideMenuCamTxt">Camera Off</span></button>
         </div>
 
         <!-- gift tray -->
@@ -1817,6 +1826,13 @@
           if ($("roomPanel") && $("roomPanel").classList.contains("open") && roomPanelTab === "gifts" && roomPanelGiftPeriod === "live") fetchRoomPanelGifts(); // v66: Live gifts list taaza karein
           flyHeart();
         });
+        socket.on("like count", function(d){ // v70: kisi guest ne like kiya — sab ko count + hearts dikhein (host ko bhi, uske header count mein)
+          if (!room || !d || d.room !== currentRoomId) return;
+          room.likes = d.likes || 0;
+          $("likeCount").textContent = fmt(room.likes);
+          var _hln = $("hostLikeCountNum"); if (_hln) _hln.textContent = fmt(room.likes);
+          flyHeart(); flyHeart();
+        });
         return socket;
       }
       function joinChatRoom(roomId){
@@ -2039,8 +2055,7 @@
       }
       function updatePkBtn(){
         var b = $("pkBtn"); if (!b) return;
-        if (!room || !room.isHost || !room.data || room.data.mode === 'audio') { b.style.display = "none"; return; }
-        b.style.display = "";
+        b.style.display = "none"; // v69: PK button hata diya — PK ab ☰ menu mein hai (teeno rooms)
         b.textContent = pkInfo ? "End PK" : "PK";
       }
       function showPkVideo(stream){
@@ -2199,7 +2214,7 @@
       }
       function renderCamBtn(){
         var b = $("camToggleBtn"); if (!b) return;
-        b.style.display = (room && room.isHost && room.data && room.data.mode !== 'audio') ? "" : "none";
+        b.style.display = "none"; // v69: Camera Off button hata diya — camera on/off ab ☰ menu mein hai (teeno rooms); guest apna camera tile menu se karta hai (v65)
         b.textContent = hostCamOn ? "Camera Off" : "Camera On";
         b.classList.toggle("off", !hostCamOn);
       }
@@ -3187,6 +3202,8 @@
         }
         $("roomViewerCount").textContent = fmt(room.viewers);
         $("likeCount").textContent = fmt(room.likes);
+        $("likeBtn").style.display = (room && room.isHost) ? "none" : ""; // v70: like button SIRF guest/viewer ko — host ko nahi dikhta (teeno rooms: LIVE, Audio, Multi)
+        var _hlc = $("hostLikeCount"); if (_hlc) { _hlc.style.display = (room && room.isHost) ? "" : "none"; var _hln = $("hostLikeCountNum"); if (_hln) _hln.textContent = fmt(room.likes || 0); } // v70: host ko header mein (eye ke saath) likes count dikhe — guest jitni baar dabaye, host ko count dikhe
         $("chatBox").innerHTML = "";
         $("hearts").innerHTML = "";
         $("giftTray").classList.remove("open");
@@ -3206,8 +3223,9 @@
         $("guestBtn").style.display = room.isHost ? "none" : ""; // v45: host ke liye Join-as-guest nahi
         $("giftBtn").style.display = room.isHost ? "none" : ""; // v45: host khud ko gift nahi bhejta
         $("soundBtn").style.display = room.isHost ? "none" : ""; // v45: host ki apni preview ki awaz band hi rehti hai (echo na ho)
-        $("musicIconBtn").style.display = room.isHost ? "" : "none"; // v59: music icon sirf host ko dikhe (guest music nahi chalata)        $("liveTimer").classList.toggle("show", room.isHost);
-        var _smb = $("sideMenuBtn"); if (_smb) _smb.style.display = (room.isHost && room.data && (room.data.mode === 'multi' || room.data.mode === 'audio')) ? "" : "none"; // v62: hamburger sirf Multi-Guest host ko; v67: Audio host ko bhi (Music + PK dono rooms mein)
+        $("musicIconBtn").style.display = "none"; // v69: music icon ab ☰ menu mein hai (Music) — chat row wala alag icon hata diya, teeno rooms mein
+        $("liveTimer").classList.toggle("show", room.isHost);
+        var _smb = $("sideMenuBtn"); if (_smb) _smb.style.display = (room.isHost) ? "" : "none"; // v69: hamburger ab plain LIVE host ko bhi — Music + PK + Mic + Camera, teeno rooms mein (pehle sirf Multi + Audio)
         var _rpb = $("roomPanelBtn"); if (_rpb) _rpb.style.display = room.isHost ? "grid" : "none"; // v66: seats panel button sirf host ko — Audio + Multi dono
         var _ritE = $("ritEditTitle"); if (_ritE) _ritE.style.display = room.isHost ? "" : "none"; // v67: title pencil sirf host ko — guest ko na dikhe
         var _ritC = $("ritChangeDp"); if (_ritC) _ritC.style.display = room.isHost ? "" : "none"; // v67: Change (room DP) sirf host ko — guest ko na dikhe
@@ -3309,7 +3327,7 @@
       $("ritFollowBtn").addEventListener("click", doFollow); // v65: Room Info se bhi Follow karein
       $("likeBtn").addEventListener("click", function(){
         if (!room) return;
-        room.likes++;
+        room.likes = (room.likes || 0) + 1;
         $("likeCount").textContent = fmt(room.likes);
         flyHeart(); flyHeart();
         var _ls = connectSocket(); if (_ls) _ls.emit("like", { room: myLiveRoomId || currentRoomId }); // v55: like par Room EXP +1
@@ -3981,9 +3999,21 @@
         });
       });
       $("musicIconBtn").addEventListener("click", function(){ renderMusicGrid(); $("musicTray").classList.toggle("open"); }); // v59: music icon (chat row mein)
-      $("sideMenuBtn").addEventListener("click", function(ev){ if (ev) ev.stopPropagation(); var m = $("sideMenu"); if (m) m.classList.toggle("open"); }); // v62: hamburger menu kholo/band karo
+      function syncSideMenu(){ // v69: ☰ menu ke Mic/Camera/PK labels ki haalat — menu khulte waqt + toggle ke baad
+        var mic = $("sideMenuMic"), cam = $("sideMenuCam"), pk = $("sideMenuPk");
+        if (mic) { var mt = $("sideMenuMicTxt"); if (mt) mt.textContent = hostMicMuted ? "Mic On" : "Mic Off"; mic.style.display = ""; }
+        if (cam) {
+          var isAudio = !!(room && room.data && room.data.mode === 'audio'); // Audio mein camera nahi hota
+          cam.style.display = isAudio ? "none" : "";
+          var ct = $("sideMenuCamTxt"); if (ct) ct.textContent = hostCamOn ? "Camera Off" : "Camera On";
+        }
+        if (pk) { var pt = $("sideMenuPkTxt"); if (pt) pt.textContent = pkInfo ? "End PK" : "PK"; }
+      }
+      $("sideMenuBtn").addEventListener("click", function(ev){ if (ev) ev.stopPropagation(); syncSideMenu(); var m = $("sideMenu"); if (m) m.classList.toggle("open"); }); // v62: hamburger menu kholo/band karo
       $("sideMenuMusic").addEventListener("click", function(){ renderMusicGrid(); $("musicTray").classList.toggle("open"); var m = $("sideMenu"); if (m) m.classList.remove("open"); }); // v62: menu se music
       $("sideMenuPk").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); if (!room || !room.isHost) return; if (pkInfo) { if (socket) socket.emit("pk end"); return; } renderPkList(); $("pkTray").classList.toggle("open"); }); // v62: menu se PK
+      $("sideMenuMic").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); if (!room || !room.isHost) return; toggleHostMic(); toast(hostMicMuted ? "Mic off." : "Mic on."); syncSideMenu(); }); // v69: menu se host ka mic on/off
+      $("sideMenuCam").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); if (!room || !room.isHost) return; setHostCam(!hostCamOn); toast(hostCamOn ? "Camera on." : "Camera off."); syncSideMenu(); }); // v69: menu se host ka camera on/off
       document.addEventListener("click", function(ev){ var m = $("sideMenu"); if (!m || !m.classList.contains("open")) return; var b = $("sideMenuBtn"); if (m.contains(ev.target) || (b && b.contains(ev.target))) return; m.classList.remove("open"); }); // v62: bahar tap karo to menu band
       $("stopMusicBtn").addEventListener("click", function(){ stopMusic(); $("musicTray").classList.remove("open"); }); // v24
       $("galleryMusicBtn").addEventListener("click", function(){ $("galleryMusicFile").click(); }); // v29: apni gallery se gaana
