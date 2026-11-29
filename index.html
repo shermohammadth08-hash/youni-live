@@ -395,7 +395,7 @@
       #roomView.room-multi .live-timer { display: none !important; } /* timer header ke neeche aata tha — video se overlap; Audio mein rehta hai */
       #roomView.room-multi .room-head-row { position: absolute; top: 0; left: 0; right: 0; z-index: 10; }
       #roomView:not(.room-multi):not(.audio-mode) .room-head-row { position: absolute; top: 0; left: 0; right: 0; z-index: 10; } /* v71: plain LIVE mein header SABSE UPAR pin karo (jaise Multi mein) — flow mein rehne se header neeche aa jata tha, user ne screenshot mein dikhaya */
-      #roomView:not(.room-multi):not(.audio-mode) { padding-top: 64px; box-sizing: border-box; } /* v71: header absolute ho gaya, is liye badge/timer header ke neeche aayein (64px jagah) — room-bottom margin-top:auto se neeche hi rehta hai */
+      #roomView:not(.room-multi):not(.audio-mode) .live-timer { position: absolute; top: 60px; left: 0; z-index: 10; margin: 0; } /* v72: ON AIR timer header ke FORAN neeche pin karo — flow mein rehne se ye beech mein (340px neeche) aa jata tha, user ne circle karke dikhaya; header ~60px tall hai */
       #roomView.room-multi .chat { max-height: 22dvh; } /* v63: chat chhoti — video/seats se overlap khatam, chat andar scroll hogi */
       /* v62: Multi-Guest mein neeche wale buttons chhupao — hamburger menu mein jayenge */
       #roomView.room-multi #camToggleBtn { display: none !important; }
@@ -476,7 +476,7 @@
       #pkInvite.show, #pkResult.show, #seatInvite.show { display: block; }
       .pk-row-item { display: flex; align-items: center; gap: .6rem; padding: .5rem 0; border-bottom: 1px solid rgba(255,255,255,.1); }
       .pk-row-item .avatar { width: 34px; height: 34px; font-size: .9rem; }
-      .room-view .room-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; background: #000; }
+      .room-view .room-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: none; background: #000; } /* v72: contain — camera ka poora frame dikhe, zoom/crop na ho (cover se 9:16 video 9:20 screen par 2.5x zoom ho jata tha, sar poori screen bhar jata tha); simple camera jaisa */
       .room-view .room-video.self { transform: scaleX(-1); } /* v64: host ki APNI preview mirror — phone selfie camera jaisi; viewers ko host seedha dikhta hai (remote stream par .self nahi lagta) */
       .room-view .room-video.show { display: block; }
       /* v20: Multi-guest tiles — host + 8 guests */
@@ -2154,6 +2154,7 @@
         v.muted = !!muted;
         v.volume = 0.6; // v40: awaz itni tez na ho (speaker jaisi)
         v.srcObject = stream;
+        v.style.backgroundImage = ""; // v72: camera wapas on — DP background saaf karein (warna video ke peeche DP reh jati)
         v.classList.add("show");
         v.classList.toggle("self", stream === localStream); // v64: sirf host ki APNI preview mirror — viewer ko host ka remote stream seedha dikhe
         roomBgHide(); // v26
@@ -2204,13 +2205,13 @@
         } catch (e) { return ""; }
       }
       function avatarBgFor(name, url){ return url || initialAvatarUrl(name); } // v65: photo ho to photo, warna harf
-      function showHostAvatarView(){ // camera off — cover + avatar, LIVE badge rehta hai
+      function showHostAvatarView(){ // camera off — DP dikhe, kaali screen nahi
         var v = $("roomVideo");
-        v.classList.remove("show");
         v.srcObject = null;
         var hostName = (room && room.data && room.data.host) || myName();
-        var bg = avatarBgFor(hostName, hostAvatarUrl()); // v65: camera off ho to tile mein profile photo dikhe — kaali tile nahi
+        var bg = avatarBgFor(hostName, hostAvatarUrl()); // v65: camera off ho to profile photo dikhe — photo na ho to pehla harf (purple gradient)
         if (bg) { v.style.backgroundImage = 'url("' + bg + '")'; v.style.backgroundSize = "cover"; v.style.backgroundPosition = "center"; v.style.backgroundRepeat = "no-repeat"; }
+        v.classList.add("show"); // v72: video element DIKHTA rahe — backgroundImage (DP) tabhi nazar aayega; pehle yahan "show" hataya jata tha to display:none ho jata tha aur DP chhup jati thi, phir roomBgShow bhi video mode mein background chhupa deta tha — is liye kaali screen aati thi (host + viewers dono ko)
         roomBgShow(); // v26
         playHostAudio(viewerStreams[0]); // v34: camera off ho to bhi host ki awaz aaye
       }
