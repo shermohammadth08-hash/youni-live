@@ -738,10 +738,10 @@ const MAX_HISTORY = 50;
 // Phone plain HTTP par sirf dekh sakta hai; dekhne ke liye camera ki zaroorat nahi hoti.
 const liveRooms = {}; // roomId -> { hostId, title, host, cat, cover }
 
-/* ================= v20: Multi-guest live — 1 host + 4 guest seats ================= */
+/* ================= v20: Multi-guest live — 1 host + 8 guest seats ================= */
 // Seats sirf memory mein rehti hain (live rooms ki tarah) — server restart par khatam.
-const GUEST_SEATS = 4;
-const guestSeats = {}; // roomId -> [ {seat, guestId, name, seq} | null x4 ]
+const GUEST_SEATS = 8; // v64: Multi-Guest bhi 8 seats — Audio jaisi
+const guestSeats = {}; // roomId -> [ {seat, guestId, name, seq} | null x8 ]
 const guestSeq = {};   // roomId -> counter (tiles ki order ke liye)
 function avatarFor(name){ // v24: user ki profile photo ka URL
   if (!name) return "";
@@ -759,8 +759,8 @@ function levelForUser(name){ // v53: user ka level (XP se) — room info sheet m
   if (!name) return 1;
   try { const users = loadUsers(); const key = findUserKey(users, name); return levelFor(key ? users[key].xp : 0); } catch (e) { return 1; }
 }
-function seatCount(roomId){ // v25: audio room mein 8 seats, baaki mein 4
-  return (liveRooms[roomId] && liveRooms[roomId].mode === 'audio') ? 8 : 4;
+function seatCount(roomId){ // v64: har mode mein 8 seats — Audio bhi 8, Multi-Guest bhi 8
+  return 8;
 }
 function seatsFor(roomId){
   if (!guestSeats[roomId]) guestSeats[roomId] = new Array(seatCount(roomId)).fill(null);
