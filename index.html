@@ -383,21 +383,23 @@
       .room-view .bg-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
       .room-view .bg-theme { position: absolute; inset: 0; display: none; }
       /* v26: Multi-guest room — Bigo style: host video top-left, guests right */
-      #roomView.room-multi .room-video.show { top: 74px; left: 10px; right: auto; bottom: auto; width: 60%; height: 46%; border-radius: 16px; }
-      #roomView.room-multi .guest-tiles { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; top: 74px; left: calc(60% + 18px); right: 10px; height: 46%; }
+      /* v63: Multi-Guest — host video + 4 guest seats SAB EK SIZE (3-col x 2-row grid), block neeche */
+      #roomView.room-multi .guest-tiles { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 8px; top: 96px; left: 10px; right: 10px; height: 40dvh; }
       #roomView.room-multi .guest-tile { max-width: none; aspect-ratio: auto; }
+      #roomView.room-multi #guestTiles > #roomVideo { position: static; display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 12px; pointer-events: auto; background: #000; } /* v63: host video grid ki pehli tile — camera off ho to bhi kaali tile rehti hai, grid nahi toot-ta; tap se camera on/off (v62) */
       /* v62: Multi-Guest header — title/eye/X upar, video se overlap khatam */
       #roomView.room-multi .room-title-bar { display: none; } /* duplicate title — header mein pehle se hai */
       #roomView.room-multi .live-timer { display: none !important; } /* timer header ke neeche aata tha — video se overlap; Audio mein rehta hai */
       #roomView.room-multi .room-head-row { position: absolute; top: 0; left: 0; right: 0; z-index: 10; }
+      #roomView.room-multi .chat { max-height: 22dvh; } /* v63: chat chhoti — video/seats se overlap khatam, chat andar scroll hogi */
       /* v62: Multi-Guest mein neeche wale buttons chhupao — hamburger menu mein jayenge */
       #roomView.room-multi #camToggleBtn { display: none !important; }
       #roomView.room-multi #musicIconBtn { display: none !important; }
       #roomView.room-multi #pkBtn { display: none !important; }
       /* v62: hamburger side menu — sirf Multi-Guest host ke liye, side par */
-      #sideMenuBtn { display: none; position: absolute; right: 12px; top: 66%; transform: translateY(-50%); z-index: 10; }
+      #sideMenuBtn { display: none; position: absolute; right: 12px; top: 74%; transform: translateY(-50%); z-index: 10; } /* v63: neeche kiya (66% se 74%) — seats se saaf gap */
       #roomView.room-multi #sideMenuBtn { display: grid; }
-      #sideMenu { display: none; position: absolute; right: calc(12px + 2.75rem + 8px); top: 66%; transform: translateY(-50%); z-index: 11; background: rgba(10,10,16,.92); border: 1px solid rgba(255,255,255,.18); border-radius: 14px; padding: .4rem; min-width: 8.5rem; box-shadow: 0 8px 30px rgba(0,0,0,.45); }
+      #sideMenu { display: none; position: absolute; right: calc(12px + 2.75rem + 8px); top: 74%; transform: translateY(-50%); z-index: 11; background: rgba(10,10,16,.92); border: 1px solid rgba(255,255,255,.18); border-radius: 14px; padding: .4rem; min-width: 8.5rem; box-shadow: 0 8px 30px rgba(0,0,0,.45); } /* v63: menu bhi button ke saath neeche */
       #sideMenu.open { display: block; }
       #sideMenu button { display: flex; align-items: center; gap: .6rem; width: 100%; padding: .6rem .7rem; border: none; background: transparent; color: #fff; font-size: .92rem; font-weight: 700; border-radius: 10px; cursor: pointer; text-align: left; }
       #sideMenu button:active { background: rgba(255,255,255,.12); }
@@ -612,7 +614,7 @@
 
       /* gift tray */
       .gift-tray {
-        position: absolute; left: 0; right: 0; bottom: 0; z-index: 6;
+        position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; /* v63: tray ☰ button (z 10) aur menu (z 11) se UPAR — tray khule to ☰ uske X par na aaye */
         background: var(--surface); color: var(--ink);
         border-radius: 20px 20px 0 0; padding: .9rem .9rem calc(.9rem + env(safe-area-inset-bottom));
         transform: translateY(105%); transition: transform .28s ease;
@@ -621,6 +623,8 @@
       .gift-tray.open { transform: translateY(0); }
       .tray-x { position: absolute; top: .7rem; right: .8rem; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: rgba(0,0,0,.25); color: var(--ink); font-size: .95rem; line-height: 1; cursor: pointer; } /* v30: tray band karne ka X */
       .gift-tray h3 { margin: 0 0 .2rem; font-size: .98rem; }
+      .gift-tray h3, .gift-tray .bal-line { padding-right: 2.75rem; } /* v63: title/description X ke neeche na jaye — PK tray mein text X se jur raha tha */
+      .room-info-tray .rit-top { padding-right: 2.75rem; } /* v63: room info ka title bhi X se saaf rahe */
       .gift-tray .bal-line { font-size: .8rem; color: var(--ink-soft); margin: 0 0 .8rem; }
       .gift-tray .bal-line b { color: var(--gold); }
       .gift-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .55rem; }
@@ -1804,6 +1808,7 @@
         $("pkBar").classList.remove("show");
         $("pkInvite").classList.remove("show");
         $("roomView").classList.remove("pk-mode");
+        syncHostVideoTile(); // v63: PK khatam — Multi-Guest ho to host video wapas grid mein
         updatePkBtn();
       }
       function createPkPC(){
@@ -2140,21 +2145,47 @@
         Object.keys(eqMap).forEach(function(key){ var ent = eqMap[key]; if (ent && ent.src) { try { ent.src.disconnect(); } catch(e){} } });
         eqMap = {};
       }
+      var _roomVideoHome = null; // v63: roomVideo ki asli jagah (Multi-Guest grid se wapas lane ke liye)
+      function syncHostVideoTile(){ // v63: Multi-Guest mein host video ko guest tiles ke grid mein pehli tile banao — sab tiles ek size
+        try {
+          var v = $("roomVideo"); if (!v) return;
+          var wrap = $("guestTiles"); if (!wrap) return;
+          var rv = $("roomView");
+          var isMulti = !!(room && room.data && room.data.mode === 'multi');
+          var inPk = !!(rv && rv.classList.contains("pk-mode"));
+          if (!_roomVideoHome) { _roomVideoHome = { parent: v.parentNode, next: v.nextSibling }; }
+          if (isMulti && !inPk) {
+            if (v.parentNode !== wrap) { wrap.insertBefore(v, wrap.firstChild); }
+          } else {
+            if (v.parentNode === wrap) {
+              var home = _roomVideoHome;
+              if (home.parent) {
+                try { home.parent.insertBefore(v, (home.next && home.next.parentNode === home.parent) ? home.next : null); }
+                catch(e){ try { home.parent.appendChild(v); } catch(e2){} }
+              }
+            }
+          }
+        } catch(e){}
+      }
       function renderGuestTiles(){
         var wrap = $("guestTiles"); if (!wrap) return;
+        syncHostVideoTile(); // v63: Multi-Guest mein host video grid ki pehli tile
         var isAudio = !!(room && room.data && room.data.mode === 'audio'); // v25: audio room = 8 seats
         var count = isAudio ? 8 : 4;
         wrap.classList.toggle("audio-mode", isAudio);
-        while (wrap.children.length < count) {
+        function tileEls(){ var a=[]; for (var k=0;k<wrap.children.length;k++){ var c=wrap.children[k]; if (c.classList && c.classList.contains('guest-tile')) a.push(c); } return a; } // v63: host video ko gin-ti se bahar rakho
+        var tiles = tileEls();
+        while (tiles.length < count) {
           var t = document.createElement("div");
           t.className = "guest-tile";
           t.innerHTML = '<video autoplay playsinline muted></video><span class="gavatar"></span><span class="gname"></span><span class="geq"><i></i><i></i><i></i></span><span class="seat-chair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 11V7a2 2 0 012-2h8a2 2 0 012 2v4"/><path d="M4 11h16v3a2 2 0 01-2 2H6a2 2 0 01-2-2v-3z"/><path d="M6 16v3M18 16v3"/></svg><b>+</b></span><button type="button" class="gmute" aria-label="Mute or unmute"></button>';
           wrap.appendChild(t);
+          tiles = tileEls();
         }
-        while (wrap.children.length > count) wrap.removeChild(wrap.lastChild);
+        while (tiles.length > count) { var last = tiles[tiles.length-1]; if (!last) break; wrap.removeChild(last); tiles = tileEls(); }
         var ordered = seatsSorted();
         for (var i = 0; i < count; i++) {
-          var tile = wrap.children[i];
+          var tile = tiles[i];
           var seat = ordered[i] || null;
           var vid = tile.querySelector("video");
           var nm = tile.querySelector(".gname");
@@ -2350,6 +2381,7 @@
           renderPkBar();
           $("pkBar").classList.add("show");
           $("roomView").classList.add("pk-mode");
+          syncHostVideoTile(); // v63: PK mein host video grid se bahar — split screen ke liye
           startPkTimer();
           updatePkBtn();
           if (room.isHost && myLiveRoomId === d.roomA) { // challenger host-to-host PC shuru kare
@@ -2774,6 +2806,7 @@
         currentTheme = (room.data && room.data.theme) || (room.data && room.data.cover) || "singer"; // v26
         applyRoomTheme(currentTheme);
         $("roomView").classList.toggle("room-multi", !!(room.data && room.data.mode === 'multi')); // v26
+        syncHostVideoTile(); // v63: Multi-Guest mein host video grid ki pehli tile
         $("roomTitleBar").textContent = title;
         var _rih = $("rihDpImg"); if (_rih) { _rih.style.display = ""; _rih.src = coverSrc(img); } // v54: coverSrc — data URI / key / gradient sab chale, khaali na rahe
         var _rihT = $("rihTitle"); if (_rihT) _rihT.textContent = title || "Live"; // v54: title khaali ho to "Live" dikhe
