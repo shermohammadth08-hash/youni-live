@@ -767,7 +767,7 @@ function seatsFor(roomId){
   return guestSeats[roomId];
 }
 function seatsPayload(roomId){
-  return seatsFor(roomId).map(function(x){ return x ? { seat: x.seat, guestId: x.guestId, name: x.name, seq: x.seq, avatar: avatarFor(x.name), muted: !!(x.selfMuted || x.hostMuted), hostMuted: !!x.hostMuted } : null; }); // v31: mute state
+  return seatsFor(roomId).map(function(x){ return x ? { seat: x.seat, guestId: x.guestId, name: x.name, seq: x.seq, avatar: avatarFor(x.name), muted: !!(x.selfMuted || x.hostMuted), hostMuted: !!x.hostMuted, camOff: !!x.camOff } : null; }); // v31: mute state; v65: camera-off state (avatar dikhe)
 }
 function broadcastSeats(roomId){
   io.to(roomId).emit("guest seats", { room: roomId, seats: seatsPayload(roomId) });
@@ -1346,10 +1346,18 @@ io.on("connection", (sock) => {
     seat.selfMuted = !!data.muted;
     broadcastSeats(joinedRoom);
   });
+  sock.on("guest camera state", (data) => { // v65: guest ne camera band/khola — sab ko avatar dikhe
+    if (!data || typeof data !== "object") return;
+    if (!joinedRoom || !liveRooms[joinedRoom]) return;
+    const seat = seatsFor(joinedRoom).find((x) => x && x.guestId === sock.id);
+    if (!seat) return; // sirf seated guest
+    seat.camOff = !data.on;
+    broadcastSeats(joinedRoom);
+  });
   sock.on("guest mute", (data) => {
     if (!data || typeof data !== "object") return;
     const guestId = typeof data.guestId === "string" ? data.guestId : "";
-    if (!joinedRoom || (!isHostOf(sock.id, joinedRoom) && !isRoomAdmin(sock, joinedRoom)) || !guestId) return; // v32: admin bhi mute kar sakta hai
+    if (!joinedRoom || !isHostOf(sock.id, joinedRoom) || !guestId) return; // v65: mute sirf host kar sakta hai — admin sirf kick (v32 wala admin-mute hata diya)
     if (guestId === sock.id) return; // v36: khud ko host-mute nahi (self-mute alag hai)
     const seat = seatsFor(joinedRoom).find((x) => x && x.guestId === guestId);
     if (!seat) return;

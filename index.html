@@ -488,6 +488,44 @@
       .guest-tile .gmute.show { display: flex; }
       .guest-tile .gmute svg { width: 12px; height: 12px; }
       .guest-tile .gmute.off { background: rgba(220,38,38,.9); }
+      /* v65: camera-off guest tile — profile photo poori tile bhare (kaali tile nahi) — Audio room ko chhede baghair (audio mein circle rehta hai) */
+      .guest-tiles:not(.audio-mode) .guest-tile.camoff .gavatar { display: flex; position: absolute; inset: 0; align-items: center; justify-content: center; font-size: 2rem; font-weight: 800; color: #fff; background: linear-gradient(135deg, #3a2b5c, #1c1a2e); }
+      .guest-tiles:not(.audio-mode) .guest-tile.camoff .gavatar img { border-radius: 12px; }
+      /* v65: Admin badge — admin ki seat/tile par sunehra "Admin" pill (Audio + Multi dono) */
+      .guest-tile .gadmin { display: none; position: absolute; top: 3px; left: 3px; z-index: 3; background: #b8860b; color: #fff; font-size: .55rem; font-weight: 800; line-height: 1; padding: .22rem .35rem; border-radius: 999px; pointer-events: none; }
+      .guest-tile.on .gadmin.show { display: block; }
+      /* v65: Tile menu — apni tile par tap karein to Mic + Camera options (chhota centred card, profile popup jaisa) */
+      .tile-menu { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 61; }
+      .tile-menu.open { display: flex; }
+      .tm-card { width: 78%; max-width: 260px; background: #17141f; border: 1px solid rgba(255,255,255,.16); border-radius: 16px; padding: .8rem; color: #fff; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+      .tm-head { display: flex; align-items: center; justify-content: space-between; font-weight: 800; font-size: 1rem; margin-bottom: .5rem; }
+      .tm-head button { border: none; background: rgba(255,255,255,.12); color: #fff; width: 1.7rem; height: 1.7rem; border-radius: 50%; cursor: pointer; font-size: .85rem; line-height: 1; }
+      .tm-row { display: flex; align-items: center; gap: .6rem; width: 100%; padding: .65rem .6rem; margin-top: .4rem; border-radius: 10px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.07); color: #fff; font-size: .92rem; font-weight: 700; cursor: pointer; text-align: left; }
+      .tm-row:disabled { opacity: .45; cursor: default; }
+      .tm-row .tm-label { flex: 1; }
+      .tm-state { font-size: .78rem; font-weight: 800; padding: .15rem .5rem; border-radius: 999px; background: rgba(34,197,94,.25); color: #4ade80; }
+      .tm-state.off { background: rgba(220,38,38,.25); color: #ff8a8a; }
+      /* v65: Leave menu — seated guest X dabaye to Disconnect / Close (header ke neeche chhota dropdown) */
+      .leave-menu { display: none; position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; background: rgba(10,10,16,.95); border: 1px solid rgba(255,255,255,.18); border-radius: 12px; padding: .3rem; min-width: 9rem; box-shadow: 0 8px 30px rgba(0,0,0,.45); }
+      .leave-menu.open { display: block; }
+      .leave-menu button { display: block; width: 100%; padding: .6rem .7rem; border: none; background: transparent; color: #fff; font-size: .92rem; font-weight: 700; border-radius: 8px; cursor: pointer; text-align: left; }
+      .leave-menu button:active { background: rgba(255,255,255,.12); }
+      #leaveDisconnectBtn { color: #ff8a8a; }
+      /* v65: Room Info — Administrator row (Bigo jaisi): admin DPs side by side + ">" */
+      .rit-admin-avs { display: inline-flex; align-items: center; }
+      .rit-admin-avs .rit-av { width: 1.7rem; height: 1.7rem; border-radius: 50%; border: 2px solid #fff; background: #7a4fd0; color: #fff; font-size: .7rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; margin-left: -0.45rem; flex-shrink: 0; }
+      .rit-admin-avs .rit-av:first-child { margin-left: 0; }
+      .rit-admin-avs .rit-av img { width: 100%; height: 100%; object-fit: cover; }
+      .rit-admin-avs .rit-av.more { background: #eee; color: #555; }
+      .rit-admin-none { color: #999; font-size: .85rem; }
+      #ritAdminsView { display: none; }
+      #ritAdminsView.show { display: block; }
+      #roomInfoTray.showing-admins .rit-rows, #roomInfoTray.showing-admins .rit-boost { display: none; }
+      .rit-admin-row { display: flex; align-items: center; gap: .6rem; padding: .6rem .1rem; border-bottom: 1px solid #eee; color: #1a1a1a; }
+      .rit-admin-row .rit-av { width: 2.4rem; height: 2.4rem; border-radius: 50%; background: #7a4fd0; color: #fff; font-size: .95rem; font-weight: 800; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
+      .rit-admin-row .rit-av img { width: 100%; height: 100%; object-fit: cover; }
+      .rit-admin-row .rit-admin-name { flex: 1; font-weight: 700; font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .rit-admin-row .rit-admin-tag { color: #b8860b; font-size: .75rem; font-weight: 800; }
       .guest-tile .gmute:disabled { opacity: .55; cursor: default; } /* v31: host ne mute kiya — guest khud unmute nahi kar sakta */
       .profile-pop { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: center; justify-content: center; z-index: 60; } /* v32 */
       .profile-pop.open { display: flex; }
@@ -707,7 +745,14 @@
       .rih-tag { display: inline-block; background: rgba(122,79,208,.92); color: #fff; font-size: .66rem; font-weight: 700; border-radius: 999px; padding: .1rem .45rem; margin-top: .15rem; width: fit-content; max-width: 11rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* v56: room tag header mein dikhe */
       .boost-pill { display: inline-block; background: linear-gradient(90deg,#ffb020,#ff7a1a); color: #fff; font-size: .66rem; font-weight: 800; border-radius: 999px; padding: .18rem .5rem; margin-left: .4rem; vertical-align: middle; letter-spacing: .02em; white-space: nowrap; } /* v57: BOOSTED badge (Home card) */
       .rit-boost.boosted { background: linear-gradient(90deg,#22c55e,#16a34a); } /* v57: Boost chal raha hai to button hara */
-      .rih-bolt { margin-left: auto; background: linear-gradient(135deg,#ffb020,#ff7a1a); color: #fff; border-radius: 50%; width: 1.9rem; height: 1.9rem; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+      .rih-bolt { margin-left: auto; background: linear-gradient(135deg,#ffb020,#ff7a1a); color: #fff; border-radius: 50%; width: 1.9rem; height: 1.9rem; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; border: 0; padding: 0; cursor: pointer; } /* v65: header Boost button (sirf host ko) — pehle sirf span tha */
+      .rih-bolt.boosted { box-shadow: 0 0 0 2px #ffd700, 0 0 12px rgba(255,176,32,.8); } /* v65: boost chal raha ho to sunehri chamak */
+      /* v65: Room Info — guest ko Follow + Share (Boost sirf host ko) */
+      #ritGuestBtns { display: none; gap: .6rem; margin-top: 1rem; }
+      #ritGuestBtns.show { display: flex; }
+      #ritGuestBtns .rit-boost { flex: 1; margin-top: 0; }
+      #ritShareBtn { background: #ececf1; color: #1a1a1a; }
+      #ritFollowBtn.following { background: #e5e5e5; color: #555; }
       #roomInfoTray { background: #fff; color: #1a1a1a; max-height: 78dvh; }
       #roomInfoTray .rit-top { display: flex; gap: .8rem; align-items: flex-start; margin: .4rem 0 .9rem; }
       .rit-dp { position: relative; width: 5.2rem; height: 5.2rem; border-radius: .9rem; overflow: hidden; flex-shrink: 0; background: #e9e4f5; }
@@ -1110,7 +1155,7 @@
             <span class="rih-id" id="rihId">ID: —</span>
             <span class="rih-tag" id="rihTag" style="display:none"></span>
           </span>
-          <span class="rih-bolt" aria-hidden="true">⚡</span>
+          <button class="rih-bolt" id="rihBoostBtn" type="button" aria-label="Boost room">⚡</button>
         </div>
         <div class="room-top">
           <div class="host-pill">
@@ -1129,6 +1174,11 @@
           <button class="close-btn" id="closeRoomBtn" type="button" aria-label="Close room">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 5l14 14M19 5L5 19"/></svg>
           </button>
+          <!-- v65: seated guest X dabaye to Disconnect / Close — header ke neeche dropdown -->
+          <div class="leave-menu" id="leaveMenu">
+            <button id="leaveDisconnectBtn" type="button">Disconnect</button>
+            <button id="leaveCloseBtn" type="button">Close</button>
+          </div>
         </div>
         </div>
         <div class="room-title-bar" id="roomTitleBar"></div>
@@ -1216,8 +1266,20 @@
             <button type="button" class="rit-row" id="ritSettingsRow"><span>Room settings</span><span class="rit-val">›</span></button>
             <button type="button" class="rit-row" id="ritTagRow"><span>Tag</span><span class="rit-val"><span id="ritTagVal">No tag</span> ›</span></button>
             <button type="button" class="rit-row" id="ritAnnRow"><span>Announcement</span><span class="rit-val">›</span></button>
+            <!-- v65: Administrator row (Bigo jaisi) — admin DPs side by side + ">" — tap karein to poori list -->
+            <button type="button" class="rit-row" id="ritAdminRow"><span>Administrator</span><span class="rit-val"><span id="ritAdminAvs" class="rit-admin-avs"></span> ›</span></button>
+          </div>
+          <!-- v65: Admins ki poori list (Administrator row par tap se khulti hai) -->
+          <div id="ritAdminsView">
+            <button type="button" class="rit-row" id="ritAdminsBack"><span>‹ Back</span><span class="rit-val">Administrators</span></button>
+            <div id="ritAdminsList"></div>
           </div>
           <button type="button" class="rit-boost" id="ritBoostBtn">⚡ Boost my room</button>
+          <!-- v65: guest ko Follow + Share (Boost sirf host ko) -->
+          <div id="ritGuestBtns">
+            <button type="button" class="rit-boost" id="ritFollowBtn">Follow</button>
+            <button type="button" class="rit-boost" id="ritShareBtn">Share</button>
+          </div>
           <input type="file" id="roomDpFile" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
         </div>
 
@@ -1263,6 +1325,15 @@
             <div class="pp-info" id="ppInfo"></div>
             <div id="ppButtons" style="display:none"></div>
             <button class="pp-btn" id="ppClose" type="button">Close</button>
+          </div>
+        </div>
+
+        <!-- v65: Tile menu — apni tile par tap karein to Mic + Camera options -->
+        <div class="tile-menu" id="tileMenu" role="dialog" aria-label="My mic and camera">
+          <div class="tm-card">
+            <div class="tm-head"><span id="tileMenuTitle">My Mic &amp; Camera</span><button id="tileMenuClose" type="button" aria-label="Close">✕</button></div>
+            <button id="tileMenuMic" type="button" class="tm-row"><span aria-hidden="true">🎤</span><span class="tm-label">Mic</span><span class="tm-state" id="tileMenuMicState">On</span></button>
+            <button id="tileMenuCam" type="button" class="tm-row"><span aria-hidden="true">📷</span><span class="tm-label">Camera</span><span class="tm-state" id="tileMenuCamState">On</span></button>
           </div>
         </div>
 
@@ -1684,6 +1755,52 @@
         if (socket && currentRoomId) socket.emit("guest mute self", { room: currentRoomId, muted: myMicMuted });
         renderGuestTiles();
       }
+      var myCamOn = true; // v65: guest ka apna camera on/off (seat par)
+      function setMyCam(on){ // v65: guest khud apna camera band/khole — track band + sab ko batayein (avatar dikhe)
+        myCamOn = on;
+        if (guestStream) guestStream.getVideoTracks().forEach(function(t){ t.enabled = on; });
+        var mySeat = roomSeats.filter(function(x){ return x && x.seat === myGuestSeat; })[0];
+        if (mySeat) mySeat.camOff = !on; // foran apni tile mein avatar dikhe — server ki broadcast ka intezar na karein
+        if (socket && currentRoomId) socket.emit("guest camera state", { room: currentRoomId, on: on });
+        renderGuestTiles();
+      }
+      /* ================= v65: Tile menu — apni tile par tap karein to Mic + Camera options ================= */
+      var tileMenuTarget = null; // "host" ya "guest" — kis ki mic/camera control ho rahi hai
+      function renderTileMenu(){
+        var micSt = $("tileMenuMicState"), camSt = $("tileMenuCamState");
+        var micBtn = $("tileMenuMic");
+        if (!micSt || !camSt) return;
+        if (tileMenuTarget === "host") {
+          var micOn = !hostMicMuted, camOn = hostCamOn;
+          micSt.textContent = micOn ? "On" : "Off"; micSt.classList.toggle("off", !micOn);
+          camSt.textContent = camOn ? "On" : "Off"; camSt.classList.toggle("off", !camOn);
+          if (micBtn) micBtn.disabled = false;
+        } else if (tileMenuTarget === "guest") {
+          var gMicOn = !(myMicMuted || hostMutedMe), gCamOn = myCamOn;
+          micSt.textContent = hostMutedMe ? "Muted by host" : (gMicOn ? "On" : "Off"); micSt.classList.toggle("off", !gMicOn);
+          camSt.textContent = gCamOn ? "On" : "Off"; camSt.classList.toggle("off", !gCamOn);
+          if (micBtn) micBtn.disabled = !!hostMutedMe; // host ne mute kiya ho to guest khud unmute nahi kar sakta
+        }
+      }
+      function openTileMenu(kind){
+        tileMenuTarget = kind;
+        closeUserProfile(); // profile popup band — ek waqt mein ek hi popup
+        renderTileMenu();
+        var m = $("tileMenu"); if (m) m.classList.add("open");
+      }
+      function closeTileMenu(){ var m = $("tileMenu"); if (m) m.classList.remove("open"); tileMenuTarget = null; }
+      $("tileMenuMic").addEventListener("click", function(){
+        if (tileMenuTarget === "host") { toggleHostMic(); toast(hostMicMuted ? "Your mic is off." : "Your mic is on."); }
+        else if (tileMenuTarget === "guest") { toggleMyMic(); }
+        renderTileMenu();
+      });
+      $("tileMenuCam").addEventListener("click", function(){
+        if (tileMenuTarget === "host") { setHostCam(!hostCamOn); }
+        else if (tileMenuTarget === "guest") { setMyCam(!myCamOn); }
+        renderTileMenu();
+      });
+      $("tileMenuClose").addEventListener("click", function(){ closeTileMenu(); });
+      $("tileMenu").addEventListener("click", function(ev){ if (ev.target === this) closeTileMenu(); }); // backdrop par tap — band karein
       var guestRequested = false; // viewer side: request bhej di, approve ka intezar
       var guestRequests = [];  // host side: [{guestId, name}]
       var roomSeats = [];      // sab ke liye: current seats [{seat, guestId, name, seq} | null]
@@ -1916,10 +2033,35 @@
       }
       var hostCamOn = true; // v23: host ka camera on/off (LIVE + Multi-guest LIVE)
       var roomCamOff = false; // v23: is room mein host ka camera off hai (viewer side)
+      var _avatarBgCache = {}; // v65: initial-letter avatar data-URL cache (harf -> data URL)
+      function hostAvatarUrl(){ // v65: host ki profile photo — host khud ho to apni, viewer ho to liveFeed se
+        if (room && room.isHost) return (lastProfile && lastProfile.avatar) || "";
+        if (currentRoomId && liveFeed[currentRoomId] && liveFeed[currentRoomId].hostAvatar) return liveFeed[currentRoomId].hostAvatar;
+        return "";
+      }
+      function initialAvatarUrl(name){ // v65: photo na ho to pehla harf — canvas se data-URL banayein
+        var key = (name || "?").charAt(0).toUpperCase();
+        if (_avatarBgCache[key]) return _avatarBgCache[key];
+        try {
+          var c = document.createElement("canvas"); c.width = 320; c.height = 320;
+          var x = c.getContext("2d");
+          var g = x.createLinearGradient(0, 0, 320, 320); g.addColorStop(0, "#7a4fd0"); g.addColorStop(1, "#1c1a2e");
+          x.fillStyle = g; x.fillRect(0, 0, 320, 320);
+          x.fillStyle = "#fff"; x.font = "800 150px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
+          x.fillText(key, 160, 170);
+          var url = c.toDataURL("image/png");
+          _avatarBgCache[key] = url;
+          return url;
+        } catch (e) { return ""; }
+      }
+      function avatarBgFor(name, url){ return url || initialAvatarUrl(name); } // v65: photo ho to photo, warna harf
       function showHostAvatarView(){ // camera off — cover + avatar, LIVE badge rehta hai
         var v = $("roomVideo");
         v.classList.remove("show");
         v.srcObject = null;
+        var hostName = (room && room.data && room.data.host) || myName();
+        var bg = avatarBgFor(hostName, hostAvatarUrl()); // v65: camera off ho to tile mein profile photo dikhe — kaali tile nahi
+        if (bg) { v.style.backgroundImage = 'url("' + bg + '")'; v.style.backgroundSize = "cover"; v.style.backgroundPosition = "center"; v.style.backgroundRepeat = "no-repeat"; }
         roomBgShow(); // v26
         playHostAudio(viewerStreams[0]); // v34: camera off ho to bhi host ki awaz aaye
       }
@@ -2065,6 +2207,7 @@
         v.classList.remove("show");
         v.classList.remove("self"); // v64: mirror bhi hatao
         v.srcObject = null;
+        v.style.backgroundImage = ""; // v65: purani avatar photo saaf karein — agli live mein stale na dikhe
         roomBgShow(); // v26
         $("viewerLiveBadge").classList.remove("show");
       }
@@ -2183,7 +2326,7 @@
         while (tiles.length < count) {
           var t = document.createElement("div");
           t.className = "guest-tile";
-          t.innerHTML = '<video autoplay playsinline muted></video><span class="gavatar"></span><span class="gname"></span><span class="geq"><i></i><i></i><i></i></span><span class="seat-chair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 11V7a2 2 0 012-2h8a2 2 0 012 2v4"/><path d="M4 11h16v3a2 2 0 01-2 2H6a2 2 0 01-2-2v-3z"/><path d="M6 16v3M18 16v3"/></svg><b>+</b></span><button type="button" class="gmute" aria-label="Mute or unmute"></button>';
+          t.innerHTML = '<video autoplay playsinline muted></video><span class="gavatar"></span><span class="gname"></span><span class="gadmin">Admin</span><span class="geq"><i></i><i></i><i></i></span><span class="seat-chair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 11V7a2 2 0 012-2h8a2 2 0 012 2v4"/><path d="M4 11h16v3a2 2 0 01-2 2H6a2 2 0 01-2-2v-3z"/><path d="M6 16v3M18 16v3"/></svg><b>+</b></span><button type="button" class="gmute" aria-label="Mute or unmute"></button>'; // v65: .gadmin badge (admin ki seat par "Admin")
           wrap.appendChild(t);
           tiles = tileEls();
         }
@@ -2194,7 +2337,7 @@
           var seat = ordered[i] || null;
           var vid = tile.querySelector("video");
           var nm = tile.querySelector(".gname");
-          if (!seat) { tile.classList.remove("on"); tile.classList.remove("audio"); if (vid.srcObject) vid.srcObject = null; detachEqTile(tile); /* v38: khaali seat — bars band */ var _m = tile.querySelector(".gmute"); if (_m) { _m.classList.remove("show"); _m.onclick = null; } tile.onclick = null; var guestsOn = room && room.data && room.data.multiGuest !== false && room.data.mode !== 'video'; if (isAudio) { tile.classList.add("empty"); nm.textContent = ""; if (!room.isHost) { tile.onclick = (function(sn){ return function(){ requestGuest(sn); }; })(i + 1); } else { tile.onclick = null; /* v46: host ke liye invite wala tareeqa khatam — khaali seat dabane se kuch nahi hota, sirf guest request se seat milti hai */ } } else if (guestsOn) { tile.classList.add("empty"); nm.textContent = room.isHost ? "Empty" : "+ Join"; if (!room.isHost) { tile.onclick = (function(sn){ return function(){ requestGuest(sn); }; })(i + 1); } else { tile.onclick = null; /* v46: host ke liye invite wala tareeqa khatam — khaali seat dabane se kuch nahi hota, sirf guest request se seat milti hai */ } } else { tile.classList.remove("empty"); nm.textContent = ""; } continue; }
+          if (!seat) { tile.classList.remove("on"); tile.classList.remove("audio"); tile.classList.remove("camoff"); var _ga0 = tile.querySelector(".gadmin"); if (_ga0) _ga0.classList.remove("show"); if (vid.srcObject) vid.srcObject = null; detachEqTile(tile); /* v38: khaali seat — bars band */ var _m = tile.querySelector(".gmute"); if (_m) { _m.classList.remove("show"); _m.onclick = null; } tile.onclick = null; var guestsOn = room && room.data && room.data.multiGuest !== false && room.data.mode !== 'video'; if (isAudio) { tile.classList.add("empty"); nm.textContent = ""; if (!room.isHost) { tile.onclick = (function(sn){ return function(){ requestGuest(sn); }; })(i + 1); } else { tile.onclick = null; /* v46: host ke liye invite wala tareeqa khatam — khaali seat dabane se kuch nahi hota, sirf guest request se seat milti hai */ } } else if (guestsOn) { tile.classList.add("empty"); nm.textContent = room.isHost ? "Empty" : "+ Join"; if (!room.isHost) { tile.onclick = (function(sn){ return function(){ requestGuest(sn); }; })(i + 1); } else { tile.onclick = null; /* v46: host ke liye invite wala tareeqa khatam — khaali seat dabane se kuch nahi hota, sirf guest request se seat milti hai */ } } else { tile.classList.remove("empty"); nm.textContent = ""; } continue; }
           tile.classList.add("on"); tile.classList.remove("empty"); tile.onclick = null;
           var mute = tile.querySelector(".gmute"); // v31: mute button / indicator
           if (mute) {
@@ -2214,20 +2357,29 @@
           var av = tile.querySelector(".gavatar");
           var stream = guestStreamFor(seat, i); // v25: pehle stream, phir hasVideo (pehle ulta tha — galat tile audio banti thi)
           var hasVideo = stream && stream.getVideoTracks().length > 0;
+          var camOff = !!seat.camOff; // v65: guest ne camera band kiya ho to avatar dikhe
           tile.classList.toggle("audio", !hasVideo);
+          tile.classList.toggle("camoff", camOff); // v65: camera-off tile — avatar poori tile bhare
+          var _ga = tile.querySelector(".gadmin"); // v65: admin badge — admin ki seat par "Admin" dikhe (Audio + Multi)
+          if (_ga) _ga.classList.toggle("show", isRoomAdminName(seat.name));
           if (av) { // v24: audio guest ki photo ho to photo, warna harf
             var seatAvatar = seat.avatar || (seat.seat === myGuestSeat && lastProfile ? lastProfile.avatar : "");
-            if (hasVideo) { av.innerHTML = ""; }
+            if (camOff) { // v65: camera off — profile photo poori tile (kaali video nahi)
+              if (seatAvatar) { av.innerHTML = '<img src="' + seatAvatar + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:12px" />'; }
+              else { av.innerHTML = ""; av.textContent = (seat.name || "G").charAt(0); }
+            }
+            else if (hasVideo) { av.innerHTML = ""; }
             else if (seatAvatar) { av.innerHTML = '<img src="' + seatAvatar + '" alt="" style="width:3.2rem;height:3.2rem;object-fit:cover;border-radius:50%" />'; }
             else { av.innerHTML = ""; av.textContent = (seat.name || "G").charAt(0); }
           }
           nm.textContent = seat.name || "Guest";
           vid.muted = isAudio ? true : (!room.isHost && seat.seat === myGuestSeat); // v35: audio room mein tile video khamosh — awaz guestAudio se aaye
-          if (stream && vid.srcObject !== stream) { vid.srcObject = stream; vid.play().catch(function(){}); }
+          if (camOff) { if (vid.srcObject) vid.srcObject = null; } // v65: camera off — kaali video hatayein, avatar dikhe
+          else if (stream && vid.srcObject !== stream) { vid.srcObject = stream; vid.play().catch(function(){}); }
           else if (stream) { vid.play().catch(function(){}); }
           else if (!stream && vid.srcObject) { vid.srcObject = null; }
           attachEq(tile, stream, seat); // v38: asli awaz wali bars — khamoshi mein flat
-          tile.onclick = function(){ openUserProfile({ name: seat.name, guestId: seat.guestId, seat: seat.seat, avatar: seat.avatar || "", isAdmin: isRoomAdminName(seat.name), isHost: false, isSelf: seat.name === myName() }); }; // v32: tile par tap — profile popup (kick ab profile mein hai) — v36: apni seat ho to isSelf
+          tile.onclick = (function(s){ return function(){ if (s.name === myName()) { openTileMenu("guest"); } else { openUserProfile({ name: s.name, guestId: s.guestId, seat: s.seat, avatar: s.avatar || "", isAdmin: isRoomAdminName(s.name), isHost: false, isSelf: false }); } }; })(seat); // v65: IIFE — har tile apni seat capture kare (var closure bug fix: warna aakhri khaali seat null hoti aur har tile-tap par TypeError aata — yeh bug V64 (aur pehle) se maujood tha, tile se profile popup kabhi nahi khulti thi jab aakhri seat khaali ho) + apni seat — Mic/Camera popup; kisi aur ki seat — profile popup (+ Manage, host ho to)
         }
         syncGuestAudio(); // v35: audio room mein guest ki awaz
       }
@@ -2259,7 +2411,8 @@
         if (guestPC) { try { guestPC.close(); } catch(e){} guestPC = null; }
         if (guestStream) { guestStream.getTracks().forEach(function(t){ try { t.stop(); } catch(e){} }); guestStream = null; }
         myGuestSeat = 0; guestHostId = null; guestRequested = false;
-        myMicMuted = false; hostMutedMe = false; applyMyMic(); // v31: seat gayi — mute reset
+        myMicMuted = false; hostMutedMe = false; myCamOn = true; applyMyMic(); // v31: seat gayi — mute reset; v65: camera bhi reset
+        hideLeaveMenu(); // v65: kick/leave ho to Disconnect/Close dropdown bhi band karein
         renderGuestBtn();
         renderGuestTiles();
       }
@@ -2625,7 +2778,7 @@
           myGuestSeat = d.seat || 0;
           guestHostId = d.hostId || null;
           guestRequested = false;
-          myMicMuted = false; hostMutedMe = false; // v31: nayi seat — mute reset
+          myMicMuted = false; hostMutedMe = false; myCamOn = true; // v31: nayi seat — mute reset; v65: camera bhi on se shuru
           renderGuestBtn();
           renderGuestTiles();
           (room && room.data && room.data.mode === 'audio' ? startMic() : startCamera()).then(function(stream){
@@ -2679,7 +2832,10 @@
         });
         s.on("room admins", function(d){ // v32
           if (!d) return;
-          roomAdmins = (d.admins || []).map(function(a){ return (a || "").toLowerCase(); });
+          roomAdminNames = (d.admins || []).slice();
+          roomAdmins = roomAdminNames.map(function(a){ return (a || "").toLowerCase(); });
+          renderRoomAdmins(); // v65: Administrator row + list taaza karein
+          renderGuestTiles(); // v65: admin badge taaza karein
           renderWatcherList();
         });
         s.on("room cover", function(d){ // v32: host ne room DP badli
@@ -2795,9 +2951,7 @@
               if (!d || !d.ok || !room) return;
               $("roomHostFollowers").textContent = fmtFull(d.followers) + " followers";
               room.following = !!d.isFollowing;
-              var fb = $("followBtn");
-              fb.textContent = room.following ? "Following" : "Follow";
-              fb.classList.toggle("following", room.following);
+              syncFollowBtns(); // v65: header + Room Info Follow button dono taaza karein
             }).catch(function(){});
         }
         joinChatRoom(r.id);
@@ -2828,7 +2982,7 @@
         $("roomView").classList.toggle("audio-mode", !!(room.data && room.data.mode === 'audio')); // v29: audio layout — chat seats ke neeche
         var badgeTxt = $("viewerLiveBadge").querySelector("span:last-child"); // v29: mode ka sahi naam
         if (badgeTxt) badgeTxt.textContent = "LIVE · " + (room.data && room.data.mode === 'audio' ? "Audio only" : room.data && room.data.mode === 'multi' ? "Multi-guest" : "Real video");
-        hostMicMuted = false; roomAdmins = []; // v32
+        hostMicMuted = false; roomAdmins = []; roomAdminNames = []; _adminAvatarCache = {}; // v32; v65: admins bhi reset
         if (room.data && room.data.mode === 'audio') {
           setAvatar($("audioHostAv"), (room.data && room.data.hostAvatar) || (room.isHost && lastProfile ? lastProfile.avatar : ""), host.charAt(0));
           $("audioHostName").textContent = host;
@@ -2842,7 +2996,8 @@
         $("themeTray").classList.remove("open"); // v26
         if (musicOn) stopMusic();
         var fb = $("followBtn");
-        fb.textContent = "Follow"; fb.classList.remove("following"); fb.style.display = "";
+        fb.textContent = "Follow"; fb.classList.remove("following"); fb.style.display = (room && room.isHost) ? "none" : ""; // v65 R6: header Follow sirf guest/viewer ko — host ko Boost (⚡) dikhta hai (startLiveBtn bhi chhupata hai, yeh ek hi jagah rule hai)
+        var _bolt = $("rihBoostBtn"); if (_bolt) _bolt.style.display = (room && room.isHost) ? "" : "none"; // v65: header ⚡ Boost sirf host ko — guest ko Follow button dikhta hai
         // v8: host apne live ke watchers ko Block kar sakta hai
         watchers = {};
         renderWatcherList();
@@ -2900,30 +3055,50 @@
         $("pkResult").classList.remove("show"); // v28
         cleanupPk(); // v28
         $("userSheet").classList.remove("open"); // v8
+        hideLeaveMenu(); // v65: Disconnect/Close dropdown band karein
+        closeTileMenu(); // v65: Mic/Camera popup band karein
         
       }
-      $("closeRoomBtn").addEventListener("click", function(){
-        if (room && room.isHost) { endLive(); } else { closeRoom(); }
+      function hideLeaveMenu(){ var m = $("leaveMenu"); if (m) m.classList.remove("open"); } // v65: Disconnect/Close dropdown band karein
+      $("closeRoomBtn").addEventListener("click", function(ev){
+        if (ev) ev.stopPropagation(); // document click handler menu ko foran band na kare
+        if (room && room.isHost) { endLive(); } // host — live khatam (pehle jaisa)
+        else if (room && myGuestSeat) { var m = $("leaveMenu"); if (m) m.classList.toggle("open"); } // v65: seated guest — Disconnect / Close options dikhayein (Audio + Multi dono)
+        else { closeRoom(); } // viewer — seedha room chhorein (pehle jaisa)
       });
-      $("followBtn").addEventListener("click", function(){
+      $("leaveDisconnectBtn").addEventListener("click", function(){ hideLeaveMenu(); closeRoom(); }); // v65: Disconnect — seat chhorein + room se bahar (X wala kaam)
+      $("leaveCloseBtn").addEventListener("click", function(){ hideLeaveMenu(); }); // v65: Close — menu band, room mein rahein
+      document.addEventListener("click", function(ev){ // v65: leave menu ke bahar tap ho to band karein
+        var lm = $("leaveMenu");
+        if (lm && lm.classList.contains("open") && ev.target && !lm.contains(ev.target) && !(ev.target.closest && ev.target.closest("#closeRoomBtn"))) lm.classList.remove("open");
+      });
+      function syncFollowBtns(){ // v65: header + Room Info Follow button dono ki haalat ek jaisi
+        var on = !!(room && room.following);
+        ["followBtn", "ritFollowBtn"].forEach(function(id){
+          var b = $(id); if (!b) return;
+          b.textContent = on ? "Following" : "Follow";
+          b.classList.toggle("following", on);
+        });
+      }
+      function doFollow(){ // v65: host ko follow/unfollow karein — header aur Room Info dono se chale
         if (!room) return;
         if (!currentUser) { toast("Log in first to follow."); return; }
         var host = room.data.host;
         if (!room.data.id || room.data.id.indexOf("live-") !== 0) { toast("This is a demo room — follow real hosts in their live."); return; }
         var wantFollow = !room.following;
-        var btn = this;
         fetch(wantFollow ? "/api/follow" : "/api/unfollow", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), to: host }) })
           .then(function(r){ return r.json(); }).then(function(d){
             if (d && d.ok) {
               room.following = wantFollow;
-              btn.textContent = wantFollow ? "Following" : "Follow";
-              btn.classList.toggle("following", wantFollow);
+              syncFollowBtns();
               $("roomHostFollowers").textContent = fmtFull(d.followers) + " followers";
               toast(wantFollow ? "You're now following " + host : "Unfollowed");
               refreshProfile();
             } else toast(d && d.error ? d.error : "Couldn't follow.");
           }).catch(function(){ toast("Couldn't follow — check your connection."); });
-      });
+      }
+      $("followBtn").addEventListener("click", doFollow);
+      $("ritFollowBtn").addEventListener("click", doFollow); // v65: Room Info se bhi Follow karein
       $("likeBtn").addEventListener("click", function(){
         if (!room) return;
         room.likes++;
@@ -3195,7 +3370,11 @@
         this.value = "";
       });
       $("camToggleBtn").addEventListener("click", function(){ if (room && room.isHost) setHostCam(!hostCamOn); }); // v23
-      $("roomVideo").addEventListener("click", function(){ if (room && room.isHost && room.data && room.data.mode === 'multi') setHostCam(!hostCamOn); }); // v62: video par tap = camera on/off (Multi-Guest mein Camera Off button khatam)
+      $("roomVideo").addEventListener("click", function(){ // v65: video par tap se camera seedha off NAHI hota (v62 wala hata diya) — Multi-Guest mein: host apni tile par Mic/Camera popup khole, guest host ki profile dekhe
+        if (!room || !room.data || room.data.mode !== 'multi') return;
+        if (room.isHost) { openTileMenu("host"); }
+        else { openHostProfile(); }
+      });
       function renderThemeGrid(){ // v26: room mein background badalne ke swatches
         var g = $("themeGrid"); if (!g) return; g.innerHTML = "";
         THEMES.forEach(function(t){
@@ -3280,7 +3459,26 @@
           b.textContent = "Boost my room";
           b.classList.remove("boosted");
         }
+        var bolt = $("rihBoostBtn"); if (bolt) bolt.classList.toggle("boosted", !!(until && until > Date.now())); // v65: header ⚡ par bhi boosted chamak
       }
+      function renderRoomInfoRole(){ // v65: Boost sirf host ko; guest ko Follow + Share (Audio + Multi dono)
+        var isHost = !!(room && room.isHost);
+        var bb = $("ritBoostBtn"); if (bb) bb.style.display = isHost ? "" : "none";
+        var gb = $("ritGuestBtns"); if (gb) gb.classList.toggle("show", !isHost);
+        syncFollowBtns(); // guest Follow button ki haalat (Following/Follow)
+      }
+      function shareRoom(){ // v65: is live ko share karein — Web Share ho to woh, warna link copy karein
+        if (!room || !room.data) return;
+        var title = (room.data.title || "Live") + " — " + (room.data.host || "Host");
+        var text = "Watch " + (room.data.host || "Host") + " live on Chai Live: " + title;
+        var url = window.location.href;
+        if (navigator.share) {
+          navigator.share({ title: "Chai Live — " + title, text: text, url: url }).catch(function(){});
+        } else if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(function(){ toast("Link copied — share it anywhere."); }, function(){ toast("Could not copy the link."); });
+        } else { toast("Sharing is not supported on this device."); }
+      }
+      $("ritShareBtn").addEventListener("click", shareRoom); // v65: Room Info se Share karein
       function setRoomTag(tag){ // v56: room tag header mein dikhayein (khaali ho to chhupayein)
         var _rt = $("rihTag"); if (!_rt) return;
         if (tag) { _rt.textContent = tag; _rt.style.display = "inline-block"; }
@@ -3297,6 +3495,9 @@
         setRoomInfoDp();
         setRoomTag(info.tag); // v56: header mein bhi tag dikhe (sheet khulte hi)
         updateBoostBtn(); // v57: Boost button ki halat dikhe
+        renderRoomInfoRole(); // v65: Boost sirf host ko, guest ko Follow + Share
+        renderRoomAdmins(); // v65: Administrator row taaza karein
+        var _tray = $("roomInfoTray"); if (_tray) { _tray.classList.remove("showing-admins"); var _av = $("ritAdminsView"); if (_av) _av.classList.remove("show"); } // v65: sheet khule to main view dikhe
         $("rihTitle").textContent = info.title;
         $("rihId").textContent = "ID: " + (info.idNum || info.host);
         $("ritTitle").textContent = info.title;
@@ -3308,6 +3509,15 @@
       $("roomInfoHead").addEventListener("click", openRoomInfo);
       $("roomInfoHead").addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openRoomInfo(); } });
       $("roomInfoTrayX").addEventListener("click", function(){ $("roomInfoTray").classList.remove("open"); });
+      $("ritAdminRow").addEventListener("click", function(){ // v65: Administrator row — poori admin list kholein
+        renderRoomAdmins();
+        var _tray = $("roomInfoTray"); if (_tray) _tray.classList.add("showing-admins");
+        var _av = $("ritAdminsView"); if (_av) _av.classList.add("show");
+      });
+      $("ritAdminsBack").addEventListener("click", function(){ // v65: admin list se wapas
+        var _tray = $("roomInfoTray"); if (_tray) _tray.classList.remove("showing-admins");
+        var _av = $("ritAdminsView"); if (_av) _av.classList.remove("show");
+      });
       $("ritChangeDp").addEventListener("click", function(){
         if (!room || !room.isHost) { toast("Only the host can change the room DP."); return; }
         $("roomDpFile").click();
@@ -3370,7 +3580,7 @@
         toast("Announcement posted.");
         $("roomInfoTray").classList.remove("open"); // v56: sheet band karein taake host ko chat mein 📢 elaan dikhe
       });
-      $("ritBoostBtn").addEventListener("click", function(){ // v57: ASLI Boost — 100 coins = 10 minute
+      function doBoost(){ // v57: ASLI Boost — 100 coins = 10 minute (header ⚡ + Room Info dono se chale — v65)
         if (!room || !room.isHost) { toast("Only the host can boost this room."); return; }
         var already = room.data && room.data.boostedUntil && room.data.boostedUntil > Date.now();
         var msg = already
@@ -3379,7 +3589,9 @@
         if (!confirm(msg)) return;
         var s = connectSocket();
         if (s) s.emit("boost room", { room: myLiveRoomId || currentRoomId });
-      });
+      }
+      $("ritBoostBtn").addEventListener("click", doBoost);
+      $("rihBoostBtn").addEventListener("click", doBoost); // v65: header ⚡ bhi Boost kare
       $("viewerEyeBtn").addEventListener("click", openViewersTray); // v50: asli <button>, click par tray khule
       $("viewerEyeBtn").addEventListener("touchstart", function(e){ e.preventDefault(); openViewersTray(); }, {passive:false}); // v50: mobile touch par bhi tray khule
       $("viewersTrayX").addEventListener("click", function(){ $("viewersTray").classList.remove("open"); });
@@ -3747,7 +3959,49 @@
 
       // v32: Host ke live view mein watchers — sirf naam (Block button hata diya); tap par profile popup
       var roomAdmins = []; // v32: is room ke admins (names, lowercase)
+      var roomAdminNames = []; // v65: admins ke naam (asal case — Room Info mein dikhane ke liye)
+      var _adminAvatarCache = {}; // v65: admin avatar cache (naam lowercase -> photo URL ya "")
       function isRoomAdminName(n){ return !!n && roomAdmins.some(function(a){ return (a || "").toLowerCase() === (n || "").toLowerCase(); }); }
+      function adminAvatarFor(name){ // v65: admin ki DP — seat par baitha ho to seat ki photo, warna cache, warna /api/profile se layein
+        if (!name) return "";
+        var key = (name || "").toLowerCase();
+        var seat = roomSeats.filter(function(x){ return x && (x.name || "").toLowerCase() === key; })[0];
+        if (seat && seat.avatar) return seat.avatar;
+        if (key in _adminAvatarCache) return _adminAvatarCache[key];
+        if (window.location.protocol !== "file:") {
+          fetch("/api/profile?name=" + encodeURIComponent(name)).then(function(r){ return r.json(); }).then(function(d){
+            if (d && d.ok) { _adminAvatarCache[key] = d.avatar || ""; renderRoomAdmins(); }
+          }).catch(function(){ _adminAvatarCache[key] = ""; });
+        }
+        return "";
+      }
+      function renderRoomAdmins(){ // v65: Room Info — Administrator row (DPs) + poori list
+        var row = $("ritAdminAvs");
+        if (row) {
+          var names = roomAdminNames.slice(0, 3); // row mein zyada se zyada 3 DPs (Bigo jaisi)
+          var html = "";
+          names.forEach(function(n){
+            var av = adminAvatarFor(n);
+            html += '<span class="rit-av">' + (av ? '<img src="' + av + '" alt="" />' : esc((n || "?").charAt(0))) + '</span>';
+          });
+          if (roomAdminNames.length > 3) html += '<span class="rit-av more">+' + (roomAdminNames.length - 3) + '</span>';
+          if (!roomAdminNames.length) html = '<span class="rit-admin-none">None</span>';
+          row.innerHTML = html;
+        }
+        var list = $("ritAdminsList");
+        if (list) {
+          if (!roomAdminNames.length) { list.innerHTML = '<p class="hist-empty">No administrators yet.</p>'; }
+          else {
+            list.innerHTML = "";
+            roomAdminNames.forEach(function(n){
+              var av = adminAvatarFor(n);
+              var d = document.createElement("div"); d.className = "rit-admin-row";
+              d.innerHTML = '<span class="rit-av">' + (av ? '<img src="' + av + '" alt="" />' : esc((n || "?").charAt(0))) + '</span><span class="rit-admin-name">' + esc(n) + '</span><span class="rit-admin-tag">Admin</span>';
+              list.appendChild(d);
+            });
+          }
+        }
+      }
       function renderWatcherList(){ // v49: Bigo-style viewers tray — photo + naam + level + XP bar
         var list = $("viewersTrayList"); if (!list) return;
         var cnt = $("viewersTrayCount"); if (cnt) cnt.textContent = Object.keys(watchers).length;
@@ -3799,6 +4053,7 @@
       }
       function openUserProfile(t){
         ppTarget = t;
+        closeTileMenu(); // v65: tile menu band — ek waqt mein ek hi popup
         var av = $("ppAvatar");
         if (t.avatar) av.innerHTML = '<img src="' + t.avatar + '" alt="" />';
         else { av.innerHTML = ""; av.textContent = (t.name || "?").charAt(0); }
@@ -3834,13 +4089,13 @@
           });
         } else if (t.isSelf) { // apni profile (viewer) — koi action nahi
           manageBtn.style.display = "none";
-        } else if (room && (room.isHost || isRoomAdminName(myName()))) { // host ya admin — manage kare
+        } else if (room && (room.isHost || isRoomAdminName(myName()))) { // host ya admin — manage kare (admin sirf Kick — v65)
           if (t.isHost) { // v36: host par koi action nahi — admin host ko kick/mute nahi kar sakta
             manageBtn.style.display = "none";
           } else {
           hasActions = true;
           manageBtn.style.display = "";
-          if (t.seat) { // seated guest — mute
+          if (t.seat && room.isHost) { // seated guest — mute (sirf host; admin sirf kick kar sakta hai — v65)
             var seat = roomSeats.filter(function(x){ return x && x.seat === t.seat; })[0];
             var hm = seat ? !!seat.hostMuted : false;
             addBtn(hm ? "Unmute guest" : "Mute guest", "", function(){
