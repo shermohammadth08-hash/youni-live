@@ -140,6 +140,8 @@ function normalizeUser(u, users) {
   if (typeof u.id === "string" && !u.id.trim()) { u.id = makeUserId(users); changed = true; }
   if (typeof u.displayName !== "string") { u.displayName = ""; changed = true; } // v76: display name (login name se alag, kabhi bhi badal sakta hai)
   if (typeof u.idChanged !== "boolean") { u.idChanged = false; changed = true; } // v76: User ID sirf EK dafa change ho sakta hai
+  if (typeof u.banned !== "boolean") { u.banned = false; changed = true; } // v77: admin ban — banned account login nahi kar sakta
+  if (typeof u.isAdmin !== "boolean") { u.isAdmin = false; changed = true; } // v77: app admin (Admin Panel)
   if (!Array.isArray(u.followers)) { u.followers = []; changed = true; }
   if (!Array.isArray(u.following)) { u.following = []; changed = true; }
   if (typeof u.country !== "string") { u.country = ""; changed = true; }
@@ -172,6 +174,19 @@ function normalizeUser(u, users) {
 function levelFor(xp) { return Math.min(100, Math.floor((xp || 0) / 100) + 1); }
 function findUserKey(users, name) {
   return Object.keys(users).find((k) => k.toLowerCase() === name.toLowerCase());
+}
+
+// v77: Admin Panel — app owner (Younus) hamesha admin; owner kisi aur ko bhi app admin bana sakta hai.
+const APP_OWNER = "younus";
+function isAppAdmin(users, name) {
+  const key = findUserKey(users, name);
+  if (!key) return false;
+  const u = users[key];
+  return u.isAdmin === true || key.toLowerCase() === APP_OWNER;
+}
+function requireAdmin(users, name, res) {
+  if (!isAppAdmin(users, name)) { sendJSON(res, 403, { ok: false, error: "Admin only." }); return false; }
+  return true;
 }
 
 function loadUsers() {
@@ -829,7 +844,7 @@ function handleRegister(data, res) {
   const users = loadUsers();
   const taken = Object.keys(users).some((k) => k.toLowerCase() === name.toLowerCase());
   if (taken) return sendJSON(res, 400, { ok: false, error: "This name is already taken — choose another name or log in." });
-  users[name] = { pass: hashPassword(password), created: new Date().toISOString(), id: makeUserId(users), displayName: name, idChanged: false, coins: WELCOME_COINS, beans: 0, giftsReceived: 0, lastClaim: "", followers: [], following: [], country: "", city: "", locationOn: false, xp: 0, livesHosted: 0, privateAccount: false, allowFollow: true, hideOnline: false, hideActive: false, dndStrangers: false, lastSeen: Date.now() };
+  users[name] = { pass: hashPassword(password), created: new Date().toISOString(), id: makeUserId(users), displayName: name, idChanged: false, banned: false, isAdmin: false, coins: WELCOME_COINS, beans: 0, giftsReceived: 0, lastClaim: "", followers: [], following: [], country: "", city: "", locationOn: false, xp: 0, livesHosted: 0, privateAccount: false, allowFollow: true, hideOnline: false, hideActive: false, dndStrangers: false, lastSeen: Date.now() };
   // v73: referral — agar invite code (referrer ka numeric ID) diya gaya ho to record karein.
   const refCode = typeof data.ref === "string" ? data.ref.trim() : "";
   if (refCode) {
@@ -855,6 +870,9 @@ function handleLogin(data, res) {
   }
   if (users[key].deactivated) { // v73: deactivated account login nahi kar sakta
     return sendJSON(res, 400, { ok: false, error: "This account is deactivated. Contact support to reactivate it." });
+  }
+  if (users[key].banned) { // v77: banned account login nahi kar sakta
+    return sendJSON(res, 400, { ok: false, error: "This account has been banned by the admin." });
   }
   if (normalizeUser(users[key], users)) saveUsers(users); // v12: purane user ko wallet dein
   users[key].lastSeen = Date.now(); saveUsers(users); // v17: online status ke liye
@@ -912,7 +930,7 @@ function handleReport(data, res) {
   if (!REPORT_REASONS.includes(reason)) return sendJSON(res, 400, { ok: false, error: "Report ki wajah chunein." });
   if (text.length > 200) return sendJSON(res, 400, { ok: false, error: "Report must be 200 characters or less." });
   const reports = loadReports();
-  reports.push({ by: name, target: target, reason: reason, text: text, room: room, time: new Date().toISOString() });
+  reports.push({ id: "rep_" + Date.now().toString(36) + Math.floor(Math.random() * 1000), by: name, target: target, reason: reason, text: text, room: room, time: new Date().toISOString() });
   if (reports.length > 500) reports.splice(0, reports.length - 500);
   if (!saveReports(reports)) return sendJSON(res, 500, { ok: false, error: "Report could not be saved — please try again." });
   sendJSON(res, 200, { ok: true });
@@ -922,6 +940,110 @@ function handleReport(data, res) {
 function handleGetReports(req, res) {
   const reports = loadReports().slice().reverse().slice(0, 100);
   sendJSON(res, 200, { ok: true, reports: reports });
+}
+
+// ===== v77: Admin Panel — sirf app admin (owner + promoted admins). Har endpoint pehle admin check karta hai. =====
+function handleAdminStats(req, res) {
+  const q = req.url.includes("?") ? req.url.split("?")[1] : "";
+  const admin = cleanName(new URLSearchParams(q).get("admin") || "");
+  const users = loadUsers();
+  if (!requireAdmin(users, admin, res)) return;
+  const reports = loadReports();
+  const all = Object.values(users);
+  const banned = all.filter((u) => u && u.banned).length;
+  const admins = Object.keys(users).filter((k) => users[k] && (users[k].isAdmin === true || k.toLowerCase() === APP_OWNER)).length;
+  const liveNow = Object.keys(liveRooms || {}).length;
+  const totalCoins = all.reduce((s, u) => s + (u && typeof u.coins === "number" ? u.coins : 0), 0);
+  sendJSON(res, 200, { ok: true, totalUsers: all.length, liveNow: liveNow, totalReports: reports.length, banned: banned, admins: admins, totalCoins: totalCoins, totalGifts: (giftLogCache || []).length });
+}
+
+function handleAdminUsers(req, res) {
+  const q = req.url.includes("?") ? req.url.split("?")[1] : "";
+  const params = new URLSearchParams(q);
+  const admin = cleanName(params.get("admin") || "");
+  const search = (params.get("q") || "").trim().toLowerCase();
+  const users = loadUsers();
+  if (!requireAdmin(users, admin, res)) return;
+  let list = Object.keys(users).map(function(k){
+    const u = users[k];
+    normalizeUser(u, users);
+    return { name: k, displayName: (u.displayName && u.displayName.trim()) ? u.displayName : k, id: u.id, level: levelFor(u.xp || 0), coins: u.coins || 0, beans: u.beans || 0, followers: (u.followers || []).length, following: (u.following || []).length, created: u.created || "", banned: !!u.banned, isAdmin: !!u.isAdmin, avatar: u.avatar || "" };
+  });
+  if (search) list = list.filter(function(x){ return x.name.toLowerCase().indexOf(search) !== -1 || x.displayName.toLowerCase().indexOf(search) !== -1 || String(x.id).toLowerCase().indexOf(search) !== -1; });
+  list.sort(function(a, b){ return (a.created < b.created) ? 1 : -1; });
+  sendJSON(res, 200, { ok: true, users: list.slice(0, 200) });
+}
+
+function handleAdminReports(req, res) {
+  const q = req.url.includes("?") ? req.url.split("?")[1] : "";
+  const admin = cleanName(new URLSearchParams(q).get("admin") || "");
+  const users = loadUsers();
+  if (!requireAdmin(users, admin, res)) return;
+  const reports = loadReports().slice().reverse().slice(0, 100);
+  sendJSON(res, 200, { ok: true, reports: reports });
+}
+
+function handleAdminBan(data, res) {
+  const admin = cleanName(data.admin);
+  const target = cleanName(data.target);
+  const banned = data.banned === true;
+  if (!admin || !target) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
+  const users = loadUsers();
+  if (!requireAdmin(users, admin, res)) return;
+  const adminKey = findUserKey(users, admin);
+  const key = findUserKey(users, target);
+  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name." });
+  if (key.toLowerCase() === adminKey.toLowerCase()) return sendJSON(res, 400, { ok: false, error: "You cannot ban yourself." });
+  if (key.toLowerCase() === APP_OWNER) return sendJSON(res, 400, { ok: false, error: "The app owner cannot be banned." });
+  if (users[key].isAdmin && adminKey.toLowerCase() !== APP_OWNER) return sendJSON(res, 400, { ok: false, error: "Only the app owner can ban an admin." });
+  normalizeUser(users[key], users);
+  users[key].banned = banned;
+  if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Could not save — please try again." });
+  sendJSON(res, 200, { ok: true, banned: banned });
+}
+
+function handleAdminSetAdmin(data, res) {
+  const admin = cleanName(data.admin);
+  const target = cleanName(data.target);
+  const isAdmin = data.isAdmin === true;
+  if (!admin || !target) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
+  const users = loadUsers();
+  const adminKey = findUserKey(users, admin);
+  if (!adminKey || adminKey.toLowerCase() !== APP_OWNER) return sendJSON(res, 403, { ok: false, error: "Only the app owner can change admins." });
+  const key = findUserKey(users, target);
+  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name." });
+  if (key.toLowerCase() === APP_OWNER) return sendJSON(res, 400, { ok: false, error: "The app owner is always an admin." });
+  normalizeUser(users[key], users);
+  users[key].isAdmin = isAdmin;
+  if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Could not save — please try again." });
+  sendJSON(res, 200, { ok: true, isAdmin: isAdmin });
+}
+
+function handleAdminReportAction(data, res) {
+  const admin = cleanName(data.admin);
+  const reportId = typeof data.reportId === "string" ? data.reportId : "";
+  const action = typeof data.action === "string" ? data.action : "";
+  if (!admin || !reportId || (action !== "dismiss" && action !== "ban")) return sendJSON(res, 400, { ok: false, error: "Invalid request." });
+  const users = loadUsers();
+  if (!requireAdmin(users, admin, res)) return;
+  const reports = loadReports();
+  const idx = reports.findIndex(function(r){ return r && r.id === reportId; });
+  if (idx === -1) return sendJSON(res, 400, { ok: false, error: "Report not found." });
+  const rep = reports[idx];
+  if (action === "ban") {
+    const adminKey = findUserKey(users, admin);
+    const key = findUserKey(users, rep.target);
+    if (!key) return sendJSON(res, 400, { ok: false, error: "Reported user not found." });
+    if (key.toLowerCase() === adminKey.toLowerCase()) return sendJSON(res, 400, { ok: false, error: "You cannot ban yourself." });
+    if (key.toLowerCase() === APP_OWNER) return sendJSON(res, 400, { ok: false, error: "The app owner cannot be banned." });
+    if (users[key].isAdmin && adminKey.toLowerCase() !== APP_OWNER) return sendJSON(res, 400, { ok: false, error: "Only the app owner can ban an admin." });
+    normalizeUser(users[key], users);
+    users[key].banned = true;
+    saveUsers(users);
+  }
+  reports.splice(idx, 1);
+  saveReports(reports);
+  sendJSON(res, 200, { ok: true, action: action });
 }
 
 // v12: Coins — balance, beans aur rozana claim ki haalat.
@@ -1026,7 +1148,7 @@ function handleGetProfile(req, res) {
   const online = isSelf ? true : (u.hideOnline ? null : (lastSeenMin !== null && lastSeenMin < 3));
   const lastActiveMin = isSelf ? (lastSeenMin === null ? 0 : lastSeenMin) : (u.hideOnline || u.hideActive ? null : lastSeenMin);
   sendJSON(res, 200, {
-    ok: true, name: key, id: u.id, displayName: (u.displayName && u.displayName.trim()) ? u.displayName : key, idChanged: !!u.idChanged, avatar: u.avatar || "",
+    ok: true, name: key, id: u.id, displayName: (u.displayName && u.displayName.trim()) ? u.displayName : key, idChanged: !!u.idChanged, isAdmin: isSelf ? isAppAdmin(users, key) : undefined, avatar: u.avatar || "",
     followers: followers.length, following: following.length,
     followersList: hidden ? [] : followers.slice(0, 200),
     followingList: hidden ? [] : following.slice(0, 200),
@@ -1212,6 +1334,7 @@ function handleHeartbeat(data, res) {
   const users = loadUsers();
   const key = findUserKey(users, name);
   if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name." });
+  if (users[key].banned) { sendJSON(res, 200, { ok: false, banned: true }); return; } // v77: banned user ko heartbeat se logout
   users[key].lastSeen = Date.now();
   if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Could not be saved." });
   sendJSON(res, 200, { ok: true });
@@ -1220,7 +1343,7 @@ function handleHeartbeat(data, res) {
 function handleRequest(req, res) {
   const url = req.url.split("?")[0];
 
-  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/profile" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim")) {
+  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/profile" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim" || url === "/api/admin/ban" || url === "/api/admin/set-admin" || url === "/api/admin/report-action")) {
     readBody(req).then((data) => {
       if (url === "/api/register") handleRegister(data, res);
       else if (url === "/api/login") handleLogin(data, res);
@@ -1247,6 +1370,9 @@ function handleRequest(req, res) {
       else if (url === "/api/deactivate") handleDeactivate(data, res); // v73
       else if (url === "/api/ticket") handleTicket(data, res); // v73
       else if (url === "/api/daily-claim") handleDailyClaim(data, res); // v74
+      else if (url === "/api/admin/ban") handleAdminBan(data, res); // v77: Admin Panel — ban/unban
+      else if (url === "/api/admin/set-admin") handleAdminSetAdmin(data, res); // v77: Admin Panel — app admin banao/hatao
+      else if (url === "/api/admin/report-action") handleAdminReportAction(data, res); // v77: Admin Panel — report dismiss/ban
       else if (url === "/api/settings") handleSettings(data, res); // v73
       else handleReport(data, res);
     }).catch(() => sendJSON(res, 400, { ok: false, error: "Invalid data sent." }));
@@ -1272,6 +1398,9 @@ function handleRequest(req, res) {
   if (req.method === "GET" && url === "/api/referral") { handleGetReferral(req, res); return; } // v73: Invite Friends
   if (req.method === "GET" && url === "/api/leaderboard") { handleGetLeaderboard(req, res); return; } // v73: Ranking (hosts/gifters/fans, weekly/monthly)
   if (req.method === "GET" && url === "/api/reports") { handleGetReports(req, res); return; }
+  if (req.method === "GET" && url.startsWith("/api/admin/stats")) { handleAdminStats(req, res); return; } // v77: Admin Panel
+  if (req.method === "GET" && url.startsWith("/api/admin/users")) { handleAdminUsers(req, res); return; } // v77: Admin Panel
+  if (req.method === "GET" && url.startsWith("/api/admin/reports")) { handleAdminReports(req, res); return; } // v77: Admin Panel
 
   if (req.method !== "GET") {
     res.writeHead(405);

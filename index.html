@@ -987,6 +987,28 @@
       .pf-edit-id-row span { flex: 1; font-weight: 700; }
       .pf-edit-id-row .btn-auth-secondary { flex: 0 0 auto; padding: .45rem .8rem; }
       #editIdWrap input { width: 100%; padding: .6rem .7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; margin-top: .4rem; }
+      /* v77: Admin Panel — stats cards, tabs, user rows, action buttons. */
+      .admin-stats { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-bottom: .8rem; }
+      .admin-stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: .7rem .8rem; }
+      .admin-stat b { display: block; font-size: 1.3rem; line-height: 1.1; }
+      .admin-stat span { font-size: .78rem; color: var(--ink-soft); font-weight: 600; }
+      .admin-tabs { display: flex; gap: .4rem; border-bottom: 1px solid var(--line); padding-bottom: .5rem; }
+      .admin-tab { flex: 1; padding: .55rem .3rem; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-weight: 700; font-size: .85rem; cursor: pointer; }
+      .admin-tab.on { background: linear-gradient(135deg, #7c3aed, #db2777); color: #fff; border-color: transparent; }
+      .admin-user { display: flex; gap: .6rem; align-items: flex-start; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: .7rem; margin-bottom: .6rem; }
+      .admin-user .au-av { width: 2.4rem; height: 2.4rem; border-radius: 50%; background: #7a4fd0; color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; font-size: .95rem; }
+      .admin-user .au-av img { width: 100%; height: 100%; object-fit: cover; }
+      .admin-user .au-mid { flex: 1; min-width: 0; }
+      .admin-user .au-mid b { display: block; font-size: .92rem; }
+      .admin-user .au-mid span { display: block; font-size: .78rem; color: var(--ink-soft); font-weight: 600; word-break: break-word; }
+      .admin-user .au-actions { display: flex; flex-direction: column; gap: .35rem; flex-shrink: 0; }
+      .admin-user .au-actions button { padding: .35rem .6rem; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; }
+      .admin-user .au-actions button.danger { background: #dc2626; color: #fff; border-color: transparent; }
+      .admin-user .au-actions button.warn { background: #b45309; color: #fff; border-color: transparent; }
+      .au-badge { display: inline-block; font-size: .68rem; font-weight: 800; padding: .15rem .45rem; border-radius: 999px; margin-left: .35rem; vertical-align: middle; }
+      .au-badge.banned { background: #dc2626; color: #fff; }
+      .au-badge.admin { background: #b45309; color: #fff; }
+      .au-badge.owner { background: #7c3aed; color: #fff; }
       .pf-dm-thread { display: flex; flex-direction: column; gap: .5rem; max-height: 55dvh; overflow-y: auto; padding: .2rem 0; }
       .pf-dm-msg { max-width: 78%; padding: .55rem .8rem; border-radius: 14px; font-size: .9rem; line-height: 1.4; }
       .pf-dm-msg.me { align-self: flex-end; background: linear-gradient(135deg, #a855f7, #ec4899); color: #fff; border-bottom-right-radius: 4px; }
@@ -1255,6 +1277,10 @@
             <div id="pfTabAccount" style="display:none">
             <!-- ===== v73: Menu list ===== -->
             <div class="menu-list pf-menu">
+              <button class="menu-row" id="menuAdminPanel" type="button" style="display:none">
+                <span class="pf-menu-ico" style="--sc:#dc2626"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 3.5v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10v-5L12 2z"/><path d="M9 12l2 2 4-4"/></svg></span>
+                Admin Panel <span class="val">Users, reports, bans</span><span class="chev">›</span>
+              </button>
               <button class="menu-row" id="menuPastLives" type="button">
                 <span class="pf-menu-ico" style="--sc:#f43f5e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>
                 My Past Lives <span class="val" id="pastLivesVal">View history</span><span class="chev">›</span>
@@ -1450,6 +1476,33 @@
             <p class="sub" style="color:var(--ink-soft);font-size:.88rem;margin:0 0 1rem;line-height:1.5">Reports sent by users. In this version any logged-in user can see them.</p>
             <div id="reportsList"></div>
             <button class="btn-auth-secondary" id="reportsBackBtn" type="button">Back to Profile</button>
+          </div>
+        </section>
+
+        <!-- ===== v77: Admin Panel (sirf app admin) ===== -->
+        <section class="screen" id="screen-admin">
+          <div class="profile-wrap v73-profile">
+            <button class="btn-auth-secondary" id="adminBackBtn" type="button">← Back</button>
+            <h2 style="font-size:1.25rem;margin:.6rem 0 .2rem">Admin Panel</h2>
+            <p class="sub" style="color:var(--ink-soft);font-size:.88rem;margin:0 0 1rem;line-height:1.5">Manage users, reports and bans. Only the app owner and promoted admins can see this.</p>
+            <div class="admin-stats" id="adminStats"></div>
+            <div class="admin-tabs" id="adminTabs">
+              <button type="button" class="admin-tab on" data-atab="users">Users</button>
+              <button type="button" class="admin-tab" data-atab="reports">Reports <span id="adminReportsCount"></span></button>
+              <button type="button" class="admin-tab" data-atab="banned">Banned</button>
+            </div>
+            <div id="adminUsersPane">
+              <div class="field" style="margin-top:.8rem">
+                <input id="adminUserSearch" type="text" maxlength="30" placeholder="Search by name, display name or ID…" />
+              </div>
+              <div id="adminUsersList"><p class="bal-line">Loading…</p></div>
+            </div>
+            <div id="adminReportsPane" style="display:none">
+              <div id="adminReportsList" style="margin-top:.8rem"><p class="bal-line">Loading…</p></div>
+            </div>
+            <div id="adminBannedPane" style="display:none">
+              <div id="adminBannedList" style="margin-top:.8rem"><p class="bal-line">Loading…</p></div>
+            </div>
           </div>
         </section>
 
@@ -2220,6 +2273,8 @@
             setFollowers(d.followers); setFollowing(d.following); setBeans(d.beans || 0);
             setLikes(d.likesReceived || 0); // v73: total likes
             $("profileName").textContent = (d.displayName && d.displayName.trim()) ? d.displayName : d.name; // v76: display name (login name se alag)
+            // v77: Admin Panel ka button sirf app admin ko dikhe.
+            var _adm = $("menuAdminPanel"); if (_adm) _adm.style.display = d.isAdmin ? "" : "none";
             $("profileId").textContent = "ID: " + d.id;
             // v73: bio (reference bio jab khali ho), cover photo, active badge.
             $("profileBio").textContent = (d.bio && d.bio.trim()) ? d.bio : "Live, Laugh, and Be Happy... ❤️";
@@ -4858,6 +4913,121 @@
           }).catch(function(){ toast("Could not save — check your connection."); });
       });
 
+      /* ===== v77: Admin Panel — stats, users, reports, bans (sirf app admin) ===== */
+      function adminFetch(path, opts){
+        return fetch(path, opts).then(function(r){ return r.json(); });
+      }
+      function adminEsc(s){ return escHtml(String(s == null ? "" : s)); }
+      function loadAdminStats(){
+        adminFetch("/api/admin/stats?admin=" + encodeURIComponent(myName())).then(function(d){
+          if (!d || !d.ok) { $("adminStats").innerHTML = "<p class='bal-line'>Admin only.</p>"; return; }
+          $("adminStats").innerHTML =
+            '<div class="admin-stat"><b>' + fmtFull(d.totalUsers) + '</b><span>Total users</span></div>' +
+            '<div class="admin-stat"><b>' + fmtFull(d.liveNow) + '</b><span>Live now</span></div>' +
+            '<div class="admin-stat"><b>' + fmtFull(d.totalReports) + '</b><span>Reports</span></div>' +
+            '<div class="admin-stat"><b>' + fmtFull(d.banned) + '</b><span>Banned users</span></div>' +
+            '<div class="admin-stat"><b>' + fmtFull(d.totalGifts) + '</b><span>Gifts sent</span></div>' +
+            '<div class="admin-stat"><b>' + fmtFull(d.totalCoins) + '</b><span>Coins in app</span></div>';
+          $("adminReportsCount").textContent = d.totalReports ? "(" + d.totalReports + ")" : "";
+        }).catch(function(){ $("adminStats").innerHTML = "<p class='bal-line'>Could not load stats.</p>"; });
+      }
+      function adminUserRow(u){
+        var badges = "";
+        if (u.name.toLowerCase() === "younus") badges += '<span class="au-badge owner">OWNER</span>';
+        else if (u.isAdmin) badges += '<span class="au-badge admin">ADMIN</span>';
+        if (u.banned) badges += '<span class="au-badge banned">BANNED</span>';
+        var av = u.avatar ? '<img src="' + adminEsc(u.avatar) + '" alt="">' : adminEsc((u.displayName || u.name).charAt(0).toUpperCase());
+        var isSelf = u.name.toLowerCase() === myName().toLowerCase();
+        var isOwner = u.name.toLowerCase() === "younus";
+        var banBtn = (!isSelf && !isOwner) ? '<button type="button" class="' + (u.banned ? "" : "danger") + '" data-admin-ban="' + adminEsc(u.name) + '" data-banned="' + (u.banned ? "1" : "0") + '">' + (u.banned ? "Unban" : "Ban") + '</button>' : "";
+        var admBtn = (!isSelf && !isOwner) ? '<button type="button" class="' + (u.isAdmin ? "" : "warn") + '" data-admin-setadmin="' + adminEsc(u.name) + '" data-isadmin="' + (u.isAdmin ? "1" : "0") + '">' + (u.isAdmin ? "Remove Admin" : "Make Admin") + '</button>' : "";
+        return '<div class="admin-user"><div class="au-av">' + av + '</div><div class="au-mid"><b>' + adminEsc(u.displayName) + badges + '</b><span>@' + adminEsc(u.name) + ' · ID: ' + adminEsc(u.id) + '</span><span>Lv.' + u.level + ' · ' + fmtFull(u.coins) + ' coins · ' + fmtFull(u.followers) + ' fans</span></div><div class="au-actions"><button type="button" data-admin-view="' + adminEsc(u.name) + '">View</button>' + banBtn + admBtn + '</div></div>';
+      }
+      function loadAdminUsers(){
+        var q = $("adminUserSearch").value.trim();
+        $("adminUsersList").innerHTML = "<p class='bal-line'>Loading…</p>";
+        adminFetch("/api/admin/users?admin=" + encodeURIComponent(myName()) + "&q=" + encodeURIComponent(q)).then(function(d){
+          if (!d || !d.ok) { $("adminUsersList").innerHTML = "<p class='bal-line'>Admin only.</p>"; return; }
+          var list = d.users || [];
+          $("adminUsersList").innerHTML = list.length ? list.map(adminUserRow).join("") : "<p class='bal-line'>No users found.</p>";
+        }).catch(function(){ $("adminUsersList").innerHTML = "<p class='bal-line'>Could not load users.</p>"; });
+      }
+      function loadAdminBanned(){
+        adminFetch("/api/admin/users?admin=" + encodeURIComponent(myName())).then(function(d){
+          if (!d || !d.ok) { $("adminBannedList").innerHTML = "<p class='bal-line'>Admin only.</p>"; return; }
+          var list = (d.users || []).filter(function(u){ return u.banned; });
+          $("adminBannedList").innerHTML = list.length ? list.map(adminUserRow).join("") : "<p class='bal-line'>No banned users.</p>";
+        }).catch(function(){ $("adminBannedList").innerHTML = "<p class='bal-line'>Could not load banned users.</p>"; });
+      }
+      function loadAdminReports(){
+        $("adminReportsList").innerHTML = "<p class='bal-line'>Loading…</p>";
+        adminFetch("/api/admin/reports?admin=" + encodeURIComponent(myName())).then(function(d){
+          if (!d || !d.ok) { $("adminReportsList").innerHTML = "<p class='bal-line'>Admin only.</p>"; return; }
+          var list = d.reports || [];
+          if (!list.length) { $("adminReportsList").innerHTML = "<p class='bal-line'>No reports.</p>"; return; }
+          $("adminReportsList").innerHTML = list.map(function(r){
+            var when = r.time ? new Date(r.time).toLocaleString() : "";
+            return '<div class="admin-user"><div class="au-av">' + adminEsc((r.target || "?").charAt(0).toUpperCase()) + '</div><div class="au-mid"><b>' + adminEsc(r.target) + '</b><span>Reported by ' + adminEsc(r.by) + ' · ' + adminEsc(r.reason) + (r.room ? ' · Room: ' + adminEsc(r.room) : '') + '</span><span>' + adminEsc(r.text || "") + '</span><span>' + adminEsc(when) + '</span></div><div class="au-actions"><button type="button" class="danger" data-admin-repban="' + adminEsc(r.id || "") + '">Ban user</button><button type="button" data-admin-repdismiss="' + adminEsc(r.id || "") + '">Dismiss</button></div></div>';
+          }).join("");
+        }).catch(function(){ $("adminReportsList").innerHTML = "<p class='bal-line'>Could not load reports.</p>"; });
+      }
+      function loadAdminPanel(){
+        loadAdminStats(); loadAdminUsers(); loadAdminReports(); loadAdminBanned();
+      }
+      function adminSwitchTab(tab){
+        document.querySelectorAll("#adminTabs .admin-tab").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-atab") === tab); });
+        $("adminUsersPane").style.display = tab === "users" ? "" : "none";
+        $("adminReportsPane").style.display = tab === "reports" ? "" : "none";
+        $("adminBannedPane").style.display = tab === "banned" ? "" : "none";
+        if (tab === "users") loadAdminUsers();
+        if (tab === "reports") loadAdminReports();
+        if (tab === "banned") loadAdminBanned();
+      }
+      $("menuAdminPanel").addEventListener("click", function(){
+        if (v73NeedLogin()) return;
+        showScreen("admin"); loadAdminPanel();
+      });
+      $("adminBackBtn").addEventListener("click", function(){ goBack(); });
+      document.querySelectorAll("#adminTabs .admin-tab").forEach(function(b){
+        b.addEventListener("click", function(){ adminSwitchTab(b.getAttribute("data-atab")); });
+      });
+      var _adminSearchTimer = null;
+      $("adminUserSearch").addEventListener("input", function(){
+        if (_adminSearchTimer) clearTimeout(_adminSearchTimer);
+        _adminSearchTimer = setTimeout(loadAdminUsers, 300);
+      });
+      // Admin actions — event delegation (lists dobara banti hain).
+      document.addEventListener("click", function(e){
+        var t = e.target && e.target.closest ? e.target.closest("[data-admin-ban],[data-admin-setadmin],[data-admin-view],[data-admin-repban],[data-admin-repdismiss]") : null;
+        if (!t) return;
+        if (t.hasAttribute("data-admin-view")) { openUserProfile({ name: t.getAttribute("data-admin-view") }); return; }
+        if (t.hasAttribute("data-admin-ban")) {
+          var name = t.getAttribute("data-admin-ban"), banned = t.getAttribute("data-banned") === "1";
+          if (banned || confirm("Ban " + name + "? They will not be able to log in.")) {
+            adminFetch("/api/admin/ban", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ admin: myName(), target: name, banned: !banned }) })
+              .then(function(d){ if (d && d.ok) { toast(banned ? (name + " unbanned.") : (name + " banned.")); loadAdminPanel(); } else toast(d && d.error ? d.error : "Could not save."); })
+              .catch(function(){ toast("Could not save — check your connection."); });
+          }
+          return;
+        }
+        if (t.hasAttribute("data-admin-setadmin")) {
+          var n2 = t.getAttribute("data-admin-setadmin"), isAd = t.getAttribute("data-isadmin") === "1";
+          adminFetch("/api/admin/set-admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ admin: myName(), target: n2, isAdmin: !isAd }) })
+            .then(function(d){ if (d && d.ok) { toast(isAd ? (n2 + " is no longer an admin.") : (n2 + " is now an admin.")); loadAdminPanel(); } else toast(d && d.error ? d.error : "Could not save."); })
+            .catch(function(){ toast("Could not save — check your connection."); });
+          return;
+        }
+        if (t.hasAttribute("data-admin-repban") || t.hasAttribute("data-admin-repdismiss")) {
+          var rid = t.getAttribute("data-admin-repban") || t.getAttribute("data-admin-repdismiss");
+          var act = t.hasAttribute("data-admin-repban") ? "ban" : "dismiss";
+          if (act === "ban" && !confirm("Ban the reported user and remove this report?")) return;
+          adminFetch("/api/admin/report-action", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ admin: myName(), reportId: rid, action: act }) })
+            .then(function(d){ if (d && d.ok) { toast(act === "ban" ? "User banned, report removed." : "Report dismissed."); loadAdminPanel(); } else toast(d && d.error ? d.error : "Could not save."); })
+            .catch(function(){ toast("Could not save — check your connection."); });
+          return;
+        }
+      });
+
       /* --- v73: VIP details --- */
       $("vipBadgeBtn").addEventListener("click", function(){
         $("vipBody").innerHTML =
@@ -5437,6 +5607,7 @@
         if (name === "messages") loadDmList();
         if (name === "daily") loadDailyTasks(); // v74
         if (name === "fans") loadFansGroup(); // v74
+        if (name === "admin") loadAdminPanel(); // v77: Admin Panel
         if (name === "profile") { refreshProfile(); renderServerHistory(); }
       };
 
@@ -5629,7 +5800,16 @@
       var heartbeatTimer = null;
       function sendHeartbeat(){
         if (!currentUser || window.location.protocol === "file:") return;
-        fetch("/api/heartbeat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName() }) }).catch(function(){});
+        fetch("/api/heartbeat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName() }) })
+          .then(function(r){ return r.json(); }).then(function(d){
+            // v77: banned user ko foran logout kar dein (admin ne ban kiya ho).
+            if (d && d.banned) {
+              if (heartbeatTimer) clearInterval(heartbeatTimer);
+              clearUser(); currentUser = null;
+              lockApp(); showScreen("auth");
+              toast("Your account has been banned by the admin.");
+            }
+          }).catch(function(){});
       }
       function startHeartbeat(){
         sendHeartbeat();
