@@ -982,6 +982,11 @@
       .pf-rank-num.top { color: #d9930d; }
       .pf-edit-row { display: flex; gap: .6rem; }
       .pf-edit-row .btn-auth-secondary { flex: 1; }
+      /* v76: Edit Profile — User ID row (ID + Edit ID button). */
+      .pf-edit-id-row { display: flex; align-items: center; gap: .6rem; }
+      .pf-edit-id-row span { flex: 1; font-weight: 700; }
+      .pf-edit-id-row .btn-auth-secondary { flex: 0 0 auto; padding: .45rem .8rem; }
+      #editIdWrap input { width: 100%; padding: .6rem .7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; margin-top: .4rem; }
       .pf-dm-thread { display: flex; flex-direction: column; gap: .5rem; max-height: 55dvh; overflow-y: auto; padding: .2rem 0; }
       .pf-dm-msg { max-width: 78%; padding: .55rem .8rem; border-radius: 14px; font-size: .9rem; line-height: 1.4; }
       .pf-dm-msg.me { align-self: flex-end; background: linear-gradient(135deg, #a855f7, #ec4899); color: #fff; border-bottom-right-radius: 4px; }
@@ -1067,6 +1072,7 @@
         <!-- ===== GO LIVE ===== -->
         <section class="screen" id="screen-golive">
           <div class="golive-wrap">
+            <button class="btn-auth-secondary" id="goliveBackBtn" type="button">← Back</button>
             <h2>Start Your Live</h2>
             <p class="sub">Write a title, choose a cover and go live — just like Bigo Live. Viewers and chat in the demo are samples.</p>
             <div class="mode-tabs" id="modeTabs">
@@ -1317,7 +1323,8 @@
         <!-- ===== EXPLORE (v73) ===== -->
         <section class="screen" id="screen-explore">
           <div class="profile-wrap v73-profile">
-            <h2 style="font-size:1.25rem;margin:.2rem 0 .3rem">Explore</h2>
+            <button class="btn-auth-secondary" id="exploreBackBtn" type="button">← Back</button>
+            <h2 style="font-size:1.25rem;margin:.6rem 0 .3rem">Explore</h2>
             <p class="sub" style="color:var(--ink-soft);font-size:.88rem;margin:0 0 1rem;line-height:1.5">Discover live rooms and recommended creators.</p>
             <h3 class="pf-sec-title">Live now</h3>
             <div id="exploreRoomsGrid"><p class="hist-empty">Loading live rooms…</p></div>
@@ -1329,6 +1336,7 @@
         <!-- ===== MESSAGES (v73) ===== -->
         <section class="screen" id="screen-messages">
           <div class="profile-wrap v73-profile">
+            <button class="btn-auth-secondary" id="messagesBackBtn" type="button">← Back</button>
             <div id="dmListView">
               <div class="pf-dm-head">
                 <h2 style="font-size:1.25rem;margin:0">Messages</h2>
@@ -1894,6 +1902,7 @@
 
         <!-- v13: followers / following list -->
         <div class="gift-tray user-sheet" id="followSheet">
+          <button class="tray-x" type="button" aria-label="Close">✕</button>
           <h3 id="followSheetTitle">Followers</h3>
           <div id="followSheetList"></div>
           <button class="btn-auth-secondary" id="followSheetCloseBtn" type="button">Close</button>
@@ -1901,14 +1910,32 @@
 
         <!-- ===== v73: Notifications sheet ===== -->
         <div class="gift-tray user-sheet" id="notifSheet">
+          <button class="tray-x" type="button" aria-label="Close">✕</button>
           <h3>Notifications</h3>
           <div id="notifList"><p class="bal-line">Loading…</p></div>
         </div>
 
         <!-- ===== v73: Edit Profile sheet ===== -->
         <div class="gift-tray user-sheet" id="editProfileSheet">
+          <button class="tray-x" type="button" aria-label="Close">✕</button>
           <h3>Edit Profile</h3>
-          <p class="bal-line" id="editProfileNameLine">Username cannot be changed — it is your account identity.</p>
+          <p class="bal-line">Your login name stays the same — only your display name, photo, cover and User ID change.</p>
+          <div class="field">
+            <label for="editDisplayNameInput">Display Name *</label>
+            <input id="editDisplayNameInput" type="text" maxlength="30" placeholder="Your display name" />
+          </div>
+          <div class="field">
+            <label>User ID</label>
+            <div class="pf-edit-id-row">
+              <span id="editProfileIdText">ID: ...</span>
+              <button class="btn-auth-secondary" id="editIdBtn" type="button">Edit ID</button>
+            </div>
+            <p class="bal-line" id="editIdNote">You can change your User ID only once.</p>
+            <div id="editIdWrap" style="display:none">
+              <input id="editNewIdInput" type="text" maxlength="20" placeholder="New User ID (letters &amp; numbers)" />
+              <p class="bal-line">English letters and numbers only, 3–20 characters.</p>
+            </div>
+          </div>
           <div class="field">
             <label for="editBioInput">Bio (max 150 characters)</label>
             <textarea id="editBioInput" maxlength="150" rows="3" placeholder="Live, Laugh, and Be Happy... ❤️"></textarea>
@@ -1917,23 +1944,26 @@
             <button class="btn-auth-secondary" id="editChangePhotoBtn" type="button">Change Photo</button>
             <button class="btn-auth-secondary" id="editChangeCoverBtn" type="button">Change Cover</button>
           </div>
-          <button class="btn-live" id="editProfileSaveBtn" type="button" style="margin-top:.8rem">Save Profile</button>
+          <button class="btn-live" id="editProfileSaveBtn" type="button" style="margin-top:.8rem">Save Changes</button>
         </div>
 
         <!-- ===== v73: VIP sheet ===== -->
         <div class="gift-tray user-sheet" id="vipSheet">
+          <button class="tray-x" type="button" aria-label="Close">✕</button>
           <h3>VIP Membership</h3>
           <div id="vipBody"><p class="bal-line">Loading…</p></div>
         </div>
 
         <!-- ===== v73: Level sheet ===== -->
         <div class="gift-tray user-sheet" id="levelSheet">
+          <button class="tray-x" type="button" aria-label="Close">✕</button>
           <h3>Level System</h3>
           <div id="levelBody"><p class="bal-line">Loading…</p></div>
         </div>
 
         <!-- ===== v73: Wallet dashboard sheet ===== -->
         <div class="gift-tray user-sheet" id="walletSheet">
+          <button class="tray-x" type="button" aria-label="Close">✕</button>
           <h3>My Wallet</h3>
           <div class="pf-tabs" id="walletTabs">
             <button type="button" class="pf-tab on" data-wtab="activity">Activity</button>
@@ -1946,18 +1976,21 @@
 
         <!-- ===== v73: My Gifts sheet ===== -->
         <div class="gift-tray user-sheet" id="giftsSheet">
+          <button class="tray-x" type="button" aria-label="Close">✕</button>
           <h3>My Gifts</h3>
           <div id="giftsBody"><p class="bal-line">Loading…</p></div>
         </div>
 
         <!-- ===== v73: Achievements sheet ===== -->
         <div class="gift-tray user-sheet" id="achieveSheet">
+          <button class="tray-x" type="button" aria-label="Close">✕</button>
           <h3>Achievements</h3>
           <div id="achieveBody"><p class="bal-line">Loading…</p></div>
         </div>
 
         <!-- ===== v73: My Badges sheet ===== -->
         <div class="gift-tray user-sheet" id="badgesSheet">
+          <button class="tray-x" type="button" aria-label="Close">✕</button>
           <h3>My Badges</h3>
           <p class="bal-line">Tap an earned badge to show it on your profile.</p>
           <div id="badgesBody"><p class="bal-line">Loading…</p></div>
@@ -1965,12 +1998,14 @@
 
         <!-- ===== v73: Fan Club sheet ===== -->
         <div class="gift-tray user-sheet" id="fanClubSheet">
+          <button class="tray-x" type="button" aria-label="Close">✕</button>
           <h3>Fan Club</h3>
           <div id="fanClubBody"><p class="bal-line">Loading…</p></div>
         </div>
 
         <!-- ===== v73: Live Schedule sheet ===== -->
         <div class="gift-tray user-sheet" id="scheduleSheet">
+          <button class="tray-x" type="button" aria-label="Close">✕</button>
           <h3>Live Schedule</h3>
           <div class="field">
             <label for="schTitle">Live title</label>
@@ -1992,6 +2027,7 @@
 
         <!-- ===== v73: Location settings sheet ===== -->
         <div class="gift-tray user-sheet" id="locationSheet">
+          <button class="tray-x" type="button" aria-label="Close">✕</button>
           <h3>Location Settings</h3>
           <div class="wallet">
             <div class="row">
@@ -2008,12 +2044,14 @@
 
         <!-- ===== v73: Invite Friends sheet ===== -->
         <div class="gift-tray user-sheet" id="inviteSheet">
+          <button class="tray-x" type="button" aria-label="Close">✕</button>
           <h3>Invite Friends</h3>
           <div id="inviteBody"><p class="bal-line">Loading…</p></div>
         </div>
 
         <!-- ===== v73: Help & Support sheet ===== -->
         <div class="gift-tray user-sheet" id="helpSheet">
+          <button class="tray-x" type="button" aria-label="Close">✕</button>
           <h3>Help &amp; Support</h3>
           <div class="pf-tabs" id="helpTabs">
             <button type="button" class="pf-tab on" data-htab="faq">FAQ</button>
@@ -2025,6 +2063,7 @@
 
         <!-- ===== v73: My Past Lives sheet ===== -->
         <div class="gift-tray user-sheet" id="pastLivesSheet">
+          <button class="tray-x" type="button" aria-label="Close">✕</button>
           <h3>My Past Lives</h3>
           <div id="pastLivesBody"><p class="bal-line">Loading…</p></div>
         </div>
@@ -2032,6 +2071,7 @@
 
         <!-- v8: user menu (Block / Report) -->
         <div class="gift-tray user-sheet" id="userSheet">
+          <button class="tray-x" type="button" aria-label="Close">✕</button>
           <div id="userMenuView">
             <h3 id="userMenuName">User</h3>
             <p class="bal-line" id="userMenuInfo">ID: —</p>
@@ -2179,6 +2219,7 @@
             $("fansGroupVal").textContent = fmtFull(d.followers) + " fans";
             setFollowers(d.followers); setFollowing(d.following); setBeans(d.beans || 0);
             setLikes(d.likesReceived || 0); // v73: total likes
+            $("profileName").textContent = (d.displayName && d.displayName.trim()) ? d.displayName : d.name; // v76: display name (login name se alag)
             $("profileId").textContent = "ID: " + d.id;
             // v73: bio (reference bio jab khali ho), cover photo, active badge.
             $("profileBio").textContent = (d.bio && d.bio.trim()) ? d.bio : "Live, Laugh, and Be Happy... ❤️";
@@ -4771,21 +4812,48 @@
         this.value = "";
       });
 
-      /* --- v73: Edit Profile --- */
+      /* --- v76: Edit Profile — display name + bio + one-time User ID change --- */
       $("editProfileBtn").addEventListener("click", function(){
         if (v73NeedLogin()) return;
-        $("editProfileNameLine").textContent = "Username: " + myName() + " (cannot be changed — it is your account identity).";
-        $("editBioInput").value = (lastProfile && lastProfile.bio) ? lastProfile.bio : "";
+        var d = lastProfile || {};
+        $("editDisplayNameInput").value = (d.displayName && d.displayName.trim()) ? d.displayName : (d.name || myName());
+        $("editProfileIdText").textContent = "ID: " + ((d.id !== undefined && d.id !== null) ? d.id : "...");
+        var idBtn = $("editIdBtn"), idNote = $("editIdNote");
+        if (d.idChanged) {
+          idBtn.style.display = "none";
+          idNote.textContent = "Your User ID has already been changed once and cannot be changed again.";
+        } else {
+          idBtn.style.display = "";
+          idNote.textContent = "You can change your User ID only once.";
+        }
+        $("editIdWrap").style.display = "none";
+        $("editNewIdInput").value = "";
+        $("editBioInput").value = (d.bio) ? d.bio : "";
         openSheet("editProfileSheet");
+      });
+      $("editIdBtn").addEventListener("click", function(){
+        var w = $("editIdWrap");
+        w.style.display = (w.style.display === "none") ? "" : "none";
+        if (w.style.display !== "none") $("editNewIdInput").focus();
       });
       $("editChangePhotoBtn").addEventListener("click", function(){ $("avatarInput").click(); });
       $("editChangeCoverBtn").addEventListener("click", function(){ $("coverInput").click(); });
       $("editProfileSaveBtn").addEventListener("click", function(){
         if (v73NeedLogin()) return;
+        var displayName = $("editDisplayNameInput").value.trim();
+        if (!displayName) { toast("Display name cannot be empty."); $("editDisplayNameInput").focus(); return; }
         var bio = $("editBioInput").value.trim().slice(0, 150);
-        fetch("/api/bio", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), bio: bio }) })
+        var newId = ($("editIdWrap").style.display !== "none") ? $("editNewIdInput").value.trim() : "";
+        fetch("/api/profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), displayName: displayName, bio: bio, newId: newId }) })
           .then(function(r){ return r.json(); }).then(function(d){
-            if (d && d.ok) { if (lastProfile) lastProfile.bio = d.bio; $("profileBio").textContent = d.bio ? d.bio : "Live, Laugh, and Be Happy... ❤️"; closeSheets(); toast("Profile saved."); }
+            if (d && d.ok) {
+              if (lastProfile) { lastProfile.displayName = d.displayName; lastProfile.bio = d.bio; lastProfile.id = d.id; lastProfile.idChanged = d.idChanged; }
+              $("profileName").textContent = d.displayName;
+              $("profileBio").textContent = d.bio ? d.bio : "Live, Laugh, and Be Happy... ❤️";
+              $("profileId").textContent = "ID: " + d.id;
+              if (d.idChangedNow) toast("User ID changed — you cannot change it again.");
+              closeSheets(); toast("Profile saved.");
+            }
             else toast(d && d.error ? d.error : "Could not save.");
           }).catch(function(){ toast("Could not save — check your connection."); });
       });
@@ -5189,7 +5257,7 @@
           });
         }).catch(function(){ box.innerHTML = "<p class='bal-line'>Could not load tasks — check your connection.</p>"; });
       }
-      $("dailyBackBtn").addEventListener("click", function(){ showScreen("profile"); });
+      $("dailyBackBtn").addEventListener("click", function(){ goBack(); }); // v75: wapis previous page
       /* --- v74: Fans Group page --- */
       function loadFansGroup(){
         var box = $("fansGroupBody"); if (!box) return;
@@ -5206,7 +5274,7 @@
           b.addEventListener("click", function(){ openUserMenu(b.getAttribute("data-fan")); });
         });
       }
-      $("fansBackBtn").addEventListener("click", function(){ showScreen("profile"); });
+      $("fansBackBtn").addEventListener("click", function(){ goBack(); }); // v75: wapis previous page
 
       /* --- v73: Ranking (full page) --- */
       function loadRanking(){
@@ -5234,12 +5302,12 @@
         b.addEventListener("click", function(){ rankingCat = b.getAttribute("data-cat"); loadRanking(); });
       });
       $("menuRanking").addEventListener("click", function(){ showScreen("ranking"); loadRanking(); });
-      $("rankingBackBtn").addEventListener("click", function(){ showScreen("profile"); });
+      $("rankingBackBtn").addEventListener("click", function(){ goBack(); }); // v75: wapis previous page
 
       /* --- v73: Security & Privacy --- */
       $("menuSecurityBtn").addEventListener("click", function(){ showScreen("security"); });
       $("menuSettingsBtn").addEventListener("click", function(){ refreshProfile(); showScreen("settings"); });
-      $("securityBackBtn").addEventListener("click", function(){ showScreen("profile"); });
+      $("securityBackBtn").addEventListener("click", function(){ goBack(); }); // v75: wapis previous page
       $("secChangePassBtn").addEventListener("click", function(){ showScreen("settings"); var ar = $("accountRow"); if (ar) ar.click(); });
       $("secPrivacyBtn").addEventListener("click", function(){ showScreen("privacy-toggles"); });
       $("secBlockedBtn").addEventListener("click", function(){ showScreen("blocked"); });
@@ -5371,6 +5439,103 @@
         if (name === "fans") loadFansGroup(); // v74
         if (name === "profile") { refreshProfile(); renderServerHistory(); }
       };
+
+      /* ===== v75: Navigation — Back stack + scroll restore + mobile hardware back =====
+         Har page/popup par Back/× hota hai. Back dabane se user WAPIS usi page par jata hai
+         jahan se aaya tha (Profile/Account tab sameet) — Home par nahi. × sirf popup band karta hai. */
+      var navStack = ["home"];
+      var navCurrent = "home";
+      var navScroll = {}; // screen name -> .screens scrollTop
+      var savedProfileTab = "profile";
+      var NAV_ROOT = { home: 1, explore: 1, messages: 1, profile: 1 }; // bottom-nav tabs (golive sub-screen hai — Profile se khulta hai to wapis Profile jana chahiye)
+      function navScreensEl(){ return document.querySelector(".screens"); }
+      function navSaveScroll(){
+        var sc = navScreensEl();
+        if (sc) navScroll[navCurrent] = sc.scrollTop;
+        if (navCurrent === "profile") {
+          var on = document.querySelector("#pfTabs .pf-tab.on");
+          if (on) savedProfileTab = on.getAttribute("data-pftab") || "profile";
+        }
+      }
+      function navSetProfileTab(tab){
+        var btn = document.querySelector('#pfTabs .pf-tab[data-pftab="' + tab + '"]');
+        if (btn) btn.click();
+      }
+      function navRestoreScroll(name){
+        if (name === "profile") navSetProfileTab(savedProfileTab);
+        var sc = navScreensEl();
+        if (!sc) return;
+        var y = navScroll[name] || 0;
+        requestAnimationFrame(function(){ sc.scrollTop = y; });
+      }
+      var _v75ShowScreen = showScreen; // v73 wrapper (loadExplore/loadDmList/refreshProfile)
+      showScreen = function(name, opts){
+        opts = opts || {};
+        if (!opts.back && name === navCurrent) { _v75ShowScreen(name); return; }
+        navSaveScroll();
+        if (!opts.back) {
+          if (NAV_ROOT[name]) navStack = [name]; // root tab — naya stack
+          else if (name !== navCurrent) navStack.push(name); // sub-screen — stack mein add
+          if (navStack.length > 30) navStack = navStack.slice(-30);
+        }
+        navCurrent = name;
+        _v75ShowScreen(name);
+        if (opts.back) navRestoreScroll(name);
+        else {
+          if (name === "profile") navSetProfileTab("profile"); // forward: default Profile tab
+          var sc = navScreensEl(); if (sc) sc.scrollTop = 0;
+        }
+      };
+      function goBack(){
+        // 1) Koi sheet (popup) khuli ho to pehle use band karein — navigate na karein.
+        var open = document.querySelector(".user-sheet.open");
+        if (open) { closeSheets(); return; }
+        // 2) Stack mein pehle wala page ho to wahan jayein (scroll + tab restore).
+        if (navStack.length > 1) {
+          navStack.pop();
+          var prev = navStack[navStack.length - 1];
+          navCurrent = prev;
+          _v75ShowScreen(prev);
+          navRestoreScroll(prev);
+          return;
+        }
+        // 3) Root par hain — Home par na hon to Home jayein, Home par hon to kuch na karein.
+        if (navCurrent !== "home") {
+          navCurrent = "home";
+          navStack = ["home"];
+          _v75ShowScreen("home");
+        }
+      }
+      // Sheet ka × (tray-x) — sirf popup band karein, navigate na karein.
+      document.addEventListener("click", function(e){
+        var x = e.target && e.target.closest ? e.target.closest(".user-sheet .tray-x") : null;
+        if (x) { e.stopPropagation(); closeSheets(); }
+      });
+      // Mobile hardware back button (Android) — History API guard.
+      function navPushGuard(){ try { history.pushState({ chaiNav: 1 }, ""); } catch (e) {} }
+      navPushGuard();
+      window.addEventListener("popstate", function(){
+        var open = document.querySelector(".user-sheet.open");
+        if (open) { closeSheets(); navPushGuard(); return; } // pehle popup band karein
+        if (navStack.length > 1) {
+          navStack.pop();
+          var prev = navStack[navStack.length - 1];
+          navCurrent = prev;
+          _v75ShowScreen(prev);
+          navRestoreScroll(prev);
+          navPushGuard();
+          return;
+        }
+        if (navCurrent !== "home") {
+          navCurrent = "home";
+          navStack = ["home"];
+          _v75ShowScreen("home");
+        }
+        navPushGuard(); // root par — app mein hi rahein, bahar na niklein
+      });
+      $("goliveBackBtn").addEventListener("click", function(){ goBack(); });
+      $("messagesBackBtn").addEventListener("click", function(){ goBack(); });
+      $("exploreBackBtn").addEventListener("click", function(){ goBack(); });
 
       $("followSheetCloseBtn").addEventListener("click", function(){ $("followSheet").classList.remove("open"); });
 
@@ -5867,15 +6032,15 @@
           });
         }).catch(function(){ list.innerHTML = "<p class='hist-empty'>Couldn't load reports.</p>"; });
       }
-      $("blockedBackBtn").addEventListener("click", function(){ showScreen("settings"); });
-      $("reportsBackBtn").addEventListener("click", function(){ showScreen("settings"); });
+      $("blockedBackBtn").addEventListener("click", function(){ goBack(); }); // v75: wapis previous page
+      $("reportsBackBtn").addEventListener("click", function(){ goBack(); }); // v75: wapis previous page
 
       /* v14: Settings screen. */
-      $("settingsBackBtn").addEventListener("click", function(){ showScreen("profile"); });
+      $("settingsBackBtn").addEventListener("click", function(){ goBack(); }); // v75: wapis previous page
       $("settingsBlockedBtn").addEventListener("click", openBlocked);
       $("settingsReportsBtn").addEventListener("click", openReports);
       $("privacyPolicyBtn").addEventListener("click", function(){ showScreen("privacy"); });
-      $("privacyBackBtn").addEventListener("click", function(){ showScreen("settings"); });
+      $("privacyBackBtn").addEventListener("click", function(){ goBack(); }); // v75: wapis previous page
 
       /* v17: Bigo jaisi Privacy screen — sliding switches, server par save hoti hain. */
       function openPrivacyToggles(){
@@ -5892,7 +6057,7 @@
         showScreen("privacy-toggles");
       }
       $("privacyRow").addEventListener("click", openPrivacyToggles);
-      $("privacyTogglesBackBtn").addEventListener("click", function(){ showScreen("settings"); });
+      $("privacyTogglesBackBtn").addEventListener("click", function(){ goBack(); }); // v75: wapis previous page
       $("privHideLocation").addEventListener("change", function(){
         if (this.checked) saveLocation(false, "", ""); /* hide = location band */
         else locationToggle(true); /* show = geolocation se dobara on */
@@ -6009,7 +6174,7 @@
         }
         showScreen("account");
       });
-      $("accountBackBtn").addEventListener("click", function(){ showScreen("settings"); });
+      $("accountBackBtn").addEventListener("click", function(){ goBack(); }); // v75: wapis previous page
       $("changePassBtn").addEventListener("click", function(){
         if (!currentUser) { toast("Log in first."); return; }
         var oldP = $("oldPass").value, newP = $("newPass").value;

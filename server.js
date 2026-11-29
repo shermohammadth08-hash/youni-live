@@ -123,9 +123,10 @@ function todayStr() { return new Date().toISOString().slice(0, 10); }
 // v13: Har account ko Bigo jaisa number ID milta hai (9 digit) — naam nahi.
 // Purane users ko pehli dafa milne par ID aur follow/location fields de dein.
 function makeUserId(users) {
-  const used = new Set(Object.values(users || {}).map((u) => u && u.id).filter((x) => typeof x === "number"));
+  // v76: ID number ho ya string (one-time change ke baad) — dono unique hone chahiye.
+  const used = new Set(Object.values(users || {}).map((u) => u && u.id).filter((x) => x !== undefined && x !== null).map(String));
   let id = 0;
-  do { id = 100000000 + Math.floor(Math.random() * 900000000); } while (used.has(id));
+  do { id = 100000000 + Math.floor(Math.random() * 900000000); } while (used.has(String(id)));
   return id;
 }
 function normalizeUser(u, users) {
@@ -135,7 +136,10 @@ function normalizeUser(u, users) {
   if (typeof u.beans !== "number") { u.beans = 0; changed = true; }
   if (typeof u.giftsReceived !== "number") { u.giftsReceived = 0; changed = true; }
   if (typeof u.lastClaim !== "string") { u.lastClaim = ""; changed = true; }
-  if (typeof u.id !== "number") { u.id = makeUserId(users); changed = true; }
+  if (typeof u.id !== "number" && typeof u.id !== "string") { u.id = makeUserId(users); changed = true; }
+  if (typeof u.id === "string" && !u.id.trim()) { u.id = makeUserId(users); changed = true; }
+  if (typeof u.displayName !== "string") { u.displayName = ""; changed = true; } // v76: display name (login name se alag, kabhi bhi badal sakta hai)
+  if (typeof u.idChanged !== "boolean") { u.idChanged = false; changed = true; } // v76: User ID sirf EK dafa change ho sakta hai
   if (!Array.isArray(u.followers)) { u.followers = []; changed = true; }
   if (!Array.isArray(u.following)) { u.following = []; changed = true; }
   if (typeof u.country !== "string") { u.country = ""; changed = true; }
@@ -403,6 +407,38 @@ function handleBio(data, res) {
   users[key].bio = bio;
   if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Bio could not be saved — please try again." });
   sendJSON(res, 200, { ok: true, bio: bio });
+}
+
+// v76: Edit Profile — display name + bio + ONE-TIME User ID change. Sab kuch backend se enforce hota hai.
+function handleProfileUpdate(data, res) {
+  const name = cleanName(data.name);
+  if (!name) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
+  const users = loadUsers();
+  const key = findUserKey(users, name);
+  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name — please sign up first." });
+  normalizeUser(users[key], users);
+  const u = users[key];
+  // Display name — required, khali nahi ho sakta (login name se alag field).
+  const displayName = typeof data.displayName === "string" ? data.displayName.trim().slice(0, 30) : "";
+  if (!displayName) return sendJSON(res, 400, { ok: false, error: "Display name cannot be empty." });
+  const bio = typeof data.bio === "string" ? data.bio.trim().slice(0, 150) : (u.bio || "");
+  // One-time User ID change — sirf ek dafa, backend se lock.
+  let newId = typeof data.newId === "string" ? data.newId.trim() : "";
+  let idChangedNow = false;
+  if (newId) {
+    if (u.idChanged) return sendJSON(res, 400, { ok: false, error: "You have already changed your User ID once." });
+    if (String(u.id).toLowerCase() === newId.toLowerCase()) return sendJSON(res, 400, { ok: false, error: "This is already your User ID — please enter a different one." });
+    if (!/^[A-Za-z0-9]{3,20}$/.test(newId)) return sendJSON(res, 400, { ok: false, error: "User ID must be 3–20 English letters and/or numbers only." });
+    const taken = Object.keys(users).some(function(k){ return k.toLowerCase() !== key.toLowerCase() && users[k] && String(users[k].id || "").toLowerCase() === newId.toLowerCase(); });
+    if (taken) return sendJSON(res, 400, { ok: false, error: "This User ID is already taken — please choose another one." });
+    u.id = newId;
+    u.idChanged = true;
+    idChangedNow = true;
+  }
+  u.displayName = displayName;
+  u.bio = bio;
+  if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Could not save your profile — please try again." });
+  sendJSON(res, 200, { ok: true, displayName: u.displayName, bio: u.bio, id: u.id, idChanged: !!u.idChanged, idChangedNow: idChangedNow });
 }
 
 // v73: Cover photo upload (avatar jaisa — 1200x400 tak resize client karta hai).
@@ -793,7 +829,7 @@ function handleRegister(data, res) {
   const users = loadUsers();
   const taken = Object.keys(users).some((k) => k.toLowerCase() === name.toLowerCase());
   if (taken) return sendJSON(res, 400, { ok: false, error: "This name is already taken — choose another name or log in." });
-  users[name] = { pass: hashPassword(password), created: new Date().toISOString(), id: makeUserId(users), coins: WELCOME_COINS, beans: 0, giftsReceived: 0, lastClaim: "", followers: [], following: [], country: "", city: "", locationOn: false, xp: 0, livesHosted: 0, privateAccount: false, allowFollow: true, hideOnline: false, hideActive: false, dndStrangers: false, lastSeen: Date.now() };
+  users[name] = { pass: hashPassword(password), created: new Date().toISOString(), id: makeUserId(users), displayName: name, idChanged: false, coins: WELCOME_COINS, beans: 0, giftsReceived: 0, lastClaim: "", followers: [], following: [], country: "", city: "", locationOn: false, xp: 0, livesHosted: 0, privateAccount: false, allowFollow: true, hideOnline: false, hideActive: false, dndStrangers: false, lastSeen: Date.now() };
   // v73: referral — agar invite code (referrer ka numeric ID) diya gaya ho to record karein.
   const refCode = typeof data.ref === "string" ? data.ref.trim() : "";
   if (refCode) {
@@ -990,7 +1026,7 @@ function handleGetProfile(req, res) {
   const online = isSelf ? true : (u.hideOnline ? null : (lastSeenMin !== null && lastSeenMin < 3));
   const lastActiveMin = isSelf ? (lastSeenMin === null ? 0 : lastSeenMin) : (u.hideOnline || u.hideActive ? null : lastSeenMin);
   sendJSON(res, 200, {
-    ok: true, name: key, id: u.id, avatar: u.avatar || "",
+    ok: true, name: key, id: u.id, displayName: (u.displayName && u.displayName.trim()) ? u.displayName : key, idChanged: !!u.idChanged, avatar: u.avatar || "",
     followers: followers.length, following: following.length,
     followersList: hidden ? [] : followers.slice(0, 200),
     followingList: hidden ? [] : following.slice(0, 200),
@@ -1184,7 +1220,7 @@ function handleHeartbeat(data, res) {
 function handleRequest(req, res) {
   const url = req.url.split("?")[0];
 
-  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim")) {
+  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/profile" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim")) {
     readBody(req).then((data) => {
       if (url === "/api/register") handleRegister(data, res);
       else if (url === "/api/login") handleLogin(data, res);
@@ -1201,6 +1237,7 @@ function handleRequest(req, res) {
       else if (url === "/api/heartbeat") handleHeartbeat(data, res);
       else if (url === "/api/avatar") handleAvatar(data, res);
       else if (url === "/api/bio") handleBio(data, res); // v73
+      else if (url === "/api/profile") handleProfileUpdate(data, res); // v76: Edit Profile — display name + bio + one-time ID change
       else if (url === "/api/cover") handleCover(data, res); // v73
       else if (url === "/api/badge") handleBadge(data, res); // v73
       else if (url === "/api/schedule") handleSchedule(data, res); // v73
