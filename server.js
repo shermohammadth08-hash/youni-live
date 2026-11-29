@@ -64,6 +64,16 @@ const WELCOME_COINS = 5000; // v58: naya user — wallet mein shuru mein 5000 co
 // v12: gift tokens — /api/gift kamyab ho to ek token banta hai; socket "gift"
 // handler sirf token dekh kar broadcast karta hai (bina payment ke nakli gift nahi).
 const giftTokens = [];
+// v66: gift history — Gifts sent tab (Live/Daily/Weekly/Monthly/Yearly) ke liye.
+// Har paid gift log hota hai (sender, host, gift, value, time); gifts.json DATA_DIR mein save hota hai (blocks/reports jaisa pattern).
+const GIFTS_FILE = path.join(DATA_DIR, "gifts.json");
+function loadGiftLog(){
+  try { const g = JSON.parse(fs.readFileSync(GIFTS_FILE, "utf8")); return Array.isArray(g) ? g : []; } catch (e) { return []; }
+}
+function saveGiftLog(list){
+  try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(GIFTS_FILE, JSON.stringify(list)); return true; } catch (e) { console.error("gifts.json save nahi hua:", e.message); return false; }
+}
+let giftLogCache = loadGiftLog();
 function todayStr() { return new Date().toISOString().slice(0, 10); }
 // v13: Har account ko Bigo jaisa number ID milta hai (9 digit) — naam nahi.
 // Purane users ko pehli dafa milne par ID aur follow/location fields de dein.
@@ -465,6 +475,9 @@ function handleGift(data, res) {
   if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Gift could not be saved — please try again." });
   giftTokens.push({ from: from, to: to, gift: gift, cost: cost, time: Date.now() });
   if (giftTokens.length > 200) giftTokens.splice(0, giftTokens.length - 200);
+  giftLogCache.push({ from: from, to: to, gift: gift, cost: cost, time: Date.now() }); // v66: gift history — Gifts sent tab
+  if (giftLogCache.length > 5000) giftLogCache.splice(0, giftLogCache.length - 5000);
+  saveGiftLog(giftLogCache);
   sendJSON(res, 200, { ok: true, coins: users[fromKey].coins, gift: gift, cost: cost });
 }
 
@@ -611,6 +624,37 @@ function handleGetRanking(req, res) {
   sendJSON(res, 200, { ok: true, ranking: arr.slice(0, 20) });
 }
 
+// v66: Gifts sent — host ko kis ne kitne gift bheje (Live/Daily/Weekly/Monthly/Yearly).
+function handleGetGiftsSent(req, res) {
+  let q = {};
+  try { q = Object.fromEntries(new URL(req.url, "http://localhost").searchParams.entries()); } catch (e) { q = {}; }
+  const host = (q.host || "").trim();
+  const period = (q.period || "live").trim().toLowerCase();
+  const roomId = (q.room || "").trim();
+  if (!host) return sendJSON(res, 400, { ok: false, error: "Host is required." });
+  const now = new Date();
+  let since = 0;
+  if (period === "daily") { since = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(); }
+  else if (period === "weekly") { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate()); const dow = (d.getDay() + 6) % 7; d.setDate(d.getDate() - dow); since = d.getTime(); }
+  else if (period === "monthly") { since = new Date(now.getFullYear(), now.getMonth(), 1).getTime(); }
+  else if (period === "yearly") { since = new Date(now.getFullYear(), 0, 1).getTime(); }
+  else { const live = roomId && liveRooms[roomId]; since = (live && live.startedAt) || new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(); }
+  const bySender = {};
+  giftLogCache.forEach(function(g){
+    if (!g || !g.to || g.to.toLowerCase() !== host.toLowerCase()) return;
+    if ((g.time || 0) < since) return;
+    const key = (g.from || "").toLowerCase();
+    if (!bySender[key]) bySender[key] = { name: g.from || "Guest", total: 0, count: 0 };
+    bySender[key].total += g.cost || 0;
+    bySender[key].count += 1;
+  });
+  const list = Object.keys(bySender).map(function(k){
+    const e = bySender[k];
+    return { name: e.name, avatar: avatarFor(e.name), level: levelForUser(e.name), total: e.total, count: e.count };
+  }).sort(function(a, b){ return (b.total - a.total) || (b.count - a.count); }).slice(0, 50);
+  sendJSON(res, 200, { ok: true, period: period, since: since, list: list });
+}
+
 // v15: Password change.
 function handleChangePassword(data, res) {
   const name = cleanName(data.name);
@@ -669,6 +713,7 @@ function handleRequest(req, res) {
   if (req.method === "GET" && url === "/api/coins") { handleGetCoins(req, res); return; }
   if (req.method === "GET" && url === "/api/profile") { handleGetProfile(req, res); return; }
   if (req.method === "GET" && url === "/api/ranking") { handleGetRanking(req, res); return; }
+  if (req.method === "GET" && url === "/api/gifts-sent") { handleGetGiftsSent(req, res); return; } // v66: Gifts sent tab
   if (req.method === "GET" && url === "/api/reports") { handleGetReports(req, res); return; }
 
   if (req.method !== "GET") {
@@ -1071,9 +1116,10 @@ io.on("connection", (sock) => {
     const cat = typeof data.cat === "string" ? data.cat.slice(0, 20) : "Chat";
     const rawCover = typeof data.cover === "string" ? data.cover : "singer"; // v32: gallery DP (data URL) ya built-in cover
     const cover = (rawCover.startsWith("data:image/") && rawCover.length <= 200000) ? rawCover : (rawCover.length <= 30 ? rawCover : "singer");
-    liveRooms[roomId] = { hostId: sock.id, title: title, host: host, cat: cat, cover: cover, theme: (typeof data.theme === "string" && data.theme.length <= 20) ? data.theme.slice(0, 20) : cover, multiGuest: data.multiGuest !== false, mode: typeof data.mode === "string" ? data.mode.slice(0, 10) : "video", tag: "", cameraOn: true, roomExp: 0, roomLevel: 1, boostedUntil: 0 }; // v23, v26 theme; v55: Room Level Lv.1 se shuru; v57: Boost
+    liveRooms[roomId] = { hostId: sock.id, title: title, host: host, cat: cat, cover: cover, theme: (typeof data.theme === "string" && data.theme.length <= 20) ? data.theme.slice(0, 20) : cover, multiGuest: data.multiGuest !== false, mode: typeof data.mode === "string" ? data.mode.slice(0, 10) : "video", tag: "", cameraOn: true, roomExp: 0, roomLevel: 1, boostedUntil: 0, startedAt: Date.now() }; // v23, v26 theme; v55: Room Level Lv.1 se shuru; v57: Boost; v66: startedAt — Gifts sent "Live" filter ke liye
     if (!sock.data.userName) sock.data.userName = host;
     emitLiveStarted(Object.assign({ room: roomId, hostAvatar: avatarFor(host) }, liveRooms[roomId])); // v34: guest ko host ki photo dikhe
+    io.to(roomId).emit("guest seats", { room: roomId, seats: seatsPayload(roomId) }); // v66: go-live par host ko seats bhej dein — warna host ka roomSeats khaali rehta (join room, go live se PEHLE aata hai) aur seat invite "No empty seat" kehta
   });
 
   sock.on("end live", (data) => {
@@ -1267,6 +1313,26 @@ io.on("connection", (sock) => {
     seats[idx] = { seat: idx + 1, guestId: guestId, name: name, seq: guestSeq[roomId] };
     io.to(guestId).emit("guest approved", { room: roomId, seat: idx + 1, hostId: sock.id });
     broadcastSeats(roomId);
+  });
+
+  // v66: host ki seat invite — viewer ko seat ki daawat (viewer Accept kare to khud "guest request" se seat le)
+  sock.on("seat invite", (data) => {
+    if (!data || typeof data !== "object") return;
+    const roomId = typeof data.room === "string" ? data.room : "";
+    const toId = typeof data.toId === "string" ? data.toId : "";
+    const seat = parseInt(data.seat, 10) || 0;
+    if (!isHostOf(sock.id, roomId)) return;
+    if (!toId || socketRoom[toId] !== roomId) return;
+    const live = liveRooms[roomId]; if (!live) return;
+    io.to(toId).emit("seat invite", { room: roomId, seat: seat, fromName: live.host, hostId: sock.id });
+  });
+  sock.on("seat invite decline", (data) => {
+    if (!data || typeof data !== "object") return;
+    const roomId = typeof data.room === "string" ? data.room : "";
+    const hostId = typeof data.toHostId === "string" ? data.toHostId : "";
+    if (!roomId || !hostId) return;
+    const me = (sock.data && sock.data.userName) || "";
+    io.to(hostId).emit("seat invite declined", { room: roomId, name: me });
   });
 
   sock.on("guest reject", (data) => {
