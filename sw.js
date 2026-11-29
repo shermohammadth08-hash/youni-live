@@ -1,13 +1,14 @@
 // Chai Live service worker — caches the app shell so the installed app
 // loads fast. API calls (/api/*) and socket.io traffic are NEVER cached.
-const CACHE_NAME = "chai-live-v67";
+const CACHE_NAME = "chai-live-v68"; // v73
 const SHELL = [
   "/",
   "/index.html",
   "/manifest.webmanifest",
   "/icon-192.png",
   "/icon-512.png",
-  "/icon-180.png"
+  "/icon-180.png",
+  "/favicon.ico"
 ];
 
 self.addEventListener("install", (event) => {

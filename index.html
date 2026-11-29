@@ -10,7 +10,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icon-180.png" />
-    <link rel="icon" type="image/png" href="/icon-192.png" /> <!-- v27: Chai Live logo as tab favicon -->
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" /> <!-- v73: new Chai Live logo as tab favicon -->
+    <link rel="icon" type="image/png" href="/icon-192.png" />
     <title>Chai Live</title>
     <style>
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
@@ -119,8 +120,8 @@
       .brandmark .dot svg { width: 17px; height: 17px; }
       .brandmark .brand-img { width: 30px; height: 30px; border-radius: 9px; flex: 0 0 auto; display: block; }
       .auth-logo .brand-img { width: 42px; height: 42px; border-radius: 12px; flex: 0 0 auto; display: block; }
-      .brandmark h1 { font-size: 1.12rem; margin: 0; letter-spacing: -.01em; white-space: nowrap; }
-      .brandmark h1 span { color: var(--brand); }
+      .brandmark h1 { font-size: 1.12rem; margin: 0; letter-spacing: -.01em; white-space: nowrap; background: linear-gradient(135deg, #fbbf24, #f59e0b); -webkit-background-clip: text; background-clip: text; color: transparent; } /* v73: new logo — "Chai" gold gradient */
+      .brandmark h1 span { background: linear-gradient(135deg, #c084fc, #ec4899); -webkit-background-clip: text; background-clip: text; color: transparent; } /* v73: new logo — "Live" purple-pink gradient */
       .demo-tag {
         font-size: .62rem; font-weight: 700; letter-spacing: .08em;
         background: var(--gold-bg); color: var(--gold);
@@ -272,8 +273,8 @@
         display: grid; place-items: center; flex: 0 0 auto;
       }
       .auth-logo .dot svg { width: 24px; height: 24px; }
-      .auth-logo h1 { font-size: 1.35rem; margin: 0; }
-      .auth-logo h1 span { color: var(--brand); }
+      .auth-logo h1 { font-size: 1.35rem; margin: 0; background: linear-gradient(135deg, #fbbf24, #f59e0b); -webkit-background-clip: text; background-clip: text; color: transparent; } /* v73: new logo — "Chai" gold gradient */
+      .auth-logo h1 span { background: linear-gradient(135deg, #c084fc, #ec4899); -webkit-background-clip: text; background-clip: text; color: transparent; } /* v73: new logo — "Live" purple-pink gradient */
       .auth-card h2 { text-align: center; margin: .4rem 0 .2rem; font-size: 1.15rem; }
       .auth-card .sub { text-align: center; color: var(--ink-soft); font-size: .85rem; margin: 0 0 1.1rem; line-height: 1.5; }
       .auth-error { min-height: 1.1rem; color: #e8334d; font-size: .83rem; font-weight: 700; margin: 0 0 .6rem; text-align: center; }
@@ -859,6 +860,145 @@
         .heart-fly, .live-badge::before, .live-timer .rec { animation: none; }
         .gift-tray { transition: none; }
       }
+
+      /* ================= v73: Premium dark Profile Page (Bigo-style) ================= */
+      .v73-profile { background: linear-gradient(180deg, #0b0b16 0%, #12081f 55%, #0b0b16 100%); color: #f4f4fa; border-radius: 18px; padding: 0 0 1.2rem; overflow: hidden; }
+      .v73-profile .sub { color: #a5a3c0 !important; }
+      .v73-profile h2, .v73-profile h3 { color: #fff; }
+      .v73-profile .note { color: #a5a3c0; }
+      .v73-profile .hist-empty { color: #a5a3c0; }
+      .v73-profile .pf-sec-title { font-size: 1rem; margin: .2rem 0 .6rem; color: #fff; }
+      /* top bar */
+      .pf-topbar { display: flex; align-items: center; justify-content: space-between; padding: .7rem .9rem .4rem; }
+      .pf-brand { display: inline-flex; align-items: center; gap: .35rem; font-weight: 800; font-size: 1.05rem; color: #fff; letter-spacing: .02em; }
+      .pf-brand-text { background: linear-gradient(135deg, #fbbf24, #f59e0b); -webkit-background-clip: text; background-clip: text; color: transparent; } /* v73: new logo — "Chai" gold */
+      .pf-brand-text span { background: linear-gradient(135deg, #c084fc, #ec4899); -webkit-background-clip: text; background-clip: text; color: transparent; } /* v73: new logo — "Live" purple-pink */
+      .pf-top-actions { display: flex; gap: .5rem; }
+      .pf-icon-btn { position: relative; width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.07); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+      .pf-icon-btn svg { width: 1.25rem; height: 1.25rem; }
+      .pf-badge { position: absolute; top: -4px; right: -4px; min-width: 1.1rem; height: 1.1rem; padding: 0 .2rem; border-radius: 999px; background: #ef4444; color: #fff; font-size: .65rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+      /* cover banner */
+      .pf-cover { position: relative; height: 9.5rem; margin: .2rem .7rem 0; border-radius: 16px; overflow: hidden; background: radial-gradient(120% 140% at 15% 10%, #7c3aed 0%, #4c1d95 35%, #1e1b4b 65%, #0f0a2e 100%); box-shadow: 0 10px 30px rgba(124,58,237,.35); }
+      .pf-cover::before { content: ""; position: absolute; inset: 0; background: radial-gradient(2px 2px at 20% 30%, rgba(255,255,255,.9), transparent 60%), radial-gradient(2px 2px at 70% 20%, rgba(255,255,255,.8), transparent 60%), radial-gradient(1.5px 1.5px at 85% 55%, rgba(255,255,255,.7), transparent 60%), radial-gradient(2px 2px at 40% 65%, rgba(255,255,255,.6), transparent 60%), radial-gradient(1.5px 1.5px at 55% 15%, rgba(255,255,255,.8), transparent 60%); }
+      .pf-cover::after { content: ""; position: absolute; right: -10%; bottom: -45%; width: 65%; height: 130%; border-radius: 50%; background: radial-gradient(closest-side, rgba(236,72,153,.55), rgba(168,85,247,.25) 60%, transparent 75%); }
+      .pf-cover.has-img { background-size: cover; background-position: center; }
+      .pf-cover.has-img::before, .pf-cover.has-img::after { display: none; }
+      .pf-cover-text { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); z-index: 2; font-size: 1.35rem; font-weight: 800; line-height: 1.25; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.55); }
+      .pf-cover-btn { position: absolute; right: .6rem; bottom: .6rem; z-index: 3; width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); background: rgba(0,0,0,.45); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+      .pf-cover-btn svg { width: 1.15rem; height: 1.15rem; }
+      /* profile head */
+      .pf-head { padding: 0 1rem; margin-top: -2.4rem; position: relative; z-index: 2; text-align: center; }
+      .pf-avatar-wrap { position: relative; width: 6.2rem; height: 6.2rem; margin: 0 auto; }
+      .pf-avatar { width: 6.2rem !important; height: 6.2rem !important; font-size: 2.4rem !important; border: 3px solid #f5c542; box-shadow: 0 0 0 4px rgba(245,197,66,.25), 0 8px 24px rgba(0,0,0,.5); }
+      .pf-crown { position: absolute; top: -1.05rem; left: 50%; transform: translateX(-50%) rotate(-8deg); width: 2rem; height: 2rem; filter: drop-shadow(0 3px 6px rgba(0,0,0,.5)); }
+      .pf-crown svg { width: 100%; height: 100%; }
+      .pf-cam-btn { position: absolute; right: -2px; bottom: 0; width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 2px solid #0b0b16; background: linear-gradient(135deg, #a855f7, #ec4899); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+      .pf-cam-btn svg { width: 1rem; height: 1rem; }
+      .pf-name-row { display: flex; align-items: center; justify-content: center; gap: .35rem; margin-top: .6rem; }
+      .pf-name-row h2 { margin: 0; font-size: 1.35rem; color: #fff; }
+      .pf-verified { width: 1.2rem; height: 1.2rem; flex: none; }
+      .pf-mini-crown { width: 1.3rem; height: 1.3rem; display: inline-flex; }
+      .pf-mini-crown svg { width: 100%; height: 100%; }
+      .pf-active-badge { font-size: .68rem; font-weight: 800; padding: .15rem .5rem; border-radius: 999px; background: linear-gradient(135deg, #a855f7, #ec4899); color: #fff; }
+      .pf-id-row { display: flex; align-items: center; justify-content: center; gap: .35rem; margin: .25rem 0 0; color: #c9c7e0; font-size: .85rem; }
+      .pf-copy-btn { width: 1.5rem; height: 1.5rem; border: none; background: rgba(255,255,255,.08); border-radius: 6px; color: #c9c7e0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+      .pf-copy-btn svg { width: .95rem; height: .95rem; }
+      .pf-loc { margin: .15rem 0 0; color: #a5a3c0; font-size: .8rem; }
+      .pf-head-btns { display: flex; align-items: center; justify-content: center; gap: .5rem; margin-top: .7rem; flex-wrap: wrap; }
+      .pf-edit-btn { border: none; border-radius: 999px; padding: .5rem 1.1rem; font-weight: 700; font-size: .85rem; color: #fff; background: linear-gradient(135deg, #a855f7, #ec4899); box-shadow: 0 6px 18px rgba(236,72,153,.4); cursor: pointer; }
+      .pf-level-badge { font-size: .8rem; padding: .35rem .6rem; }
+      .pf-vip-badge { display: inline-flex; align-items: center; gap: .25rem; border: none; border-radius: 999px; padding: .45rem .7rem; font-weight: 800; font-size: .8rem; color: #fff; background: linear-gradient(135deg, #7c3aed, #a855f7); box-shadow: 0 0 0 1px rgba(168,85,247,.5), 0 6px 16px rgba(124,58,237,.45); cursor: pointer; }
+      .pf-vip-badge svg { width: .95rem; height: .95rem; }
+      .pf-bio { margin: .7rem auto 0; max-width: 26rem; color: #d7d5ea; font-size: .9rem; line-height: 1.5; }
+      /* stats */
+      .pf-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: .55rem; padding: 0 1rem; margin-top: 1rem; }
+      .pf-stat { border: 1px solid rgba(255,255,255,.09); background: rgba(255,255,255,.05); border-radius: 14px; padding: .7rem .2rem .6rem; color: #fff; cursor: pointer; text-align: center; }
+      .pf-stat b { display: block; font-size: 1.05rem; }
+      .pf-stat span { font-size: .75rem; color: #a5a3c0; }
+      .pf-level-bar { margin: .9rem 1rem 0; }
+      .pf-level-text { text-align: center; margin-top: .35rem; }
+      /* wallet */
+      .pf-wallet { position: relative; display: flex; align-items: center; gap: .7rem; margin: 1rem .9rem 0; padding: .9rem 1rem; border-radius: 16px; background: linear-gradient(120deg, #7c3aed, #a855f7 55%, #ec4899); box-shadow: 0 12px 28px rgba(168,85,247,.4); color: #fff; cursor: pointer; overflow: hidden; }
+      .pf-wallet-left { flex: 1; min-width: 0; }
+      .pf-wallet h3 { margin: 0 0 .45rem; font-size: 1rem; color: #fff; }
+      .pf-wallet-bal { display: flex; gap: 1rem; flex-wrap: wrap; }
+      .pf-coin, .pf-bean { display: inline-flex; align-items: center; gap: .3rem; }
+      .pf-coin svg, .pf-bean svg { width: 1.2rem; height: 1.2rem; }
+      .pf-coin b, .pf-bean b { font-size: 1.05rem; }
+      .pf-coin i, .pf-bean i { font-style: normal; font-size: .78rem; opacity: .85; }
+      .pf-wallet-note { margin: .45rem 0 0; font-size: .75rem; opacity: .85; }
+      .pf-recharge-btn { flex: none; border: none; border-radius: 999px; padding: .6rem 1.05rem; font-weight: 800; font-size: .85rem; color: #7a4a00; background: linear-gradient(180deg, #fde68a, #f5c542); box-shadow: 0 6px 16px rgba(0,0,0,.3); cursor: pointer; }
+      .pf-chest { width: 3rem; height: 3rem; flex: none; opacity: .95; }
+      .pf-chest svg { width: 100%; height: 100%; }
+      /* shortcuts */
+      .pf-shortcuts { display: grid; grid-template-columns: repeat(5, 1fr); gap: .5rem; padding: 0 .9rem; margin-top: .9rem; }
+      .pf-shortcut { border: 1px solid rgba(255,255,255,.09); background: rgba(255,255,255,.05); border-radius: 14px; padding: .65rem .15rem .55rem; color: #fff; font-size: .68rem; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: .35rem; }
+      .pf-sc-ico { width: 2.3rem; height: 2.3rem; border-radius: 50%; background: color-mix(in srgb, var(--sc) 18%, transparent); color: var(--sc); display: inline-flex; align-items: center; justify-content: center; }
+      .pf-sc-ico svg { width: 1.2rem; height: 1.2rem; }
+      /* menu */
+      .pf-menu { padding: 0 .9rem; margin-top: .9rem; }
+      .v73-profile .menu-row { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); color: #fff; border-radius: 14px; margin-bottom: .5rem; }
+      .v73-profile .menu-row .val { color: #a5a3c0; }
+      .v73-profile .menu-row .chev { color: #a5a3c0; }
+      .pf-menu-ico { width: 2rem; height: 2rem; border-radius: 10px; background: color-mix(in srgb, var(--sc) 18%, transparent); color: var(--sc); display: inline-flex; align-items: center; justify-content: center; flex: none; margin-right: .6rem; }
+      .pf-menu-ico svg { width: 1.1rem; height: 1.1rem; }
+      .pf-loc-toggle-row { display: flex; align-items: center; gap: 0; }
+      .pf-loc-toggle-row .val { flex: 1; text-align: left; }
+      /* GO LIVE banner */
+      .pf-golive-banner { display: flex; align-items: center; gap: .8rem; width: calc(100% - 1.8rem); margin: 1rem .9rem 0; padding: .9rem 1rem; border: none; border-radius: 16px; background: linear-gradient(120deg, #7c3aed, #ec4899); color: #fff; box-shadow: 0 12px 28px rgba(236,72,153,.4); cursor: pointer; text-align: left; }
+      .pf-golive-ico { width: 2.6rem; height: 2.6rem; border-radius: 50%; background: rgba(255,255,255,.2); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+      .pf-golive-ico svg { width: 1.4rem; height: 1.4rem; }
+      .pf-golive-text { flex: 1; display: flex; flex-direction: column; }
+      .pf-golive-text b { font-size: 1.1rem; letter-spacing: .04em; }
+      .pf-golive-text i { font-style: normal; font-size: .8rem; opacity: .9; }
+      .pf-golive-arrow { font-size: 1.6rem; font-weight: 300; }
+      .pf-history { padding: 0 .9rem; margin-top: 1.1rem; }
+      .pf-history h3 { color: #fff; }
+      /* bottom nav — 5 items */
+      .tabbar .tab { position: relative; flex: 1; min-width: 0; font-size: .68rem; }
+      .tabbar .tab svg { width: 1.35rem; height: 1.35rem; }
+      .tab-badge { position: absolute; top: 2px; right: calc(50% - 1.4rem); min-width: 1.05rem; height: 1.05rem; padding: 0 .2rem; border-radius: 999px; background: #ef4444; color: #fff; font-size: .62rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+      .tabbar .tab.go .fab { width: 3.2rem; height: 3.2rem; margin-top: -1.5rem; background: linear-gradient(135deg, #e8334d, #ff5c7a); box-shadow: 0 8px 20px rgba(232,51,77,.5); }
+      /* sheets / tabs / lists */
+      .pf-tabs { display: flex; gap: .45rem; flex-wrap: wrap; }
+      .pf-tab { border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-soft); border-radius: 999px; padding: .42rem .85rem; font-weight: 700; font-size: .82rem; cursor: pointer; }
+      .pf-tab.on { background: linear-gradient(135deg, #a855f7, #ec4899); border-color: transparent; color: #fff; }
+      .pf-row { display: flex; align-items: center; gap: .7rem; padding: .65rem .2rem; border-bottom: 1px solid var(--line); }
+      .pf-row:last-child { border-bottom: none; }
+      .pf-row .pf-ava { width: 2.4rem; height: 2.4rem; border-radius: 50%; background: #7a4fd0; color: #fff; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex: none; overflow: hidden; }
+      .pf-row .pf-ava img { width: 100%; height: 100%; object-fit: cover; }
+      .pf-row .pf-mid { flex: 1; min-width: 0; }
+      .pf-row .pf-mid b { display: block; font-size: .92rem; }
+      .pf-row .pf-mid span { font-size: .78rem; color: var(--ink-soft); }
+      .pf-row .pf-end { text-align: right; font-size: .82rem; font-weight: 700; }
+      .pf-row .pf-end span { display: block; font-size: .72rem; color: var(--ink-soft); font-weight: 400; }
+      .pf-rank-num { width: 1.6rem; text-align: center; font-weight: 800; color: var(--ink-soft); flex: none; }
+      .pf-rank-num.top { color: #d9930d; }
+      .pf-edit-row { display: flex; gap: .6rem; }
+      .pf-edit-row .btn-auth-secondary { flex: 1; }
+      .pf-dm-thread { display: flex; flex-direction: column; gap: .5rem; max-height: 55dvh; overflow-y: auto; padding: .2rem 0; }
+      .pf-dm-msg { max-width: 78%; padding: .55rem .8rem; border-radius: 14px; font-size: .9rem; line-height: 1.4; }
+      .pf-dm-msg.me { align-self: flex-end; background: linear-gradient(135deg, #a855f7, #ec4899); color: #fff; border-bottom-right-radius: 4px; }
+      .pf-dm-msg.them { align-self: flex-start; background: var(--surface-2); color: var(--ink); border-bottom-left-radius: 4px; }
+      .pf-dm-msg small { display: block; font-size: .68rem; opacity: .7; margin-top: .2rem; }
+      .pf-dm-input-row { display: flex; gap: .5rem; margin-top: .8rem; }
+      .pf-dm-input-row input { flex: 1; border: 1px solid var(--line); border-radius: 999px; padding: .6rem .9rem; font-size: .9rem; background: var(--surface); color: var(--ink); }
+      .pf-dm-head { display: flex; align-items: center; justify-content: space-between; }
+      .pf-ach { padding: .7rem 0; border-bottom: 1px solid var(--line); }
+      .pf-ach:last-child { border-bottom: none; }
+      .pf-ach-top { display: flex; align-items: center; gap: .5rem; }
+      .pf-ach-top b { flex: 1; font-size: .92rem; }
+      .pf-ach-bar { height: .45rem; border-radius: 999px; background: var(--surface-2); margin-top: .5rem; overflow: hidden; }
+      .pf-ach-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #a855f7, #ec4899); }
+      .pf-ach-note { font-size: .78rem; color: var(--ink-soft); margin-top: .3rem; }
+      .pf-gift-ico { font-size: 1.6rem; }
+      .pf-card { margin-top: .8rem; }
+      @media (max-width: 380px) {
+        .pf-shortcuts { grid-template-columns: repeat(5, 1fr); gap: .35rem; }
+        .pf-shortcut { font-size: .6rem; }
+        .pf-cover-text { font-size: 1.15rem; }
+      }
+
     </style>
   </head>
   <body>
@@ -948,6 +1088,31 @@
               <div class="covers" id="themePick"></div>
               <div class="covers" id="coverPick" style="margin-top:.55rem"></div>
             </div>
+            <div class="field">
+              <label>Room privacy</label>
+              <div class="mode-tabs" id="goLiveModeTabs">
+                <button type="button" class="mode-tab on" data-roommode="open">Open — anyone can join</button>
+                <button type="button" class="mode-tab" data-roommode="invite">Invitation — approve guests</button>
+              </div>
+            </div>
+            <div class="wallet" style="margin-top:.6rem">
+              <div class="row">
+                <div>
+                  <h3>Guests can speak freely</h3>
+                  <p class="bal">Guests join unmuted</p>
+                </div>
+                <label class="switch"><input type="checkbox" id="goLiveSpeakFree" checked><span class="slider"></span></label>
+              </div>
+            </div>
+            <div class="wallet" style="margin-top:.6rem">
+              <div class="row">
+                <div>
+                  <h3>Allow chat</h3>
+                  <p class="bal">Viewers can send chat messages</p>
+                </div>
+                <label class="switch"><input type="checkbox" id="goLiveChatOn" checked><span class="slider"></span></label>
+              </div>
+            </div>
             <button class="btn-live" id="startLiveBtn" type="button">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10.5l7-3.5v10l-7-3.5" fill="currentColor" stroke="none"/></svg>
               Go Live
@@ -964,60 +1129,264 @@
         </section>
 
         <!-- ===== PROFILE ===== -->
-        <section class="screen" id="screen-profile">
-          <div class="profile-wrap">
-            <button class="gear-btn" id="profileGearBtn" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5 5l1.8 1.8M17.2 17.2L19 19M19 5l-1.8 1.8M6.8 17.2L5 19"/></svg></button>
-            <div class="profile-card">
-              <span class="avatar" id="profileAvatar" style="background:#7a4fd0">Y</span>
-              <div>
+                <section class="screen" id="screen-profile">
+          <div class="profile-wrap v73-profile">
+            <!-- ===== v73: Profile top bar — logo, bell, settings ===== -->
+            <div class="pf-topbar">
+              <span class="pf-brand">
+                <img src="/icon-192.png" alt="Chai Live" style="width:1.7rem;height:1.7rem;border-radius:8px;flex:none" />
+                <span class="pf-brand-text">Chai <span>Live</span></span>
+              </span>
+              <span class="pf-top-actions">
+                <button class="pf-icon-btn" id="profileBellBtn" type="button" aria-label="Notifications">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>
+                  <span class="pf-badge" id="profileBellBadge" style="display:none">0</span>
+                </button>
+                <button class="pf-icon-btn" id="profileGearBtn" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5 5l1.8 1.8M17.2 17.2L19 19M19 5l-1.8 1.8M6.8 17.2L5 19"/></svg></button>
+              </span>
+            </div>
+            <!-- ===== v73: Cover banner ===== -->
+            <div class="pf-cover" id="profileCover">
+              <div class="pf-cover-text">Dream Big...<br>Go Live...</div>
+              <button class="pf-cover-btn" id="coverChangeBtn" type="button" aria-label="Change cover photo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-2.5h6L17 8h3v11H4V8z"/><circle cx="12" cy="13" r="3.5"/></svg>
+              </button>
+              <input type="file" id="coverInput" accept="image/*" style="display:none" />
+            </div>
+            <!-- ===== v73: Profile head ===== -->
+            <div class="pf-head">
+              <div class="pf-avatar-wrap">
+                <span class="avatar pf-avatar" id="profileAvatar" style="background:#7a4fd0">Y</span>
+                <span class="pf-crown" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="#f5c542"><path d="M3 8l4 4 5-6 5 6 4-4v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8z"/></svg>
+                </span>
+                <button class="pf-cam-btn" id="changePhotoBtn" type="button" aria-label="Change profile photo">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-2.5h6L17 8h3v11H4V8z"/><circle cx="12" cy="13" r="3.5"/></svg>
+                </button>
+                <input type="file" id="avatarInput" accept="image/*" style="display:none" />
+              </div>
+              <div class="pf-name-row">
                 <h2 id="profileName">Younus</h2>
-                <p id="profileId">ID: ...</p>
-                <p id="profileLoc">Location off</p>
+                <svg class="pf-verified" viewBox="0 0 24 24" fill="#38bdf8"><path d="M12 1.8l2.4 2 3.1-.3 1 3 2.8 1.4-.7 3.1 1.9 2.5-2 2.4.3 3.1-3 1-1.4 2.8-3.1-.7-2.5 1.9-2.4-2-3.1.3-1-3L1.8 12 3.8 9.6 3.5 6.5 6.5 5.5 7.9 2.7 11 3.4 12 1.8z"/><path d="M10.6 15.6l-3-3 1.4-1.4 1.6 1.6 4-4 1.4 1.4-5.4 5.4z" fill="#0b0b12"/></svg>
+                <span class="pf-mini-crown" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="#f5c542"><path d="M3 8l4 4 5-6 5 6 4-4v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8z"/></svg>
+                </span>
+                <span class="pf-active-badge" id="activeBadgeChip" style="display:none"></span>
               </div>
-            </div>
-            <button class="btn-cam" id="changePhotoBtn" type="button" style="margin-top:.6rem">Change photo</button>
-            <input type="file" id="avatarInput" accept="image/*" style="display:none" />
-            <div class="badges">
-              <span class="badge" id="levelBadge">Lv.1</span>
-              <span class="badge host" id="hostBadge" style="display:none">Host</span>
-            </div>
-            <div class="stats">
-              <div class="stat" id="statFriendsWrap"><b id="statFriends">0</b><span>Friends</span></div>
-              <div class="stat" id="statFollowingWrap"><b id="statFollowing">0</b><span>Following</span></div>
-              <div class="stat" id="statFollowersWrap"><b id="statFollowers">0</b><span>Fans</span></div>
-            </div>
-            <div class="level-bar"><div class="level-fill" id="levelFill" style="width:0%"></div></div>
-            <p class="note" id="levelText">0 XP · 100 XP to Level 2</p>
-            <div class="wallet">
-              <div class="row">
-                <div>
-                  <h3>My Wallet</h3>
-                  <p class="bal"><span id="walletCoins">0</span> coins · <span id="walletBeans">0</span> beans</p>
-                </div>
-                <button class="btn-gold" id="rechargeBtn" type="button">+ 500 Free Coins</button>
+              <p class="pf-id-row"><span id="profileId">ID: ...</span><button class="pf-copy-btn" id="copyIdBtn" type="button" aria-label="Copy user ID"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></p>
+              <p class="pf-loc" id="profileLoc">Location off</p>
+              <div class="pf-head-btns">
+                <button class="pf-edit-btn" id="editProfileBtn" type="button">Edit Profile</button>
+                <span class="badge pf-level-badge" id="levelBadge">Lv.1</span>
+                <span class="badge host" id="hostBadge" style="display:none">Host</span>
+                <button class="pf-vip-badge" id="vipBadgeBtn" type="button">
+                  <svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 7.7l5.4-.8L12 2z"/></svg>
+                  VIP
+                </button>
               </div>
-              <p class="note">Claim 500 free coins every day and send gifts in live rooms. Buying real coins is coming later.</p>
+              <p class="pf-bio" id="profileBio">Live, Laugh, and Be Happy... ❤️</p>
             </div>
-            <div class="wallet">
-              <div class="row">
-                <div>
-                  <h3>Location</h3>
-                  <p class="bal" id="locationText">Off</p>
+            <!-- ===== v73: Stats (4 cards) ===== -->
+            <div class="pf-stats">
+              <button class="pf-stat" id="statFollowersWrap" type="button"><b id="statFollowers">0</b><span>Fans</span></button>
+              <button class="pf-stat" id="statFollowingWrap" type="button"><b id="statFollowing">0</b><span>Following</span></button>
+              <button class="pf-stat" id="statFriendsWrap" type="button"><b id="statFriends">0</b><span>Friends</span></button>
+              <button class="pf-stat" id="statLikesWrap" type="button"><b id="statLikes">0</b><span>Likes</span></button>
+            </div>
+            <div class="level-bar pf-level-bar"><div class="level-fill" id="levelFill" style="width:0%"></div></div>
+            <p class="note pf-level-text" id="levelText">0 XP · 100 XP to Level 2</p>
+            <!-- ===== v73: My Wallet ===== -->
+            <div class="pf-wallet" id="walletCard" role="button" tabindex="0">
+              <div class="pf-wallet-left">
+                <h3>My Wallet</h3>
+                <div class="pf-wallet-bal">
+                  <span class="pf-coin"><svg viewBox="0 0 24 24" fill="#f5c542"><circle cx="12" cy="12" r="10"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="bold" fill="#7a4a00">C</text></svg><b id="walletCoins">0</b><i>Coins</i></span>
+                  <span class="pf-bean"><svg viewBox="0 0 24 24" fill="#e879f9"><ellipse cx="12" cy="12" rx="8" ry="10" transform="rotate(20 12 12)"/></svg><b id="walletBeans">0</b><i>Beans</i></span>
                 </div>
+                <p class="pf-wallet-note">Tap to open your wallet dashboard</p>
+              </div>
+              <button class="pf-recharge-btn" id="rechargeBtn" type="button">Recharge</button>
+              <span class="pf-chest" aria-hidden="true">
+                <svg viewBox="0 0 64 64" fill="none"><rect x="8" y="26" width="48" height="28" rx="4" fill="#8b5a2b" stroke="#f5c542" stroke-width="2"/><path d="M8 26a16 12 0 0 1 48 0" fill="#a06a35" stroke="#f5c542" stroke-width="2"/><rect x="26" y="26" width="12" height="14" rx="2" fill="#f5c542"/><circle cx="32" cy="33" r="2.5" fill="#7a4a00"/></svg>
+              </span>
+            </div>
+            <!-- ===== v73: Shortcuts ===== -->
+            <div class="pf-shortcuts">
+              <button class="pf-shortcut" id="scGiftsBtn" type="button">
+                <span class="pf-sc-ico" style="--sc:#f43f5e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v8h14v-8M12 8v12M12 8s-4.5.3-4.5-2.5C7.5 3 12 4 12 8zm0 0s4.5.3 4.5-2.5C16.5 3 12 4 12 8z"/></svg></span>
+                My Gifts
+              </button>
+              <button class="pf-shortcut" id="scAchieveBtn" type="button">
+                <span class="pf-sc-ico" style="--sc:#f59e0b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></svg></span>
+                Achievements
+              </button>
+              <button class="pf-shortcut" id="scBadgesBtn" type="button">
+                <span class="pf-sc-ico" style="--sc:#a855f7"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="9" r="6"/><path d="M9 13.5L7.5 21 12 19l4.5 2L15 13.5"/></svg></span>
+                My Badges
+              </button>
+              <button class="pf-shortcut" id="scFanClubBtn" type="button">
+                <span class="pf-sc-ico" style="--sc:#ec4899"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M15.5 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+                Fan Club
+              </button>
+              <button class="pf-shortcut" id="scScheduleBtn" type="button">
+                <span class="pf-sc-ico" style="--sc:#3b82f6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M9 15l2 2 4-4"/></svg></span>
+                Live Schedule
+              </button>
+            </div>
+            <!-- ===== v73: Menu list ===== -->
+            <div class="menu-list pf-menu">
+              <button class="menu-row" id="menuPastLives" type="button">
+                <span class="pf-menu-ico" style="--sc:#f43f5e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>
+                My Past Lives <span class="val" id="pastLivesVal">View history</span><span class="chev">›</span>
+              </button>
+              <button class="menu-row" id="menuRanking" type="button">
+                <span class="pf-menu-ico" style="--sc:#f59e0b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0V4zM7 6H4a2 2 0 0 0 2 4h1M17 6h3a2 2 0 0 1-2 4h-1"/></svg></span>
+                Ranking <span class="val">Top hosts &amp; gifters</span><span class="chev">›</span>
+              </button>
+              <button class="menu-row" id="menuLocationRow" type="button">
+                <span class="pf-menu-ico" style="--sc:#22c55e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+                Location <span class="val" id="locationText">Off</span><span class="chev">›</span>
+              </button>
+              <div class="menu-row pf-loc-toggle-row">
+                <span class="pf-menu-ico" style="--sc:#22c55e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+                Show my location <span class="val">Turn on to show your city</span>
                 <label class="switch"><input type="checkbox" id="locationBtn"><span class="slider"></span></label>
               </div>
-              <p class="note">Turn on location to show your real city and country on your profile, like Bigo.</p>
+              <button class="menu-row" id="menuSecurityBtn" type="button">
+                <span class="pf-menu-ico" style="--sc:#8b5cf6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+                Security &amp; Privacy <span class="val">Password, blocked, privacy</span><span class="chev">›</span>
+              </button>
+              <button class="menu-row" id="menuInviteBtn" type="button">
+                <span class="pf-menu-ico" style="--sc:#ec4899"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.7l6.8-4.4M8.6 13.3l6.8 4.4"/></svg></span>
+                Invite Friends <span class="val" id="inviteVal">Earn +500 coins</span><span class="chev">›</span>
+              </button>
+              <button class="menu-row" id="menuHelpBtn" type="button">
+                <span class="pf-menu-ico" style="--sc:#3b82f6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 4.9.7c0 1.6-2.4 2-2.4 3.3M12 17h.01"/></svg></span>
+                Help &amp; Support <span class="val">FAQ, tickets, contact</span><span class="chev">›</span>
+              </button>
+              <button class="menu-row" id="menuSettingsBtn" type="button">
+                <span class="pf-menu-ico" style="--sc:#64748b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5 5l1.8 1.8M17.2 17.2L19 19M19 5l-1.8 1.8M6.8 17.2L5 19"/></svg></span>
+                Settings <span class="val">Language, sound, theme</span><span class="chev">›</span>
+              </button>
+              <button class="menu-row" id="menuGoLive" type="button">
+                <span class="pf-menu-ico" style="--sc:#e8334d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="6.5" width="12.5" height="11" rx="2"/><path d="M15 10.8l6.5-3.6v9.6L15 13.2" fill="currentColor" stroke="none"/></svg></span>
+                Go Live <span class="val">Start your live</span><span class="chev">›</span>
+              </button>
+              <button class="menu-row" id="menuDailyTask" type="button">
+                <span class="pf-menu-ico" style="--sc:#f59e0b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M9 15l2 2 4-4"/></svg></span>
+                Daily Task <span class="val" id="dailyTaskVal">Claim 500 coins</span><span class="chev">›</span>
+              </button>
+              <button class="menu-row" id="menuFansGroup" type="button">
+                <span class="pf-menu-ico" style="--sc:#ec4899"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="4"/></svg></span>
+                Fans Group <span class="val" id="fansGroupVal">0 fans</span><span class="chev">›</span>
+              </button>
             </div>
-            <div class="menu-list">
-              <button class="menu-row" id="menuGoLive" type="button">Go Live <span class="val">Start your live</span><span class="chev">›</span></button>
-              <button class="menu-row" id="menuDailyTask" type="button">Daily Task <span class="val" id="dailyTaskVal">Claim 500 coins</span><span class="chev">›</span></button>
-              <button class="menu-row" id="menuFansGroup" type="button">Fans Group <span class="val" id="fansGroupVal">0 fans</span><span class="chev">›</span></button>
-              <button class="menu-row" id="menuRanking" type="button">Ranking <span class="val">Top levels</span><span class="chev">›</span></button>
-            </div>
-            <div class="history">
+            <!-- ===== v73: GO LIVE banner ===== -->
+            <button class="pf-golive-banner" id="goLiveBannerBtn" type="button">
+              <span class="pf-golive-ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="6.5" width="12.5" height="11" rx="2"/><path d="M15 10.8l6.5-3.6v9.6L15 13.2" fill="currentColor" stroke="none"/></svg>
+              </span>
+              <span class="pf-golive-text"><b>GO LIVE</b><i>Start your live streaming now!</i></span>
+              <span class="pf-golive-arrow">›</span>
+            </button>
+            <!-- ===== v73: Past lives (inline preview) ===== -->
+            <div class="history pf-history">
               <h3>My Past Lives</h3>
               <div id="historyList"><p class="hist-empty">No lives yet. Start your first live!</p></div>
             </div>
+          </div>
+        </section>
+
+
+
+        <!-- ===== EXPLORE (v73) ===== -->
+        <section class="screen" id="screen-explore">
+          <div class="profile-wrap v73-profile">
+            <h2 style="font-size:1.25rem;margin:.2rem 0 .3rem">Explore</h2>
+            <p class="sub" style="color:var(--ink-soft);font-size:.88rem;margin:0 0 1rem;line-height:1.5">Discover live rooms and recommended creators.</p>
+            <h3 class="pf-sec-title">Live now</h3>
+            <div id="exploreRoomsGrid"><p class="hist-empty">Loading live rooms…</p></div>
+            <h3 class="pf-sec-title" style="margin-top:1.1rem">Recommended creators</h3>
+            <div id="exploreCreators"><p class="hist-empty">Loading creators…</p></div>
+          </div>
+        </section>
+
+        <!-- ===== MESSAGES (v73) ===== -->
+        <section class="screen" id="screen-messages">
+          <div class="profile-wrap v73-profile">
+            <div id="dmListView">
+              <div class="pf-dm-head">
+                <h2 style="font-size:1.25rem;margin:0">Messages</h2>
+                <button class="pf-edit-btn" id="dmNewBtn" type="button">+ New</button>
+              </div>
+              <p class="sub" style="color:var(--ink-soft);font-size:.88rem;margin:.4rem 0 1rem;line-height:1.5">Private messages with real accounts.</p>
+              <div id="dmList"><p class="hist-empty">Loading conversations…</p></div>
+            </div>
+            <div id="dmThreadView" style="display:none">
+              <button class="btn-auth-secondary" id="dmBackBtn" type="button" style="margin-bottom:.8rem">‹ Back to Messages</button>
+              <h3 id="dmThreadName" style="font-size:1.1rem;margin:0 0 .6rem">Chat</h3>
+              <div id="dmThreadMsgs" class="pf-dm-thread"></div>
+              <div class="pf-dm-input-row">
+                <input type="text" id="dmInput" maxlength="500" placeholder="Type a message…" autocomplete="off" />
+                <button class="pf-edit-btn" id="dmSendBtn" type="button">Send</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== RANKING (v73) ===== -->
+        <section class="screen" id="screen-ranking">
+          <div class="profile-wrap v73-profile">
+            <h2 style="font-size:1.25rem;margin:.2rem 0 .3rem">Ranking</h2>
+            <p class="sub" style="color:var(--ink-soft);font-size:.88rem;margin:0 0 1rem;line-height:1.5">Top hosts, gifters and fans — real data from the app.</p>
+            <div class="pf-tabs" id="rankingPeriodTabs">
+              <button type="button" class="pf-tab on" data-period="all">All time</button>
+              <button type="button" class="pf-tab" data-period="weekly">Weekly</button>
+              <button type="button" class="pf-tab" data-period="monthly">Monthly</button>
+            </div>
+            <div class="pf-tabs" id="rankingCatTabs" style="margin-top:.5rem">
+              <button type="button" class="pf-tab on" data-cat="hosts">Top Hosts</button>
+              <button type="button" class="pf-tab" data-cat="gifters">Top Gifters</button>
+              <button type="button" class="pf-tab" data-cat="fans">Top Fans</button>
+            </div>
+            <div id="rankingList" style="margin-top:.8rem"><p class="hist-empty">Loading ranking…</p></div>
+            <button class="btn-auth-secondary" id="rankingBackBtn" type="button" style="margin-top:1rem">Back to Profile</button>
+          </div>
+        </section>
+
+        <!-- ===== SECURITY & PRIVACY (v73) ===== -->
+        <section class="screen" id="screen-security">
+          <div class="profile-wrap v73-profile">
+            <h2 style="font-size:1.25rem;margin:.2rem 0 .3rem">Security &amp; Privacy</h2>
+            <p class="sub" style="color:var(--ink-soft);font-size:.88rem;margin:0 0 1rem;line-height:1.5">Protect your account and control who can see what.</p>
+            <div class="menu-list pf-menu">
+              <button class="menu-row" id="secChangePassBtn" type="button">
+                <span class="pf-menu-ico" style="--sc:#8b5cf6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+                Change Password <span class="val">Update your password</span><span class="chev">›</span>
+              </button>
+              <button class="menu-row" id="secPrivacyBtn" type="button">
+                <span class="pf-menu-ico" style="--sc:#22c55e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6l8-3z"/></svg></span>
+                Privacy Settings <span class="val">Hide location, online status</span><span class="chev">›</span>
+              </button>
+              <button class="menu-row" id="secBlockedBtn" type="button">
+                <span class="pf-menu-ico" style="--sc:#ef4444"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M5.5 5.5l13 13"/></svg></span>
+                Blocked Users <span class="val">Manage blocked accounts</span><span class="chev">›</span>
+              </button>
+              <button class="menu-row" id="secReportsBtn" type="button">
+                <span class="pf-menu-ico" style="--sc:#f59e0b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span>
+                Reports &amp; Safety <span class="val">Reports you sent</span><span class="chev">›</span>
+              </button>
+            </div>
+            <div class="wallet pf-card">
+              <h3>Deactivate Account</h3>
+              <p class="note">Deactivating hides your account and blocks login. Contact support to reactivate it.</p>
+              <div class="field">
+                <label for="deactivatePass">Password (to confirm)</label>
+                <input type="password" id="deactivatePass" placeholder="Enter your password" autocomplete="current-password" />
+              </div>
+              <button class="btn-logout" id="deactivateBtn" type="button">Deactivate My Account</button>
+            </div>
+            <button class="btn-auth-secondary" id="securityBackBtn" type="button">Back to Profile</button>
           </div>
         </section>
 
@@ -1081,6 +1450,11 @@
               <button class="menu-row" id="videoQualityRow" type="button">Video Quality <span class="val" id="videoQualityVal">Auto (recommended)</span><span class="chev">›</span></button>
               <button class="menu-row" id="darkModeRow" type="button">Dark Mode <span class="val" id="darkModeVal">Use device settings</span><span class="chev">›</span></button>
               <button class="menu-row" id="notificationsRow" type="button">Notifications <span class="val">Mobile app only</span><span class="chev">›</span></button>
+              <button class="menu-row" id="languageRow" type="button">Language <span class="val" id="languageVal">English</span><span class="chev">›</span></button>
+              <button class="menu-row" id="soundRow" type="button">Sound <span class="val" id="soundVal">On</span><span class="chev">›</span></button>
+              <button class="menu-row" id="clearCacheRow" type="button">Clear Cache <span class="val">Free up space</span><span class="chev">›</span></button>
+              <button class="menu-row" id="termsRow" type="button">Terms &amp; Conditions <span class="chev">›</span></button>
+              <button class="menu-row" id="communityRow" type="button">Community Guidelines <span class="chev">›</span></button>
               <button class="menu-row" id="settingsBlockedBtn" type="button">Blocked List <span class="chev">›</span></button>
               <button class="menu-row" id="settingsReportsBtn" type="button">Reports <span class="chev">›</span></button>
               <button class="menu-row" id="privacyPolicyBtn" type="button">Privacy Policy <span class="chev">›</span></button>
@@ -1179,17 +1553,26 @@
         </section>
       </div>
 
-      <!-- ===== Bottom nav ===== -->
+      <!-- ===== Bottom nav (v73: 5 items) ===== -->
       <nav class="tabbar" aria-label="Main menu">
         <button class="tab on" type="button" data-screen="home">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
           Home
+        </button>
+        <button class="tab" type="button" data-screen="explore">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          Explore
         </button>
         <button class="tab go" type="button" data-screen="golive">
           <span class="fab">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2.5" y="6.5" width="12.5" height="11" rx="2"/><path d="M15 10.8l6.5-3.6v9.6L15 13.2" fill="currentColor" stroke="none"/></svg>
           </span>
           <span>Go Live</span>
+        </button>
+        <button class="tab" type="button" data-screen="messages">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg>
+          Messages
+          <span class="tab-badge" id="msgNavBadge" style="display:none">0</span>
         </button>
         <button class="tab" type="button" data-screen="profile">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-5.5 8-5.5s6.5 1.5 8 5.5"/></svg>
@@ -1481,6 +1864,137 @@
           <button class="btn-auth-secondary" id="followSheetCloseBtn" type="button">Close</button>
         </div>
 
+        <!-- ===== v73: Notifications sheet ===== -->
+        <div class="gift-tray user-sheet" id="notifSheet">
+          <h3>Notifications</h3>
+          <div id="notifList"><p class="bal-line">Loading…</p></div>
+        </div>
+
+        <!-- ===== v73: Edit Profile sheet ===== -->
+        <div class="gift-tray user-sheet" id="editProfileSheet">
+          <h3>Edit Profile</h3>
+          <p class="bal-line" id="editProfileNameLine">Username cannot be changed — it is your account identity.</p>
+          <div class="field">
+            <label for="editBioInput">Bio (max 150 characters)</label>
+            <textarea id="editBioInput" maxlength="150" rows="3" placeholder="Live, Laugh, and Be Happy... ❤️"></textarea>
+          </div>
+          <div class="pf-edit-row">
+            <button class="btn-auth-secondary" id="editChangePhotoBtn" type="button">Change Photo</button>
+            <button class="btn-auth-secondary" id="editChangeCoverBtn" type="button">Change Cover</button>
+          </div>
+          <button class="btn-live" id="editProfileSaveBtn" type="button" style="margin-top:.8rem">Save Profile</button>
+        </div>
+
+        <!-- ===== v73: VIP sheet ===== -->
+        <div class="gift-tray user-sheet" id="vipSheet">
+          <h3>VIP Membership</h3>
+          <div id="vipBody"><p class="bal-line">Loading…</p></div>
+        </div>
+
+        <!-- ===== v73: Level sheet ===== -->
+        <div class="gift-tray user-sheet" id="levelSheet">
+          <h3>Level System</h3>
+          <div id="levelBody"><p class="bal-line">Loading…</p></div>
+        </div>
+
+        <!-- ===== v73: Wallet dashboard sheet ===== -->
+        <div class="gift-tray user-sheet" id="walletSheet">
+          <h3>My Wallet</h3>
+          <div class="pf-tabs" id="walletTabs">
+            <button type="button" class="pf-tab on" data-wtab="activity">Activity</button>
+            <button type="button" class="pf-tab" data-wtab="received">Gifts Received</button>
+            <button type="button" class="pf-tab" data-wtab="sent">Gifts Sent</button>
+            <button type="button" class="pf-tab" data-wtab="recharge">Recharge</button>
+          </div>
+          <div id="walletBody" style="margin-top:.7rem"><p class="bal-line">Loading…</p></div>
+        </div>
+
+        <!-- ===== v73: My Gifts sheet ===== -->
+        <div class="gift-tray user-sheet" id="giftsSheet">
+          <h3>My Gifts</h3>
+          <div id="giftsBody"><p class="bal-line">Loading…</p></div>
+        </div>
+
+        <!-- ===== v73: Achievements sheet ===== -->
+        <div class="gift-tray user-sheet" id="achieveSheet">
+          <h3>Achievements</h3>
+          <div id="achieveBody"><p class="bal-line">Loading…</p></div>
+        </div>
+
+        <!-- ===== v73: My Badges sheet ===== -->
+        <div class="gift-tray user-sheet" id="badgesSheet">
+          <h3>My Badges</h3>
+          <p class="bal-line">Tap an earned badge to show it on your profile.</p>
+          <div id="badgesBody"><p class="bal-line">Loading…</p></div>
+        </div>
+
+        <!-- ===== v73: Fan Club sheet ===== -->
+        <div class="gift-tray user-sheet" id="fanClubSheet">
+          <h3>Fan Club</h3>
+          <div id="fanClubBody"><p class="bal-line">Loading…</p></div>
+        </div>
+
+        <!-- ===== v73: Live Schedule sheet ===== -->
+        <div class="gift-tray user-sheet" id="scheduleSheet">
+          <h3>Live Schedule</h3>
+          <div class="field">
+            <label for="schTitle">Live title</label>
+            <input type="text" id="schTitle" maxlength="80" placeholder="E.g.: Tonight is for you" />
+          </div>
+          <div class="pf-edit-row">
+            <div class="field" style="flex:1">
+              <label for="schDate">Date</label>
+              <input type="date" id="schDate" />
+            </div>
+            <div class="field" style="flex:1">
+              <label for="schTime">Time</label>
+              <input type="time" id="schTime" />
+            </div>
+          </div>
+          <button class="btn-live" id="schCreateBtn" type="button">Schedule Live</button>
+          <div id="scheduleList" style="margin-top:.8rem"><p class="bal-line">Loading…</p></div>
+        </div>
+
+        <!-- ===== v73: Location settings sheet ===== -->
+        <div class="gift-tray user-sheet" id="locationSheet">
+          <h3>Location Settings</h3>
+          <div class="wallet">
+            <div class="row">
+              <div>
+                <h3>Show my location</h3>
+                <p class="bal" id="locationSheetText">Off</p>
+              </div>
+              <label class="switch"><input type="checkbox" id="locationSheetBtn"><span class="slider"></span></label>
+            </div>
+            <p class="note">Turn on location to show your real city and country on your profile. Your precise location is never shown publicly.</p>
+          </div>
+          <div id="locationBody"><p class="bal-line">Loading…</p></div>
+        </div>
+
+        <!-- ===== v73: Invite Friends sheet ===== -->
+        <div class="gift-tray user-sheet" id="inviteSheet">
+          <h3>Invite Friends</h3>
+          <div id="inviteBody"><p class="bal-line">Loading…</p></div>
+        </div>
+
+        <!-- ===== v73: Help & Support sheet ===== -->
+        <div class="gift-tray user-sheet" id="helpSheet">
+          <h3>Help &amp; Support</h3>
+          <div class="pf-tabs" id="helpTabs">
+            <button type="button" class="pf-tab on" data-htab="faq">FAQ</button>
+            <button type="button" class="pf-tab" data-htab="ticket">Submit Ticket</button>
+            <button type="button" class="pf-tab" data-htab="mine">My Tickets</button>
+          </div>
+          <div id="helpBody" style="margin-top:.7rem"><p class="bal-line">Loading…</p></div>
+        </div>
+
+        <!-- ===== v73: My Past Lives sheet ===== -->
+        <div class="gift-tray user-sheet" id="pastLivesSheet">
+          <h3>My Past Lives</h3>
+          <div id="pastLivesBody"><p class="bal-line">Loading…</p></div>
+        </div>
+
+
         <!-- v8: user menu (Block / Report) -->
         <div class="gift-tray user-sheet" id="userSheet">
           <div id="userMenuView">
@@ -1604,6 +2118,9 @@
         myFollowingCount = n;
         $("statFollowing").textContent = fmtFull(n);
       }
+      function setLikes(n){ // v73: total likes received (profile stats)
+        var el = $("statLikes"); if (el) el.textContent = fmtFull(n);
+      }
       /* v13: Asli profile server se — number ID, asli followers/following, location. */
       function setAvatar(el, url, initial){ // v24: photo ho to photo, warna pehla harf
         if (!el) return;
@@ -1626,13 +2143,29 @@
             $("hostBadge").style.display = (d.livesHosted || 0) > 0 ? "" : "none";
             $("fansGroupVal").textContent = fmtFull(d.followers) + " fans";
             setFollowers(d.followers); setFollowing(d.following); setBeans(d.beans || 0);
+            setLikes(d.likesReceived || 0); // v73: total likes
             $("profileId").textContent = "ID: " + d.id;
+            // v73: bio (reference bio jab khali ho), cover photo, active badge.
+            $("profileBio").textContent = (d.bio && d.bio.trim()) ? d.bio : "Live, Laugh, and Be Happy... ❤️";
+            var _cov = $("profileCover");
+            if (d.cover) { _cov.style.backgroundImage = "url(" + d.cover + ")"; _cov.classList.add("has-img"); }
+            else { _cov.style.backgroundImage = ""; _cov.classList.remove("has-img"); }
+            var _ab = $("activeBadgeChip");
+            var _abMap = { level: "Lv." + d.level, host: "Host", fan100: "100+ Fans" };
+            if (d.activeBadge && _abMap[d.activeBadge]) { _ab.textContent = _abMap[d.activeBadge]; _ab.style.display = ""; }
+            else _ab.style.display = "none";
             var loc = (d.locationOn && (d.city || d.country)) ? ((d.city ? d.city + ", " : "") + d.country) : "Location off";
             $("profileLoc").textContent = loc;
             $("locationText").textContent = loc;
             $("locationBtn").checked = !!d.locationOn;
             $("settingsLocationText").textContent = loc;
             $("settingsLocationBtn").checked = !!d.locationOn;
+            var _lst = $("locationSheetText"); if (_lst) _lst.textContent = loc;
+            var _lsb = $("locationSheetBtn"); if (_lsb) _lsb.checked = !!d.locationOn;
+            var _lv = $("languageVal"); if (_lv) _lv.textContent = (d.lang === "ur") ? "اردو" : "English"; // v73: language setting
+            var _sv = $("soundVal"); if (_sv) _sv.textContent = (d.soundOn !== false) ? "On" : "Off"; // v73: sound setting
+            if (d.lang === "ur" && typeof v73ApplyLang === "function") v73ApplyLang("ur");
+            refreshDmBadge(); // v73: Messages badge taaza karein
             /* v14: asli Level + XP bar + privacy toggles. */
             $("levelFill").style.width = (d.level >= 100 ? 100 : ((d.xp || 0) % 100)) + "%";
             $("levelText").textContent = (d.xp || 0) + " XP · " + (d.level >= 100 ? "Max level reached" : (d.xpToNext + " XP to Level " + (d.level + 1)));
@@ -1834,6 +2367,13 @@
           $("likeCount").textContent = fmt(room.likes);
           var _hln = $("hostLikeCountNum"); if (_hln) _hln.textContent = fmt(room.likes);
           flyHeart(); flyHeart();
+        });
+        socket.on("dm", function(d){ // v73: koi DM aaya — badge taaza karein, thread khula ho to message dikhayein
+          if (!d) return;
+          refreshDmBadge();
+          if (dmThreadWith && d.from && d.from.toLowerCase() === dmThreadWith.toLowerCase()) loadDmThread(dmThreadWith, true);
+          else if ($("screen-messages") && $("screen-messages").classList.contains("active")) loadDmList();
+          toast("New message from " + (d.from || "someone"));
         });
         return socket;
       }
@@ -3473,6 +4013,13 @@
         }
       })();
       var liveMode = 'multi'; // v23: Bigo-style Go Live modes — multi / video / audio
+      var liveRoomMode = 'open'; // v73: Go Live setup — Open ya Invitation
+      document.querySelectorAll("#goLiveModeTabs .mode-tab").forEach(function(b){ // v73: room privacy
+        b.addEventListener("click", function(){
+          liveRoomMode = b.getAttribute("data-roommode");
+          document.querySelectorAll("#goLiveModeTabs .mode-tab").forEach(function(x){ x.classList.toggle("on", x === b); });
+        });
+      });
       function renderGoLiveSeats(){ // v25: preview mein multi=4 seats, audio=8 seats
         var w = $("seatPreview");
         var n = liveMode === 'audio' ? 8 : 4;
@@ -3504,7 +4051,7 @@
           var liveRoomId = "live-" + myName().toLowerCase().replace(/[^a-z0-9]/g, "");
           myLiveRoomId = liveRoomId;
           room = {
-            data: { title: title, host: myName(), cat: cat, mode: liveMode, multiGuest: liveMode !== 'video', hostAvatar: lastProfile ? lastProfile.avatar : "", theme: chosenTheme, roomLevel: 1, roomExp: 0, boostedUntil: 0, roomMode: "open", speakFree: true }, // v26; v55: Room Level Lv.1 se shuru; v57: Boost; v67: Settings defaults (Open + speak freely ON)
+            data: { title: title, host: myName(), cat: cat, mode: liveMode, multiGuest: liveMode !== 'video', hostAvatar: lastProfile ? lastProfile.avatar : "", theme: chosenTheme, roomLevel: 1, roomExp: 0, boostedUntil: 0, roomMode: liveRoomMode, speakFree: $("goLiveSpeakFree") ? $("goLiveSpeakFree").checked : true, chatOn: $("goLiveChatOn") ? $("goLiveChatOn").checked : true }, // v26; v55: Room Level Lv.1 se shuru; v57: Boost; v67: Settings defaults (Open + speak freely ON); v73: Go Live setup se roomMode/speakFree/chatOn
             isHost: true, viewers: 0, likes: 0, following: true,
             gifts: 0, giftValue: 0, elapsed: 0
           };
@@ -3513,7 +4060,7 @@
           joinChatRoom(liveRoomId);
           var s = connectSocket();
           if (s && window.location.protocol !== "file:") {
-            s.emit("go live", { room: liveRoomId, title: title, host: myName(), cat: cat, cover: chosenCover, theme: chosenTheme, mode: liveMode, multiGuest: liveMode !== 'video' }); // v26
+            s.emit("go live", { room: liveRoomId, title: title, host: myName(), cat: cat, cover: chosenCover, theme: chosenTheme, mode: liveMode, multiGuest: liveMode !== 'video', roomMode: liveRoomMode, speakFree: $("goLiveSpeakFree") ? $("goLiveSpeakFree").checked : true, chatOn: $("goLiveChatOn") ? $("goLiveChatOn").checked : true }); // v26; v73: Go Live setup
           }
           $("followBtn").style.display = "none";
           $("roomViewerCount").textContent = "2";
@@ -3524,7 +4071,7 @@
           liveConfirmTimer = setTimeout(function(){
             if (liveConfirmed || !myLiveRoomId) return;
             var s2 = connectSocket();
-            if (s2) { s2.emit("join room", myLiveRoomId); s2.emit("go live", { room: myLiveRoomId, title: title, host: myName(), cat: cat, cover: chosenCover, theme: chosenTheme, mode: liveMode, multiGuest: liveMode !== 'video' }); } // v26
+            if (s2) { s2.emit("join room", myLiveRoomId); s2.emit("go live", { room: myLiveRoomId, title: title, host: myName(), cat: cat, cover: chosenCover, theme: chosenTheme, mode: liveMode, multiGuest: liveMode !== 'video', roomMode: liveRoomMode, speakFree: $("goLiveSpeakFree") ? $("goLiveSpeakFree").checked : true, chatOn: $("goLiveChatOn") ? $("goLiveChatOn").checked : true }); } // v26; v73: Go Live setup
             toast("Live start nahi hua — dobara try kar raha hoon…");
             liveConfirmTimer = setTimeout(function(){
               if (liveConfirmed || !myLiveRoomId) return;
@@ -3557,9 +4104,9 @@
         hostCamOn = true; roomCamOff = false; // v23
         liveConfirmed = false;
         if (liveConfirmTimer) { clearTimeout(liveConfirmTimer); liveConfirmTimer = null; }
-        /* v14: live khatam — host ko +20 XP (server par). */
+        /* v14: live khatam — host ko +20 XP (server par). v73: live history bhi save karein (title, duration, viewers, likes, gifts). */
         if (wasLiveRoom && currentUser && window.location.protocol !== "file:") {
-          fetch("/api/live-ended", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName() }) }).catch(function(){});
+          fetch("/api/live-ended", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), title: (room && room.data && room.data.title) || "Live", durationSec: (room && room.elapsed) || 0, viewers: (room && room.viewers) || 0, likes: (room && room.likes) || 0, gifts: (room && room.gifts) || 0 }) }).catch(function(){});
         }
         var dur = room.elapsed, totalViewers = room.viewers + rand(8, 30);
         var gifts = room.gifts, giftValue = room.giftValue;
@@ -4126,7 +4673,607 @@
       $("menuGoLive").addEventListener("click", function(){ showScreen("golive"); });
       $("menuDailyTask").addEventListener("click", function(){ $("rechargeBtn").click(); });
       $("menuFansGroup").addEventListener("click", function(){ openFollowList("followers"); });
-      $("menuRanking").addEventListener("click", openRanking);
+      /* v73: menuRanking ab naye Ranking screen par jata hai (neeche v73 block mein) */
+
+      /* ================= v73: Profile Page — complete functionality ================= */
+      var dmThreadWith = null;
+      var rankingPeriod = "all", rankingCat = "hosts";
+      var walletTab = "activity";
+      var helpTab = "faq";
+      function openSheet(id){ // v73: ek sheet kholein, baaki band karein
+        document.querySelectorAll(".user-sheet").forEach(function(s){ s.classList.remove("open"); });
+        var el = $(id); if (el) el.classList.add("open");
+      }
+      function closeSheets(){ document.querySelectorAll(".user-sheet").forEach(function(s){ s.classList.remove("open"); }); }
+      function escHtml(s){ return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+      function fmtDate(ts){ try { return new Date(ts).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; } }
+      function fmtDur(sec){ sec = Math.max(0, parseInt(sec, 10) || 0); var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60; return (h ? h + "h " : "") + (m ? m + "m " : "") + s + "s"; }
+      function v73NeedLogin(){ if (!currentUser) { toast("Log in first."); return true; } return false; }
+      function v73Fetch(url){ return fetch(url).then(function(r){ return r.json(); }); }
+
+      /* --- v73: Copy user ID --- */
+      $("copyIdBtn").addEventListener("click", function(){
+        var id = (lastProfile && lastProfile.id) ? String(lastProfile.id) : ($("profileId").textContent || "").replace("ID:", "").trim();
+        if (!id) { toast("ID not available yet."); return; }
+        function done(){ toast("User ID copied: " + id); }
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(id).then(done, function(){ toast("ID: " + id); });
+        else toast("ID: " + id);
+      });
+
+      /* --- v73: Cover photo upload --- */
+      $("coverChangeBtn").addEventListener("click", function(){ if (v73NeedLogin()) return; $("coverInput").click(); });
+      $("coverInput").addEventListener("change", function(){
+        var f = this.files && this.files[0]; if (!f) return;
+        if (v73NeedLogin()) return;
+        var img = new Image();
+        img.onload = function(){
+          var cv = document.createElement("canvas");
+          var w = 1200, h = 400; cv.width = w; cv.height = h;
+          var ctx = cv.getContext("2d");
+          var s = Math.max(w / img.width, h / img.height), dw = img.width * s, dh = img.height * s;
+          ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+          var dataUrl = cv.toDataURL("image/jpeg", 0.85);
+          fetch("/api/cover", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), image: dataUrl }) })
+            .then(function(r){ return r.json(); }).then(function(d){
+              if (d && d.ok) { if (lastProfile) lastProfile.cover = d.cover; var _c = $("profileCover"); _c.style.backgroundImage = "url(" + d.cover + ")"; _c.classList.add("has-img"); toast("Cover photo updated."); }
+              else toast(d && d.error ? d.error : "Could not save the cover photo.");
+            }).catch(function(){ toast("Could not save the cover photo — check your connection."); });
+        };
+        img.onerror = function(){ toast("Could not read that photo."); };
+        img.src = URL.createObjectURL(f);
+        this.value = "";
+      });
+
+      /* --- v73: Edit Profile --- */
+      $("editProfileBtn").addEventListener("click", function(){
+        if (v73NeedLogin()) return;
+        $("editProfileNameLine").textContent = "Username: " + myName() + " (cannot be changed — it is your account identity).";
+        $("editBioInput").value = (lastProfile && lastProfile.bio) ? lastProfile.bio : "";
+        openSheet("editProfileSheet");
+      });
+      $("editChangePhotoBtn").addEventListener("click", function(){ $("avatarInput").click(); });
+      $("editChangeCoverBtn").addEventListener("click", function(){ $("coverInput").click(); });
+      $("editProfileSaveBtn").addEventListener("click", function(){
+        if (v73NeedLogin()) return;
+        var bio = $("editBioInput").value.trim().slice(0, 150);
+        fetch("/api/bio", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), bio: bio }) })
+          .then(function(r){ return r.json(); }).then(function(d){
+            if (d && d.ok) { if (lastProfile) lastProfile.bio = d.bio; $("profileBio").textContent = d.bio ? d.bio : "Live, Laugh, and Be Happy... ❤️"; closeSheets(); toast("Profile saved."); }
+            else toast(d && d.error ? d.error : "Could not save.");
+          }).catch(function(){ toast("Could not save — check your connection."); });
+      });
+
+      /* --- v73: VIP details --- */
+      $("vipBadgeBtn").addEventListener("click", function(){
+        $("vipBody").innerHTML =
+          '<div class="pf-row"><div class="pf-mid"><b>VIP Membership</b><span>Premium badge, golden name and exclusive gifts.</span></div></div>' +
+          '<div class="pf-row"><div class="pf-mid"><b>VIP Badge</b><span>A purple diamond VIP badge next to your name.</span></div></div>' +
+          '<div class="pf-row"><div class="pf-mid"><b>VIP Gifts</b><span>Exclusive VIP-only gifts in live rooms.</span></div></div>' +
+          '<div class="pf-row"><div class="pf-mid"><b>VIP Support</b><span>Priority help from the support team.</span></div></div>' +
+          '<p class="bal-line" style="margin-top:.6rem">VIP purchase is coming soon — real payments need a payment method first. Your VIP badge is shown on your profile design.</p>';
+        openSheet("vipSheet");
+      });
+
+      /* --- v73: Level system --- */
+      $("levelBadge").addEventListener("click", function(){
+        if (!lastProfile) { toast("Loading profile…"); return; }
+        var lvl = lastProfile.level || 1, xp = lastProfile.xp || 0, toNext = lastProfile.xpToNext || 0;
+        $("levelBody").innerHTML =
+          '<div class="pf-row"><div class="pf-mid"><b>Level ' + lvl + '</b><span>' + fmtFull(xp) + ' XP' + (lvl >= 100 ? ' · Max level reached' : ' · ' + fmtFull(toNext) + ' XP to Level ' + (lvl + 1)) + '</span></div></div>' +
+          '<div class="pf-ach-bar" style="margin:.6rem 0"><div class="pf-ach-fill" style="width:' + (lvl >= 100 ? 100 : (xp % 100)) + '%"></div></div>' +
+          '<div class="pf-row"><div class="pf-mid"><b>How to earn XP</b><span>Join a live +10 · Chat +5 · Like +1 · New follower +5 · Gift received +1 per 10 coins · Gift sent +1 · Host a live +20</span></div></div>' +
+          '<div class="pf-row"><div class="pf-mid"><b>100 XP = 1 level</b><span>Max level is 100. Higher levels unlock a bigger level badge.</span></div></div>';
+        openSheet("levelSheet");
+      });
+
+      /* --- v73: Notifications (bell) --- */
+      $("profileBellBtn").addEventListener("click", function(){
+        if (v73NeedLogin()) return;
+        $("notifList").innerHTML = "<p class='bal-line'>Loading…</p>";
+        openSheet("notifSheet");
+        var items = [];
+        v73Fetch("/api/profile?name=" + encodeURIComponent(myName()) + "&viewer=" + encodeURIComponent(myName())).then(function(d){
+          if (d && d.ok) {
+            (d.followersList || []).slice(0, 8).forEach(function(n){ items.push({ t: n + " started following you", s: "New follower" }); });
+            if ((d.followersList || []).length > 8) items.push({ t: "+" + ((d.followersList || []).length - 8) + " more followers", s: "Fans" });
+          }
+          return v73Fetch("/api/gifts-received?name=" + encodeURIComponent(myName()));
+        }).then(function(g){
+          if (g && g.ok) {
+            (g.gifts || []).slice(0, 8).forEach(function(x){ items.push({ t: x.from + " sent you a " + x.gift + " (" + fmtFull(x.cost || 0) + " coins)", s: fmtDate(x.time) }); });
+          }
+          if (!items.length) { $("notifList").innerHTML = "<p class='bal-line'>No notifications yet. When someone follows you or sends a gift, it will appear here.</p>"; return; }
+          $("notifList").innerHTML = items.map(function(it){
+            return '<div class="pf-row"><div class="pf-mid"><b>' + escHtml(it.t) + '</b><span>' + escHtml(it.s) + '</span></div></div>';
+          }).join("");
+          var badge = $("profileBellBadge");
+          if (badge) { badge.style.display = "none"; }
+        }).catch(function(){ $("notifList").innerHTML = "<p class='bal-line'>Could not load notifications — check your connection.</p>"; });
+      });
+
+      /* --- v73: Wallet dashboard --- */
+      function openWallet(tab){
+        if (v73NeedLogin()) return;
+        walletTab = tab || walletTab;
+        document.querySelectorAll("#walletTabs .pf-tab").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-wtab") === walletTab); });
+        var body = $("walletBody");
+        body.innerHTML = "<p class='bal-line'>Loading…</p>";
+        openSheet("walletSheet");
+        var coins = (lastProfile && typeof coins !== "undefined") ? coins : 0;
+        var beans = (lastProfile && lastProfile.beans) ? lastProfile.beans : 0;
+        if (walletTab === "recharge") {
+          body.innerHTML =
+            '<div class="pf-row"><div class="pf-mid"><b>Your balance</b><span>' + fmtFull(coins) + ' coins · ' + fmtFull(beans) + ' beans</span></div></div>' +
+            '<div class="pf-row"><div class="pf-mid"><b>Daily Free Coins</b><span>Claim 500 free coins every day from your profile.</span></div><button class="pf-edit-btn" id="walletClaimBtn" type="button">Claim 500</button></div>' +
+            '<div class="pf-row"><div class="pf-mid"><b>Coin packages</b><span>100 coins · 500 coins · 1,000 coins · 5,000 coins · 10,000 coins</span></div></div>' +
+            '<p class="bal-line" style="margin-top:.6rem">Real coin purchase is coming soon — it needs a payment method (card). For now, claim your daily 500 free coins.</p>';
+          var cb = $("walletClaimBtn");
+          if (cb) cb.addEventListener("click", function(){ closeSheets(); $("rechargeBtn").click(); });
+          return;
+        }
+        if (walletTab === "received") {
+          v73Fetch("/api/gifts-received?name=" + encodeURIComponent(myName())).then(function(g){
+            if (!g || !g.ok) { body.innerHTML = "<p class='bal-line'>Could not load — check your connection.</p>"; return; }
+            if (!g.gifts.length) { body.innerHTML = "<p class='bal-line'>No gifts received yet. Go live and your fans will send gifts here.</p>"; return; }
+            body.innerHTML = '<div class="pf-row"><div class="pf-mid"><b>Total received</b><span>' + fmtFull(g.count) + ' gifts · ' + fmtFull(g.totalValue) + ' coins value</span></div></div>' +
+              g.gifts.slice(0, 30).map(function(x){
+                return '<div class="pf-row"><span class="pf-gift-ico">🎁</span><div class="pf-mid"><b>' + escHtml(x.gift) + '</b><span>from ' + escHtml(x.from) + ' · ' + fmtDate(x.time) + '</span></div><div class="pf-end">' + fmtFull(x.cost || 0) + '<span>coins</span></div></div>';
+              }).join("");
+          }).catch(function(){ body.innerHTML = "<p class='bal-line'>Could not load — check your connection.</p>"; });
+          return;
+        }
+        if (walletTab === "sent") {
+          v73Fetch("/api/gifts-sent?host=" + encodeURIComponent(myName()) + "&period=yearly").then(function(g){
+            if (!g || !g.ok) { body.innerHTML = "<p class='bal-line'>Could not load — check your connection.</p>"; return; }
+            if (!g.list.length) { body.innerHTML = "<p class='bal-line'>No gifts sent yet. Send a gift in a live room and it will appear here.</p>"; return; }
+            body.innerHTML = g.list.slice(0, 30).map(function(x){
+              return '<div class="pf-row"><span class="pf-gift-ico">🎁</span><div class="pf-mid"><b>' + escHtml(x.name) + '</b><span>' + fmtFull(x.count) + ' gifts received from you</span></div><div class="pf-end">' + fmtFull(x.total) + '<span>coins</span></div></div>';
+            }).join("");
+          }).catch(function(){ body.innerHTML = "<p class='bal-line'>Could not load — check your connection.</p>"; });
+          return;
+        }
+        v73Fetch("/api/transactions?name=" + encodeURIComponent(myName())).then(function(t){
+          if (!t || !t.ok) { body.innerHTML = "<p class='bal-line'>Could not load — check your connection.</p>"; return; }
+          var head = '<div class="pf-row"><div class="pf-mid"><b>Balance</b><span>' + fmtFull(coins) + ' coins · ' + fmtFull(beans) + ' beans</span></div><button class="pf-edit-btn" id="walletRechargeBtn" type="button">Recharge</button></div>';
+          if (!t.transactions.length) { body.innerHTML = head + "<p class='bal-line'>No wallet activity yet. Claim your daily coins or send a gift.</p>"; }
+          else {
+            body.innerHTML = head + t.transactions.slice(0, 30).map(function(x){
+              var sign = (x.amount || 0) >= 0 ? "+" : "";
+              return '<div class="pf-row"><div class="pf-mid"><b>' + escHtml(x.text || x.type) + '</b><span>' + fmtDate(x.time) + '</span></div><div class="pf-end">' + sign + fmtFull(x.amount || 0) + '<span>coins</span></div></div>';
+            }).join("");
+          }
+          var rb = $("walletRechargeBtn");
+          if (rb) rb.addEventListener("click", function(){ openWallet("recharge"); });
+        }).catch(function(){ body.innerHTML = "<p class='bal-line'>Could not load — check your connection.</p>"; });
+      }
+      document.querySelectorAll("#walletTabs .pf-tab").forEach(function(b){
+        b.addEventListener("click", function(){ openWallet(b.getAttribute("data-wtab")); });
+      });
+      $("walletCard").addEventListener("click", function(e){
+        if (e.target && e.target.id === "rechargeBtn") return;
+        openWallet("activity");
+      });
+      $("walletCard").addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); openWallet("activity"); } });
+
+      /* --- v73: My Gifts --- */
+      $("scGiftsBtn").addEventListener("click", function(){
+        if (v73NeedLogin()) return;
+        $("giftsBody").innerHTML = "<p class='bal-line'>Loading…</p>";
+        openSheet("giftsSheet");
+        v73Fetch("/api/gifts-received?name=" + encodeURIComponent(myName())).then(function(g){
+          if (!g || !g.ok) { $("giftsBody").innerHTML = "<p class='bal-line'>Could not load — check your connection.</p>"; return; }
+          if (!g.gifts.length) { $("giftsBody").innerHTML = "<p class='bal-line'>No gifts received yet. Go live and your fans will send gifts here.</p>"; return; }
+          var byGift = {};
+          g.gifts.forEach(function(x){ byGift[x.gift] = (byGift[x.gift] || 0) + 1; });
+          var stats = Object.keys(byGift).map(function(k){ return k + " × " + byGift[k]; }).join(" · ");
+          $("giftsBody").innerHTML = '<div class="pf-row"><div class="pf-mid"><b>Total gifts received</b><span>' + fmtFull(g.count) + ' gifts · ' + fmtFull(g.totalValue) + ' coins value</span></div></div>' +
+            '<p class="bal-line">' + escHtml(stats) + '</p>' +
+            g.gifts.slice(0, 40).map(function(x){
+              return '<div class="pf-row"><span class="pf-gift-ico">🎁</span><div class="pf-mid"><b>' + escHtml(x.gift) + '</b><span>from ' + escHtml(x.from) + ' · ' + fmtDate(x.time) + '</span></div><div class="pf-end">' + fmtFull(x.cost || 0) + '<span>coins</span></div></div>';
+            }).join("");
+        }).catch(function(){ $("giftsBody").innerHTML = "<p class='bal-line'>Could not load — check your connection.</p>"; });
+      });
+
+      /* --- v73: Achievements --- */
+      $("scAchieveBtn").addEventListener("click", function(){
+        if (!lastProfile) { toast("Loading profile…"); return; }
+        var d = lastProfile;
+        var ach = [
+          { name: "First Live", desc: "Host your first live", cur: d.livesHosted || 0, need: 1, unit: "lives" },
+          { name: "Rising Star", desc: "Reach Level 5", cur: d.level || 1, need: 5, unit: "level" },
+          { name: "Superstar", desc: "Reach Level 10", cur: d.level || 1, need: 10, unit: "level" },
+          { name: "Fan Favourite", desc: "Get 10 fans", cur: d.followers || 0, need: 10, unit: "fans" },
+          { name: "Popular Host", desc: "Get 100 fans", cur: d.followers || 0, need: 100, unit: "fans" },
+          { name: "Gifted", desc: "Receive 10 gifts", cur: d.giftsReceived || 0, need: 10, unit: "gifts" },
+          { name: "Generous", desc: "Reach 1,000 XP", cur: d.xp || 0, need: 1000, unit: "XP" },
+          { name: "Veteran Host", desc: "Host 10 lives", cur: d.livesHosted || 0, need: 10, unit: "lives" }
+        ];
+        var done = ach.filter(function(a){ return a.cur >= a.need; }).length;
+        $("achieveBody").innerHTML = '<p class="bal-line">' + done + ' of ' + ach.length + ' achievements completed.</p>' + ach.map(function(a){
+          var pct = Math.min(100, Math.round((a.cur / a.need) * 100));
+          var ok = a.cur >= a.need;
+          return '<div class="pf-ach"><div class="pf-ach-top"><b>' + (ok ? "✓ " : "") + escHtml(a.name) + '</b><span>' + (ok ? "Completed" : fmtFull(a.cur) + " / " + fmtFull(a.need) + " " + a.unit) + '</span></div>' +
+            '<div class="pf-ach-bar"><div class="pf-ach-fill" style="width:' + pct + '%"></div></div>' +
+            '<div class="pf-ach-note">' + escHtml(a.desc) + '</div></div>';
+        }).join("");
+        openSheet("achieveSheet");
+      });
+
+      /* --- v73: My Badges --- */
+      $("scBadgesBtn").addEventListener("click", function(){
+        if (!lastProfile) { toast("Loading profile…"); return; }
+        var d = lastProfile;
+        var badges = [
+          { id: "level", name: "Level Badge", desc: "Your current level (Lv." + (d.level || 1) + ")", earned: true },
+          { id: "host", name: "Host Badge", desc: "Hosted " + (d.livesHosted || 0) + " live(s)", earned: (d.livesHosted || 0) > 0 },
+          { id: "fan100", name: "100+ Fans Badge", desc: "Reach 100 fans (" + (d.followers || 0) + " now)", earned: (d.followers || 0) >= 100 },
+          { id: "vip", name: "VIP Badge", desc: "VIP membership (coming soon)", earned: false }
+        ];
+        $("badgesBody").innerHTML = badges.map(function(b){
+          var active = (d.activeBadge || "") === b.id;
+          return '<div class="pf-row"><div class="pf-mid"><b>' + escHtml(b.name) + (active ? " · Showing" : "") + '</b><span>' + escHtml(b.desc) + '</span></div>' +
+            (b.earned ? '<button class="pf-edit-btn" data-badge="' + b.id + '" type="button">' + (active ? "Showing" : "Show") + '</button>' : '<span class="pf-end">Locked</span>') + '</div>';
+        }).join("");
+        openSheet("badgesSheet");
+        $("badgesBody").querySelectorAll("[data-badge]").forEach(function(btn){
+          btn.addEventListener("click", function(){
+            var badge = btn.getAttribute("data-badge");
+            fetch("/api/badge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), badge: badge }) })
+              .then(function(r){ return r.json(); }).then(function(res){
+                if (res && res.ok) { if (lastProfile) lastProfile.activeBadge = badge; refreshProfile(); closeSheets(); toast("Badge updated on your profile."); }
+                else toast(res && res.error ? res.error : "Could not save.");
+              }).catch(function(){ toast("Could not save — check your connection."); });
+          });
+        });
+      });
+
+      /* --- v73: Fan Club --- */
+      $("scFanClubBtn").addEventListener("click", function(){
+        if (!lastProfile) { toast("Loading profile…"); return; }
+        var d = lastProfile;
+        var members = d.followersList || [];
+        var clubLevel = Math.min(10, Math.floor(members.length / 10) + 1);
+        $("fanClubBody").innerHTML =
+          '<div class="pf-row"><div class="pf-mid"><b>' + escHtml(myName()) + '\'s Fan Club</b><span>Fan Club Level ' + clubLevel + ' · ' + fmtFull(members.length) + ' members</span></div></div>' +
+          '<div class="pf-row"><div class="pf-mid"><b>How to join</b><span>Anyone who follows you becomes a fan club member. Following is free.</span></div></div>' +
+          '<div class="pf-row"><div class="pf-mid"><b>Fan Club Rules</b><span>Be kind in chat · No spam · Respect the host and other fans.</span></div></div>' +
+          '<div class="pf-row"><div class="pf-mid"><b>Activities</b><span>' + fmtFull(d.livesHosted || 0) + ' lives hosted · ' + fmtFull(d.giftsReceived || 0) + ' gifts received</span></div></div>' +
+          (members.length ? '<p class="bal-line" style="margin-top:.6rem">Members</p>' + members.slice(0, 20).map(function(n){
+            return '<div class="pf-row"><span class="pf-ava">' + escHtml(String(n).charAt(0).toUpperCase()) + '</span><div class="pf-mid"><b>' + escHtml(n) + '</b><span>Fan</span></div></div>';
+          }).join("") : '<p class="bal-line">No members yet. When someone follows you, they join your fan club.</p>');
+        openSheet("fanClubSheet");
+      });
+
+      /* --- v73: Live Schedule --- */
+      function loadSchedules(){
+        var list = $("scheduleList");
+        list.innerHTML = "<p class='bal-line'>Loading…</p>";
+        v73Fetch("/api/schedules?name=" + encodeURIComponent(myName())).then(function(s){
+          if (!s || !s.ok) { list.innerHTML = "<p class='bal-line'>Could not load — check your connection.</p>"; return; }
+          if (!s.schedules.length) { list.innerHTML = "<p class='bal-line'>No scheduled lives yet. Schedule your first live above — your followers will see it here.</p>"; return; }
+          list.innerHTML = s.schedules.map(function(x){
+            var past = (x.when || 0) < Date.now();
+            return '<div class="pf-row"><div class="pf-mid"><b>' + escHtml(x.title) + '</b><span>' + escHtml(x.date) + ' at ' + escHtml(x.time) + (past ? ' · Ended' : ' · Upcoming') + '</span></div>' +
+              '<button class="pf-edit-btn" data-sch-del="' + escHtml(x.id) + '" type="button">Delete</button></div>';
+          }).join("");
+          list.querySelectorAll("[data-sch-del]").forEach(function(btn){
+            btn.addEventListener("click", function(){
+              fetch("/api/schedule/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), id: btn.getAttribute("data-sch-del") }) })
+                .then(function(r){ return r.json(); }).then(function(res){
+                  if (res && res.ok) { toast("Schedule deleted."); loadSchedules(); }
+                  else toast(res && res.error ? res.error : "Could not delete.");
+                }).catch(function(){ toast("Could not delete — check your connection."); });
+            });
+          });
+        }).catch(function(){ list.innerHTML = "<p class='bal-line'>Could not load — check your connection.</p>"; });
+      }
+      $("scScheduleBtn").addEventListener("click", function(){
+        if (v73NeedLogin()) return;
+        openSheet("scheduleSheet");
+        loadSchedules();
+      });
+      $("schCreateBtn").addEventListener("click", function(){
+        if (v73NeedLogin()) return;
+        var title = $("schTitle").value.trim(), date = $("schDate").value, time = $("schTime").value;
+        if (!title || !date || !time) { toast("Please enter a title, date and time."); return; }
+        fetch("/api/schedule", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), title: title, date: date, time: time }) })
+          .then(function(r){ return r.json(); }).then(function(d){
+            if (d && d.ok) { toast("Live scheduled for " + date + " at " + time + "."); $("schTitle").value = ""; $("schDate").value = ""; $("schTime").value = ""; loadSchedules(); }
+            else toast(d && d.error ? d.error : "Could not schedule.");
+          }).catch(function(){ toast("Could not schedule — check your connection."); });
+      });
+
+      /* --- v73: Location settings --- */
+      $("menuLocationRow").addEventListener("click", function(){
+        if (!lastProfile) { toast("Loading profile…"); return; }
+        var d = lastProfile;
+        $("locationSheetText").textContent = (d.locationOn && (d.city || d.country)) ? ((d.city ? d.city + ", " : "") + d.country) : "Location off";
+        $("locationSheetBtn").checked = !!d.locationOn;
+        $("locationBody").innerHTML =
+          '<div class="pf-row"><div class="pf-mid"><b>Country / City</b><span>' + ((d.city || d.country) ? escHtml((d.city ? d.city + ", " : "") + d.country) : "Not set — turn location on and allow it in your browser") + '</span></div></div>' +
+          '<div class="pf-row"><div class="pf-mid"><b>Privacy</b><span>Your precise location is never shown publicly. Only your city and country appear, and only when location is on.</span></div></div>';
+        openSheet("locationSheet");
+      });
+      $("locationSheetBtn").addEventListener("change", function(){ locationToggle(this.checked); });
+
+      /* --- v73: Invite Friends --- */
+      $("menuInviteBtn").addEventListener("click", function(){
+        if (v73NeedLogin()) return;
+        $("inviteBody").innerHTML = "<p class='bal-line'>Loading…</p>";
+        openSheet("inviteSheet");
+        v73Fetch("/api/referral?name=" + encodeURIComponent(myName())).then(function(r){
+          if (!r || !r.ok) { $("inviteBody").innerHTML = "<p class='bal-line'>Could not load — check your connection.</p>"; return; }
+          var link = window.location.origin + "/?ref=" + encodeURIComponent(r.code);
+          var referred = r.referred || [];
+          $("inviteBody").innerHTML =
+            '<div class="pf-row"><div class="pf-mid"><b>Your referral code</b><span>' + escHtml(r.code) + '</span></div><button class="pf-edit-btn" id="inviteCopyCodeBtn" type="button">Copy</button></div>' +
+            '<div class="pf-row"><div class="pf-mid"><b>Invitation link</b><span style="word-break:break-all">' + escHtml(link) + '</span></div><button class="pf-edit-btn" id="inviteCopyLinkBtn" type="button">Copy</button></div>' +
+            '<div class="pf-row"><div class="pf-mid"><b>Share</b><span>Send your link to friends — when they sign up with your code and host their first live, you earn +500 coins.</span></div><button class="pf-edit-btn" id="inviteShareBtn" type="button">Share</button></div>' +
+            '<p class="bal-line" style="margin-top:.6rem">Rewards are granted only after the verified condition (your friend hosts their first live).</p>' +
+            (referred.length ? '<p class="bal-line">Referred friends</p>' + referred.map(function(x){
+              return '<div class="pf-row"><span class="pf-ava">' + escHtml(String(x.name).charAt(0).toUpperCase()) + '</span><div class="pf-mid"><b>' + escHtml(x.name) + '</b><span>' + (x.rewarded ? "Reward paid (+500 coins)" : (x.livesHosted > 0 ? "Hosted a live — reward pending" : "Signed up — waiting for first live")) + '</span></div></div>';
+            }).join("") : '<p class="bal-line">No one has used your code yet.</p>');
+          var cc = $("inviteCopyCodeBtn"), cl = $("inviteCopyLinkBtn"), sh = $("inviteShareBtn");
+          function copyText(t, msg){ if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){ toast(msg); }, function(){ toast(msg + ": " + t); }); else toast(msg + ": " + t); }
+          if (cc) cc.addEventListener("click", function(){ copyText(r.code, "Referral code copied."); });
+          if (cl) cl.addEventListener("click", function(){ copyText(link, "Invitation link copied."); });
+          if (sh) sh.addEventListener("click", function(){
+            var text = "Join me on Chai Live! Use my code " + r.code + " — " + link;
+            if (navigator.share) navigator.share({ title: "Chai Live", text: text, url: link }).catch(function(){});
+            else copyText(text, "Invitation copied — share it anywhere.");
+          });
+        }).catch(function(){ $("inviteBody").innerHTML = "<p class='bal-line'>Could not load — check your connection.</p>"; });
+      });
+
+      /* --- v73: Help & Support --- */
+      var HELP_FAQ = [
+        ["How do I go live?", "Tap Go Live in the bottom bar, write a title, choose a mode (Multi-guest, LIVE or Audio) and tap Go Live. Your room appears in everyone's Home feed."],
+        ["How do I earn coins?", "You get 500 free coins every day from your Profile (Daily Task / Recharge). New accounts start with 5,000 coins."],
+        ["How do gifts and beans work?", "Send gifts in a live room with coins. The host earns beans equal to the gift value, plus XP."],
+        ["Why can't I hear a guest?", "Check that your mic is on and the guest's mic is on. If a guest is muted by the host, they cannot unmute themselves."],
+        ["How do I change my photo?", "Tap the camera button on your profile picture, or Edit Profile → Change Photo."],
+        ["How do I report someone?", "Open their profile → Report, or use Settings → Reports to see reports you sent."]
+      ];
+      function renderHelp(){
+        var body = $("helpBody");
+        document.querySelectorAll("#helpTabs .pf-tab").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-htab") === helpTab); });
+        if (helpTab === "faq") {
+          body.innerHTML = HELP_FAQ.map(function(f){
+            return '<div class="pf-row"><div class="pf-mid"><b>' + escHtml(f[0]) + '</b><span>' + escHtml(f[1]) + '</span></div></div>';
+          }).join("") + '<p class="bal-line" style="margin-top:.6rem">Still stuck? Submit a ticket — we read every one.</p>';
+          return;
+        }
+        if (helpTab === "ticket") {
+          body.innerHTML =
+            '<div class="field"><label for="ticketCat">Category</label><select id="ticketCat"><option>General</option><option>Account Help</option><option>Payment Support</option><option>Report a Problem</option><option>Complaint</option></select></div>' +
+            '<div class="field"><label for="ticketSubject">Subject</label><input type="text" id="ticketSubject" maxlength="120" placeholder="Short title" /></div>' +
+            '<div class="field"><label for="ticketMsg">Describe the problem</label><textarea id="ticketMsg" maxlength="1000" rows="4" placeholder="Tell us what happened…"></textarea></div>' +
+            '<button class="btn-live" id="ticketSubmitBtn" type="button">Submit Ticket</button>';
+          $("ticketSubmitBtn").addEventListener("click", function(){
+            if (v73NeedLogin()) return;
+            var cat = $("ticketCat").value, sub = $("ticketSubject").value.trim(), msg = $("ticketMsg").value.trim();
+            if (!sub || !msg) { toast("Please enter a subject and describe the problem."); return; }
+            fetch("/api/ticket", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), category: cat, subject: sub, message: msg }) })
+              .then(function(r){ return r.json(); }).then(function(d){
+                if (d && d.ok) { toast("Ticket submitted: " + d.ticket.id); helpTab = "mine"; renderHelp(); }
+                else toast(d && d.error ? d.error : "Could not submit.");
+              }).catch(function(){ toast("Could not submit — check your connection."); });
+          });
+          return;
+        }
+        body.innerHTML = "<p class='bal-line'>Loading…</p>";
+        v73Fetch("/api/tickets?name=" + encodeURIComponent(myName())).then(function(t){
+          if (!t || !t.ok) { body.innerHTML = "<p class='bal-line'>Could not load — check your connection.</p>"; return; }
+          if (!t.tickets.length) { body.innerHTML = "<p class='bal-line'>No tickets yet. Submit one from the Submit Ticket tab.</p>"; return; }
+          body.innerHTML = t.tickets.map(function(x){
+            return '<div class="pf-row"><div class="pf-mid"><b>' + escHtml(x.subject) + '</b><span>' + escHtml(x.category) + ' · ' + fmtDate(x.createdAt) + ' · ' + escHtml(x.id) + '</span></div><div class="pf-end">' + escHtml(x.status) + '</div></div>';
+          }).join("");
+        }).catch(function(){ body.innerHTML = "<p class='bal-line'>Could not load — check your connection.</p>"; });
+      }
+      document.querySelectorAll("#helpTabs .pf-tab").forEach(function(b){
+        b.addEventListener("click", function(){ helpTab = b.getAttribute("data-htab"); renderHelp(); });
+      });
+      $("menuHelpBtn").addEventListener("click", function(){
+        if (v73NeedLogin()) return;
+        helpTab = "faq"; renderHelp(); openSheet("helpSheet");
+      });
+
+      /* --- v73: My Past Lives (full list) --- */
+      function openPastLives(){
+        if (v73NeedLogin()) return;
+        $("pastLivesBody").innerHTML = "<p class='bal-line'>Loading…</p>";
+        openSheet("pastLivesSheet");
+        v73Fetch("/api/lives?name=" + encodeURIComponent(myName())).then(function(l){
+          if (!l || !l.ok) { $("pastLivesBody").innerHTML = "<p class='bal-line'>Could not load — check your connection.</p>"; return; }
+          if (!l.lives.length) { $("pastLivesBody").innerHTML = "<p class='bal-line'>No past lives yet. Your finished lives will appear here with date, duration, viewers, likes and gifts.</p>"; return; }
+          $("pastLivesBody").innerHTML = l.lives.map(function(x){
+            return '<div class="pf-row"><div class="pf-mid"><b>' + escHtml(x.title || "Live") + '</b><span>' + fmtDate(x.date) + ' · ' + fmtDur(x.durationSec) + '</span></div><div class="pf-end">' + fmtFull(x.viewers || 0) + ' viewers<span>' + fmtFull(x.likes || 0) + ' likes · ' + fmtFull(x.gifts || 0) + ' gifts</span></div></div>';
+          }).join("") + '<p class="bal-line" style="margin-top:.6rem">Replays are not available — live video is not recorded on this app.</p>';
+        }).catch(function(){ $("pastLivesBody").innerHTML = "<p class='bal-line'>Could not load — check your connection.</p>"; });
+      }
+      $("menuPastLives").addEventListener("click", openPastLives);
+      /* v73: inline past lives preview bhi server history se bharein */
+      function renderServerHistory(){
+        if (v73NeedLogin()) return;
+        v73Fetch("/api/lives?name=" + encodeURIComponent(myName())).then(function(l){
+          if (!l || !l.ok || !l.lives.length) return;
+          var list = $("historyList");
+          if (!list) return;
+          list.innerHTML = l.lives.slice(0, 5).map(function(x){
+            return '<div class="hist-item"><div>' + escHtml(x.title || "Live") + '<br><span>' + fmtDate(x.date) + ' · ' + fmtDur(x.durationSec) + ' · ' + fmtFull(x.viewers || 0) + ' viewers · ' + fmtFull(x.likes || 0) + ' likes</span></div></div>';
+          }).join("");
+          var pv = $("pastLivesVal"); if (pv) pv.textContent = fmtFull(l.lives.length) + " lives";
+        }).catch(function(){});
+      }
+
+      /* --- v73: Likes stat --- */
+      $("statLikesWrap").addEventListener("click", function(){
+        if (!lastProfile) { toast("Loading profile…"); return; }
+        toast("Total likes received: " + fmtFull(lastProfile.likesReceived || 0) + " — likes from all your lives.");
+      });
+
+      /* --- v73: Ranking (full page) --- */
+      function loadRanking(){
+        var list = $("rankingList");
+        list.innerHTML = "<p class='bal-line'>Loading…</p>";
+        document.querySelectorAll("#rankingPeriodTabs .pf-tab").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-period") === rankingPeriod); });
+        document.querySelectorAll("#rankingCatTabs .pf-tab").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-cat") === rankingCat); });
+        v73Fetch("/api/leaderboard?period=" + encodeURIComponent(rankingPeriod)).then(function(d){
+          if (!d || !d.ok) { list.innerHTML = "<p class='bal-line'>Could not load — check your connection.</p>"; return; }
+          var arr = rankingCat === "hosts" ? d.hosts : (rankingCat === "gifters" ? d.gifters : d.fans);
+          if (!arr.length) { list.innerHTML = "<p class='bal-line'>No users yet.</p>"; return; }
+          list.innerHTML = arr.map(function(u, i){
+            var sub = rankingCat === "hosts" ? ("Lv." + (u.level || 1) + " · " + fmtFull(u.xp || 0) + " XP · " + fmtFull(u.livesHosted || 0) + " lives") :
+              (rankingCat === "gifters" ? ("Lv." + (u.level || 1) + " · " + fmtFull(u.count || 0) + " gifts sent") : (fmtFull(u.followers || 0) + " fans · Lv." + (u.level || 1)));
+            var main = rankingCat === "hosts" ? fmtFull(u.xp || 0) + " XP" : (rankingCat === "gifters" ? fmtFull(u.total || 0) + " coins" : fmtFull(u.followers || 0) + " fans");
+            var ava = u.avatar ? '<span class="pf-ava"><img src="' + escHtml(u.avatar) + '" alt="" /></span>' : '<span class="pf-ava">' + escHtml(String(u.name).charAt(0).toUpperCase()) + '</span>';
+            return '<div class="pf-row"><span class="pf-rank-num' + (i < 3 ? " top" : "") + '">' + (i + 1) + '</span>' + ava + '<div class="pf-mid"><b>' + escHtml(u.name) + '</b><span>' + escHtml(sub) + '</span></div><div class="pf-end">' + escHtml(main) + '</div></div>';
+          }).join("");
+        }).catch(function(){ list.innerHTML = "<p class='bal-line'>Could not load — check your connection.</p>"; });
+      }
+      document.querySelectorAll("#rankingPeriodTabs .pf-tab").forEach(function(b){
+        b.addEventListener("click", function(){ rankingPeriod = b.getAttribute("data-period"); loadRanking(); });
+      });
+      document.querySelectorAll("#rankingCatTabs .pf-tab").forEach(function(b){
+        b.addEventListener("click", function(){ rankingCat = b.getAttribute("data-cat"); loadRanking(); });
+      });
+      $("menuRanking").addEventListener("click", function(){ showScreen("ranking"); loadRanking(); });
+      $("rankingBackBtn").addEventListener("click", function(){ showScreen("profile"); });
+
+      /* --- v73: Security & Privacy --- */
+      $("menuSecurityBtn").addEventListener("click", function(){ showScreen("security"); });
+      $("menuSettingsBtn").addEventListener("click", function(){ refreshProfile(); showScreen("settings"); });
+      $("securityBackBtn").addEventListener("click", function(){ showScreen("profile"); });
+      $("secChangePassBtn").addEventListener("click", function(){ showScreen("settings"); var ar = $("accountRow"); if (ar) ar.click(); });
+      $("secPrivacyBtn").addEventListener("click", function(){ showScreen("privacy-toggles"); });
+      $("secBlockedBtn").addEventListener("click", function(){ showScreen("blocked"); });
+      $("secReportsBtn").addEventListener("click", function(){ showScreen("reports"); });
+      $("deactivateBtn").addEventListener("click", function(){
+        if (v73NeedLogin()) return;
+        var pass = $("deactivatePass").value;
+        if (!pass) { toast("Please enter your password to confirm."); return; }
+        if (!confirm("Deactivate your account? You will not be able to log in until support reactivates it.")) return;
+        fetch("/api/deactivate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), password: pass }) })
+          .then(function(r){ return r.json(); }).then(function(d){
+            if (d && d.ok) { toast("Account deactivated."); $("deactivatePass").value = ""; }
+            else toast(d && d.error ? d.error : "Could not deactivate.");
+          }).catch(function(){ toast("Could not deactivate — check your connection."); });
+      });
+
+      /* --- v73: GO LIVE banner + menu Go Live --- */
+      $("goLiveBannerBtn").addEventListener("click", function(){ showScreen("golive"); });
+
+      /* --- v73: Explore --- */
+      function loadExplore(){
+        var grid = $("exploreRoomsGrid");
+        grid.innerHTML = "<p class='hist-empty'>Loading live rooms…</p>";
+        var rooms = (typeof liveFeed !== "undefined" && liveFeed) ? Object.keys(liveFeed).map(function(k){ return liveFeed[k]; }) : [];
+        if (!rooms.length) { grid.innerHTML = "<p class='hist-empty'>No one is live right now. Tap Go Live and be the first host!</p>"; }
+        else {
+          grid.innerHTML = rooms.slice(0, 12).map(function(r){
+            return '<div class="pf-row"><span class="pf-ava">' + escHtml(String(r.host || "?").charAt(0).toUpperCase()) + '</span><div class="pf-mid"><b>' + escHtml(r.title || "Live") + '</b><span>' + escHtml(r.host || "") + ' · ' + escHtml(r.cat || r.mode || "") + ' · ' + fmtFull(r.viewers || 0) + ' watching</span></div><button class="pf-edit-btn" data-explore-room="' + escHtml(r.roomId || r.id || "") + '" type="button">Join</button></div>';
+          }).join("");
+          grid.querySelectorAll("[data-explore-room]").forEach(function(btn){
+            btn.addEventListener("click", function(){
+              var id = btn.getAttribute("data-explore-room");
+              if (id && typeof joinChatRoom === "function") joinChatRoom(id);
+            });
+          });
+        }
+        var creators = $("exploreCreators");
+        creators.innerHTML = "<p class='hist-empty'>Loading creators…</p>";
+        v73Fetch("/api/ranking").then(function(d){
+          var arr = (d && d.ranking) || [];
+          if (!arr.length) { creators.innerHTML = "<p class='hist-empty'>No creators yet.</p>"; return; }
+          creators.innerHTML = arr.slice(0, 10).map(function(u){
+            return '<div class="pf-row"><span class="pf-ava">' + escHtml(String(u.name).charAt(0).toUpperCase()) + '</span><div class="pf-mid"><b>' + escHtml(u.name) + '</b><span>Lv.' + (u.level || 1) + ' · ' + fmtFull(u.followers || 0) + ' fans</span></div><button class="pf-edit-btn" data-explore-user="' + escHtml(u.name) + '" type="button">View</button></div>';
+          }).join("");
+          creators.querySelectorAll("[data-explore-user]").forEach(function(btn){
+            btn.addEventListener("click", function(){ if (typeof openUserMenu === "function") openUserMenu(btn.getAttribute("data-explore-user")); });
+          });
+        }).catch(function(){ creators.innerHTML = "<p class='hist-empty'>Could not load creators — check your connection.</p>"; });
+      }
+
+      /* --- v73: Messages (DMs) --- */
+      function refreshDmBadge(){
+        if (v73NeedLogin()) return;
+        v73Fetch("/api/dms?name=" + encodeURIComponent(myName())).then(function(d){
+          if (!d || !d.ok) return;
+          var total = (d.conversations || []).reduce(function(s, c){ return s + (c.unread || 0); }, 0);
+          var badge = $("msgNavBadge");
+          if (badge) { badge.textContent = total > 99 ? "99+" : String(total); badge.style.display = total > 0 ? "" : "none"; }
+          var bell = $("profileBellBadge");
+          if (bell) { bell.textContent = total > 99 ? "99+" : String(total); bell.style.display = total > 0 ? "" : "none"; }
+        }).catch(function(){});
+      }
+      function loadDmList(){
+        var list = $("dmList");
+        list.innerHTML = "<p class='hist-empty'>Loading conversations…</p>";
+        $("dmListView").style.display = "";
+        $("dmThreadView").style.display = "none";
+        dmThreadWith = null;
+        v73Fetch("/api/dms?name=" + encodeURIComponent(myName())).then(function(d){
+          if (!d || !d.ok) { list.innerHTML = "<p class='hist-empty'>Could not load — check your connection.</p>"; return; }
+          if (!d.conversations.length) {
+            list.innerHTML = "<p class='hist-empty'>No messages yet. Tap + New and message someone you follow.</p>";
+            return;
+          }
+          list.innerHTML = d.conversations.map(function(c){
+            return '<div class="pf-row" data-dm-with="' + escHtml(c.with) + '" style="cursor:pointer"><span class="pf-ava">' + escHtml(String(c.with).charAt(0).toUpperCase()) + '</span><div class="pf-mid"><b>' + escHtml(c.with) + '</b><span>' + escHtml(c.lastText || "") + '</span></div><div class="pf-end">' + (c.unread ? '<span class="pf-badge" style="position:static">' + c.unread + '</span>' : '') + '<span>' + fmtDate(c.lastTime) + '</span></div></div>';
+          }).join("");
+          list.querySelectorAll("[data-dm-with]").forEach(function(row){
+            row.addEventListener("click", function(){ loadDmThread(row.getAttribute("data-dm-with")); });
+          });
+        }).catch(function(){ list.innerHTML = "<p class='hist-empty'>Could not load — check your connection.</p>"; });
+      }
+      function loadDmThread(withUser, keepScroll){
+        dmThreadWith = withUser;
+        $("dmListView").style.display = "none";
+        $("dmThreadView").style.display = "";
+        $("dmThreadName").textContent = withUser;
+        var box = $("dmThreadMsgs");
+        box.innerHTML = "<p class='bal-line'>Loading…</p>";
+        v73Fetch("/api/dm?user=" + encodeURIComponent(myName()) + "&with=" + encodeURIComponent(withUser)).then(function(d){
+          if (!d || !d.ok) { box.innerHTML = "<p class='bal-line'>Could not load — check your connection.</p>"; return; }
+          if (!d.messages.length) { box.innerHTML = "<p class='bal-line'>No messages yet. Say hello!</p>"; }
+          else {
+            box.innerHTML = d.messages.map(function(m){
+              var me = m.from && m.from.toLowerCase() === myName().toLowerCase();
+              return '<div class="pf-dm-msg ' + (me ? "me" : "them") + '">' + escHtml(m.text) + '<small>' + fmtDate(m.time) + '</small></div>';
+            }).join("");
+          }
+          box.scrollTop = box.scrollHeight;
+          fetch("/api/dm/read", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user: myName(), with: withUser }) }).catch(function(){});
+          refreshDmBadge();
+        }).catch(function(){ box.innerHTML = "<p class='bal-line'>Could not load — check your connection.</p>"; });
+      }
+      $("dmBackBtn").addEventListener("click", function(){ loadDmList(); });
+      $("dmSendBtn").addEventListener("click", function(){
+        var text = $("dmInput").value.trim();
+        if (!text || !dmThreadWith) return;
+        $("dmInput").value = "";
+        fetch("/api/dm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from: myName(), to: dmThreadWith, text: text }) })
+          .then(function(r){ return r.json(); }).then(function(d){
+            if (d && d.ok) loadDmThread(dmThreadWith, true);
+            else toast(d && d.error ? d.error : "Could not send.");
+          }).catch(function(){ toast("Could not send — check your connection."); });
+      });
+      $("dmInput").addEventListener("keydown", function(e){ if (e.key === "Enter") { e.preventDefault(); $("dmSendBtn").click(); } });
+      $("dmNewBtn").addEventListener("click", function(){
+        if (!lastProfile || !(lastProfile.followingList || []).length) { toast("Follow someone first, then message them from here."); return; }
+        openFollowList("following");
+        toast("Pick someone from your Following list to message them.");
+      });
+
+      /* --- v73: showScreen hook — Explore/Messages/Profile load karein --- */
+      var _v73ShowScreen = showScreen;
+      showScreen = function(name){
+        _v73ShowScreen(name);
+        if (name === "explore") loadExplore();
+        if (name === "messages") loadDmList();
+        if (name === "profile") { refreshProfile(); renderServerHistory(); }
+      };
+
       $("followSheetCloseBtn").addEventListener("click", function(){ $("followSheet").classList.remove("open"); });
 
       /* v13: Location on/off — browser ki real location, city/country profile par. */
@@ -4693,6 +5840,61 @@
       /* v15: Notifications — sirf mobile app mein (web mein nahi ho sakti). */
       $("notificationsRow").addEventListener("click", function(){
         toast("Notifications come with the mobile app. This web version can't send them yet.");
+      });
+      /* v73: Settings additions — Language, Sound, Clear Cache, Terms, Community Guidelines. */
+      function v73SaveSettings(patch){
+        if (!currentUser) { toast("Log in first."); return; }
+        fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ name: myName() }, patch)) })
+          .then(function(r){ return r.json(); }).then(function(d){
+            if (d && d.ok) { if (lastProfile) Object.assign(lastProfile, patch); }
+            else toast(d && d.error ? d.error : "Could not save.");
+          }).catch(function(){ toast("Could not save — check your connection."); });
+      }
+      function v73ApplyLang(lang){
+        var nav = { en: ["Home", "Explore", "Go Live", "Messages", "Profile"], ur: ["ہوم", "تلاش", "لائیو", "پیغامات", "پروفائل"] };
+        var labels = nav[lang] || nav.en;
+        document.querySelectorAll(".tabbar .tab").forEach(function(t, i){
+          var txt = t.childNodes[t.childNodes.length - 1];
+          if (txt && txt.nodeType === 3) txt.textContent = " " + (labels[i] || "");
+        });
+        var lv = $("languageVal"); if (lv) lv.textContent = lang === "ur" ? "اردو" : "English";
+      }
+      $("languageRow").addEventListener("click", function(){
+        var next = (lastProfile && lastProfile.lang === "ur") ? "en" : "ur";
+        v73SaveSettings({ lang: next });
+        v73ApplyLang(next);
+        toast(next === "ur" ? "Language set to Urdu." : "Language set to English.");
+      });
+      $("soundRow").addEventListener("click", function(){
+        var next = !(lastProfile && lastProfile.soundOn !== false);
+        v73SaveSettings({ soundOn: next });
+        var sv = $("soundVal"); if (sv) sv.textContent = next ? "On" : "Off";
+        toast(next ? "Sound on." : "Sound off.");
+      });
+      $("clearCacheRow").addEventListener("click", function(){
+        if (!confirm("Clear cached data? Your account and login stay safe.")) return;
+        try {
+          if ("caches" in window) caches.keys().then(function(keys){ keys.forEach(function(k){ caches.delete(k); }); });
+          var keep = {};
+          try { keep.youni_user = localStorage.getItem("youni_user"); } catch (e) {}
+          try { localStorage.clear(); if (keep.youni_user) localStorage.setItem("youni_user", keep.youni_user); } catch (e) {}
+          if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(function(regs){ regs.forEach(function(r){ r.unregister(); }); });
+        } catch (e) {}
+        toast("Cache cleared — reloading…");
+        setTimeout(function(){ window.location.reload(); }, 800);
+      });
+      function v73ShowInfoDoc(title, text){
+        var h = document.querySelector("#screen-privacy h2");
+        var p = document.querySelector("#screen-privacy p.sub");
+        if (h) h.textContent = title;
+        if (p) p.textContent = text;
+        showScreen("privacy");
+      }
+      $("termsRow").addEventListener("click", function(){
+        v73ShowInfoDoc("Terms & Conditions", "By using Chai Live you agree to be kind and respectful in live rooms and chat. You must not share hateful, violent or sexual content, spam, or anyone else's private information. Gifts and coins are virtual items for fun — they have no cash value and cannot be withdrawn. Live video is never recorded by the app. Breaking these terms can lead to your account being blocked. Chai Live may update these terms at any time.");
+      });
+      $("communityRow").addEventListener("click", function(){
+        v73ShowInfoDoc("Community Guidelines", "Chai Live is a friendly community. Be kind to hosts and guests. No hate speech, no harassment, no spam, no adult content, and no sharing of personal information (phone numbers, addresses, passwords). Respect the host's room rules. If you see something wrong, report it from the user's profile. Repeated violations lead to blocks.");
       });
       /* v15: Account management screen + change password. */
       $("accountRow").addEventListener("click", function(){

@@ -1,66 +1,29 @@
-# Youni Live — Public (Render free hosting) — Deploy Guide
+# Chai Live — V73 (his number) — Profile Page Redesign + Full Functionality + NEW LOGO
 
-This folder has the SAME app as Youni Live v6, ready for the public internet.
-Your laptop version keeps working on your Wi-Fi exactly as before.
-Nothing here changes your laptop files.
+## Files in this zip (upload ONLY these to GitHub repo "youni-live")
+- index.html — profile redesign, 5-item nav, Explore/Messages/Ranking/Security screens, 14 sheets, new logo branding
+- server.js — bio/cover/likes/DM/schedules/lives/tickets/referral/leaderboard/settings endpoints
+- sw.js — cache v68 (new logo icons + favicon)
+- icon-192.png — NEW Chai Live logo (favicon + header + login)
+- icon-512.png — NEW Chai Live logo (PWA app icon)
+- icon-180.png — NEW Chai Live logo (Apple touch icon)
+- favicon.ico — NEW Chai Live logo (browser tab icon)
 
-## What you need (all free)
+## Deploy steps (same as before)
+1. GitHub repo "youni-live" — upload ONLY the files above (replace the old ones).
+2. Railway — add/change variable V73=1, press Deploy.
+3. After deploy, fully close the installed app (swipe from recents) and reopen it.
 
-1. A GitHub account — https://github.com (Sign up, free)
-2. A Render account — https://render.com (Sign up, free, no card needed)
+## What is new in V73
+- Profile Page: premium dark Bigo-style redesign (cover banner, gold crown DP, VIP + level badges, bio, 4 stats incl. Likes, wallet card, 5 shortcuts, menu list, GO LIVE banner).
+- Every button works: Edit Profile (bio/photo/cover), copy ID, notifications, VIP, level, wallet dashboard, gifts, achievements, badges, fan club, schedule, location, invite (referral +500 after friend's first live), help tickets, security, settings (language/sound/clear cache/terms/community).
+- Bottom nav: Home, Explore, Go Live, Messages (real DMs), Profile.
+- NEW LOGO everywhere: app icon, favicon, header, login/signup, profile top bar, splash (PWA). Brand text in gold + purple-pink gradient matching the logo.
+- Server: likes counter, past lives history, live schedule, DMs, wallet transactions, support tickets, referral rewards, leaderboard (hosts/gifters/fans, weekly/monthly), account deactivation.
+- Go Live setup: room privacy (Open/Invitation), speak-freely, chat on/off. Cover upload already worked (Gallery button).
 
-## Steps
-
-### A. Put the code on GitHub
-
-1. On GitHub, click the `+` (top right) → `New repository`.
-2. Name it `youni-live`. Keep it Public. Click `Create repository`.
-3. On the new repo page, click `uploading an existing file`.
-4. Select ALL files from THIS folder and upload them:
-   `index.html`, `server.js`, `package.json`, `package-lock.json`,
-   `manifest.webmanifest`, `sw.js`, `icon-180.png`, `icon-192.png`,
-   `icon-512.png`, `render.yaml`, `DEPLOY-README.md`, `.gitignore`
-   (Do NOT upload `node_modules`, `users.json`, `cert.pem`, `key.pem`
-   — those are not in this folder anyway.)
-5. Click `Commit changes`.
-
-### B. Create the web service on Render
-
-1. On Render, click `New +` → `Web Service`.
-2. Connect your GitHub account if asked, and select the `youni-live` repo.
-3. Settings (Render fills most of these in from `render.yaml`):
-   - Name: `youni-live`
-   - Build Command: `npm install`
-   - Start Command: `npm start`
-   - Instance Type: `Free`
-4. Click `Create Web Service`.
-5. Wait 2–5 minutes while it builds and deploys.
-6. When it says `Live`, open your public link — it looks like:
-   `https://youni-live-xxxx.onrender.com`
-   (The exact link is shown at the top of your Render dashboard.)
-
-## Use it
-
-- Open the public link on your laptop AND on your phone — from anywhere,
-  not just your Wi-Fi. Log in works, chat works, Go Live works.
-- The public link has a REAL certificate, so there is no "Not secure"
-  warning, and `Install` (Add to Home screen) should work properly.
-- IMPORTANT: this is a NEW server. Your laptop accounts do NOT move here.
-  Sign up again on the public link with your name and password.
-
-## Free tier limits (Render, checked November 2026)
-
-- The app SLEEPS after 15 minutes with no visitors. The first visitor
-  after that waits about 1 minute while it wakes up. This is normal.
-- 750 free hours per month per workspace — one app running all month fits.
-- 512 MB memory, shared CPU, 5 GB bandwidth per month.
-- NO saved data survives a restart: accounts live in `users.json` on the
-  server's disk, and Render's free tier wipes the disk on every restart
-  or redeploy. If one day your login stops working, just Sign up again
-  with the same name.
-- Video between different networks uses Google's free STUN server.
-  It works in most cases, but not on every network (some strict office
-  or mobile networks still block it). A paid TURN server would fix the
-  rest — that is a later step, not needed now.
-- Sources: render.com/docs/free and render.com/pricing, plus independent
-  2026 reviews of Render's free tier.
+## Honest limits
+- Real coin purchase / VIP purchase: coming soon (needs a payment method — no bank card yet). Daily 500 free coins still works.
+- Live video replays: not available (video is never recorded).
+- Camera 9:16 full-screen: DEFERRED by user (do later).
+- APK song playback + audio-room seat redesign: DEFERRED by user.

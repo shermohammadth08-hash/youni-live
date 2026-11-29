@@ -74,6 +74,47 @@ function saveGiftLog(list){
   try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(GIFTS_FILE, JSON.stringify(list)); return true; } catch (e) { console.error("gifts.json save nahi hua:", e.message); return false; }
 }
 let giftLogCache = loadGiftLog();
+// v73: schedules (live schedule), lives history (past lives), DMs, wallet transactions.
+const SCHEDULES_FILE = path.join(DATA_DIR, "schedules.json");
+function loadSchedules(){ try { const s = JSON.parse(fs.readFileSync(SCHEDULES_FILE, "utf8")); return Array.isArray(s) ? s : []; } catch (e) { return []; } }
+function saveSchedules(list){ try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(SCHEDULES_FILE, JSON.stringify(list)); return true; } catch (e) { console.error("schedules.json save nahi hua:", e.message); return false; } }
+const LIVES_FILE = path.join(DATA_DIR, "lives.json");
+function loadLives(){ try { const s = JSON.parse(fs.readFileSync(LIVES_FILE, "utf8")); return Array.isArray(s) ? s : []; } catch (e) { return []; } }
+function saveLives(list){ try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(LIVES_FILE, JSON.stringify(list)); return true; } catch (e) { console.error("lives.json save nahi hua:", e.message); return false; } }
+const DMS_FILE = path.join(DATA_DIR, "dms.json");
+function loadDMs(){ try { const s = JSON.parse(fs.readFileSync(DMS_FILE, "utf8")); return (s && typeof s === "object" && !Array.isArray(s)) ? s : {}; } catch (e) { return {}; } }
+function saveDMs(obj){ try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(DMS_FILE, JSON.stringify(obj)); return true; } catch (e) { console.error("dms.json save nahi hua:", e.message); return false; } }
+const TX_FILE = path.join(DATA_DIR, "transactions.json");
+function loadTx(){ try { const s = JSON.parse(fs.readFileSync(TX_FILE, "utf8")); return Array.isArray(s) ? s : []; } catch (e) { return []; } }
+function saveTx(list){ try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(TX_FILE, JSON.stringify(list)); return true; } catch (e) { console.error("transactions.json save nahi hua:", e.message); return false; } }
+let txCache = loadTx();
+function logTx(user, type, amount, text){ if (!user) return; txCache.push({ user: user, type: type, amount: amount, text: text, time: Date.now() }); if (txCache.length > 5000) txCache.splice(0, txCache.length - 5000); saveTx(txCache); }
+const COVER_DIR = path.join(DATA_DIR, "covers"); // v73: profile cover photos
+// v73: support tickets (Help & Support).
+const TICKETS_FILE = path.join(DATA_DIR, "tickets.json");
+function loadTickets(){ try { const s = JSON.parse(fs.readFileSync(TICKETS_FILE, "utf8")); return Array.isArray(s) ? s : []; } catch (e) { return []; } }
+function saveTickets(list){ try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(TICKETS_FILE, JSON.stringify(list)); return true; } catch (e) { console.error("tickets.json save nahi hua:", e.message); return false; } }
+// v73: likesReceived — host ke total likes (profile stats). Debounced save (har like par file write na ho).
+const likesDelta = {};
+let likesFlushTimer = null;
+function flushLikes(){
+  likesFlushTimer = null;
+  const names = Object.keys(likesDelta);
+  if (!names.length) return;
+  const users = loadUsers();
+  let changed = false;
+  names.forEach(function(n){
+    const k = findUserKey(users, n);
+    if (k) { normalizeUser(users[k], users); users[k].likesReceived = (users[k].likesReceived || 0) + (likesDelta[n] || 0); changed = true; }
+    delete likesDelta[n];
+  });
+  if (changed) saveUsers(users);
+}
+function bumpLikesReceived(hostName){
+  if (!hostName) return;
+  likesDelta[hostName] = (likesDelta[hostName] || 0) + 1;
+  if (!likesFlushTimer) likesFlushTimer = setTimeout(flushLikes, 5000);
+}
 function todayStr() { return new Date().toISOString().slice(0, 10); }
 // v13: Har account ko Bigo jaisa number ID milta hai (9 digit) — naam nahi.
 // Purane users ko pehli dafa milne par ID aur follow/location fields de dein.
@@ -104,6 +145,19 @@ function normalizeUser(u, users) {
   if (typeof u.hideActive !== "boolean") { u.hideActive = false; changed = true; }
   if (typeof u.dndStrangers !== "boolean") { u.dndStrangers = false; changed = true; }
   if (typeof u.lastSeen !== "number") { u.lastSeen = 0; changed = true; }
+  if (typeof u.bio !== "string") { u.bio = ""; changed = true; } // v73: profile bio
+  if (typeof u.cover !== "string") { u.cover = ""; changed = true; } // v73: profile cover photo
+  if (typeof u.likesReceived !== "number") { u.likesReceived = 0; changed = true; } // v73: total likes (profile stats)
+  if (typeof u.activeBadge !== "string") { u.activeBadge = ""; changed = true; } // v73: profile par dikhane wala badge
+  if (typeof u.deactivated !== "boolean") { u.deactivated = false; changed = true; } // v73: account deactivation
+  if (typeof u.referredBy !== "string") { u.referredBy = ""; changed = true; } // v73: referral — kis ne invite kiya
+  if (typeof u.refRewarded !== "boolean") { u.refRewarded = false; changed = true; } // v73: referral reward diya gaya ya nahi
+  if (typeof u.lang !== "string") { u.lang = "en"; changed = true; } // v73: language setting
+  if (typeof u.notifFollows !== "boolean") { u.notifFollows = true; changed = true; } // v73: notification settings
+  if (typeof u.notifGifts !== "boolean") { u.notifGifts = true; changed = true; }
+  if (typeof u.notifLikes !== "boolean") { u.notifLikes = true; changed = true; }
+  if (typeof u.notifMessages !== "boolean") { u.notifMessages = true; changed = true; }
+  if (typeof u.soundOn !== "boolean") { u.soundOn = true; changed = true; } // v73: sound setting
   return changed ? u : null;
 }
 // v14: Level — har 100 XP par ek level, Level 1 se shuru, zyada se zyada 100.
@@ -320,6 +374,351 @@ function handleGetAvatar(req, res) {
     res.end(data);
   });
 }
+
+// v73: Profile cover photo serve karna (avatars jaisa).
+function handleGetCover(req, res) {
+  const file = req.url.slice("/covers/".length).split("?")[0];
+  if (!/^[a-z0-9_-]+\.(jpg|png)$/.test(file)) { res.writeHead(404); res.end("Not found"); return; }
+  const full = path.join(COVER_DIR, file);
+  fs.readFile(full, (err, data) => {
+    if (err) { res.writeHead(404); res.end("Not found"); return; }
+    res.writeHead(200, { "Content-Type": file.endsWith(".png") ? "image/png" : "image/jpeg", "Cache-Control": "public, max-age=86400" });
+    res.end(data);
+  });
+}
+
+// v73: Bio update karna (max 150 chars).
+function handleBio(data, res) {
+  const name = cleanName(data.name);
+  const bio = typeof data.bio === "string" ? data.bio.slice(0, 150) : "";
+  if (!name) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
+  const users = loadUsers();
+  const key = findUserKey(users, name);
+  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name — please sign up first." });
+  normalizeUser(users[key], users);
+  users[key].bio = bio;
+  if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Bio could not be saved — please try again." });
+  sendJSON(res, 200, { ok: true, bio: bio });
+}
+
+// v73: Cover photo upload (avatar jaisa — 1200x400 tak resize client karta hai).
+function handleCover(data, res) {
+  const name = cleanName(data.name);
+  if (!name) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
+  const image = typeof data.image === "string" ? data.image : "";
+  const m = image.match(/^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/);
+  if (!m) return sendJSON(res, 400, { ok: false, error: "Please choose a cover photo." });
+  const buf = Buffer.from(m[2], "base64");
+  if (buf.length > 400 * 1024) return sendJSON(res, 400, { ok: false, error: "Cover photo is too big." });
+  const users = loadUsers();
+  const key = findUserKey(users, name);
+  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name — please sign up first." });
+  const safe = key.toLowerCase().replace(/[^a-z0-9]/g, "") || "user";
+  const ext = m[1] === "png" ? "png" : "jpg";
+  try {
+    fs.mkdirSync(COVER_DIR, { recursive: true });
+    fs.writeFileSync(path.join(COVER_DIR, safe + "." + ext), buf);
+    const other = ext === "jpg" ? "png" : "jpg";
+    try { fs.unlinkSync(path.join(COVER_DIR, safe + "." + other)); } catch (e) {}
+  } catch (e) { return sendJSON(res, 500, { ok: false, error: "Could not save the cover photo." }); }
+  users[key].cover = "/covers/" + safe + "." + ext;
+  saveUsers(users);
+  sendJSON(res, 200, { ok: true, cover: users[key].cover });
+}
+
+// v73: Profile par dikhane wala badge choose karna (sirf kamaya hua badge).
+function handleBadge(data, res) {
+  const name = cleanName(data.name);
+  const badge = typeof data.badge === "string" ? data.badge.trim() : "";
+  if (!name) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
+  const users = loadUsers();
+  const key = findUserKey(users, name);
+  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name — please sign up first." });
+  normalizeUser(users[key], users);
+  const earned = ["", "level"];
+  if ((users[key].livesHosted || 0) > 0) earned.push("host");
+  if ((users[key].followers || []).length >= 100) earned.push("fan100");
+  if (!earned.includes(badge)) return sendJSON(res, 400, { ok: false, error: "This badge is not earned yet." });
+  users[key].activeBadge = badge;
+  if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Badge could not be saved — please try again." });
+  sendJSON(res, 200, { ok: true, activeBadge: badge });
+}
+
+// v73: Live Schedule — naya scheduled live banana.
+function handleSchedule(data, res) {
+  const name = cleanName(data.name);
+  const title = typeof data.title === "string" ? data.title.trim().slice(0, 80) : "";
+  const date = typeof data.date === "string" ? data.date.trim() : "";
+  const time = typeof data.time === "string" ? data.time.trim() : "";
+  if (!name) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
+  if (!title) return sendJSON(res, 400, { ok: false, error: "Please enter a live title." });
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return sendJSON(res, 400, { ok: false, error: "Please choose a valid date and time." });
+  const when = new Date(date + "T" + time + ":00").getTime();
+  if (isNaN(when) || when < Date.now() - 60000) return sendJSON(res, 400, { ok: false, error: "Please choose a future date and time." });
+  const users = loadUsers();
+  const key = findUserKey(users, name);
+  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name — please sign up first." });
+  const list = loadSchedules();
+  const item = { id: "sch_" + Date.now().toString(36) + Math.floor(Math.random() * 1000), host: key, title: title, date: date, time: time, when: when, createdAt: Date.now() };
+  list.push(item);
+  if (!saveSchedules(list)) return sendJSON(res, 500, { ok: false, error: "Schedule could not be saved — please try again." });
+  sendJSON(res, 200, { ok: true, schedule: item });
+}
+
+// v73: Live Schedule — scheduled live delete karna.
+function handleScheduleDelete(data, res) {
+  const name = cleanName(data.name);
+  const id = typeof data.id === "string" ? data.id : "";
+  if (!name || !id) return sendJSON(res, 400, { ok: false, error: "Missing information." });
+  const list = loadSchedules();
+  const idx = list.findIndex(function(s){ return s && s.id === id && s.host && s.host.toLowerCase() === name.toLowerCase(); });
+  if (idx < 0) return sendJSON(res, 400, { ok: false, error: "Schedule not found." });
+  list.splice(idx, 1);
+  if (!saveSchedules(list)) return sendJSON(res, 500, { ok: false, error: "Could not delete — please try again." });
+  sendJSON(res, 200, { ok: true });
+}
+
+// v73: Live Schedule list (upcoming + past).
+function handleGetSchedules(req, res) {
+  let q = {};
+  try { q = Object.fromEntries(new URL(req.url, "http://localhost").searchParams.entries()); } catch (e) { q = {}; }
+  const name = (q.name || "").trim();
+  if (!name) return sendJSON(res, 400, { ok: false, error: "Name is required." });
+  const list = loadSchedules().filter(function(s){ return s && s.host && s.host.toLowerCase() === name.toLowerCase(); }).sort(function(a, b){ return (a.when || 0) - (b.when || 0); });
+  sendJSON(res, 200, { ok: true, schedules: list });
+}
+
+// v73: My Past Lives — server par save ki hui live history.
+function handleGetLives(req, res) {
+  let q = {};
+  try { q = Object.fromEntries(new URL(req.url, "http://localhost").searchParams.entries()); } catch (e) { q = {}; }
+  const name = (q.name || "").trim();
+  if (!name) return sendJSON(res, 400, { ok: false, error: "Name is required." });
+  const list = loadLives().filter(function(l){ return l && l.host && l.host.toLowerCase() === name.toLowerCase(); }).sort(function(a, b){ return (b.date || 0) - (a.date || 0); }).slice(0, 100);
+  sendJSON(res, 200, { ok: true, lives: list });
+}
+
+// v73: My Gifts — mile hue gifts (sender, gift, value, time).
+function handleGetGiftsReceived(req, res) {
+  let q = {};
+  try { q = Object.fromEntries(new URL(req.url, "http://localhost").searchParams.entries()); } catch (e) { q = {}; }
+  const name = (q.name || "").trim();
+  if (!name) return sendJSON(res, 400, { ok: false, error: "Name is required." });
+  const list = giftLogCache.filter(function(g){ return g && g.to && g.to.toLowerCase() === name.toLowerCase(); }).sort(function(a, b){ return (b.time || 0) - (a.time || 0); }).slice(0, 200);
+  const totalValue = list.reduce(function(s, g){ return s + (g.cost || 0); }, 0);
+  sendJSON(res, 200, { ok: true, gifts: list, count: list.length, totalValue: totalValue });
+}
+
+// v73: DMs — conversation list (aakhri message + unread count).
+function handleGetDMs(req, res) {
+  let q = {};
+  try { q = Object.fromEntries(new URL(req.url, "http://localhost").searchParams.entries()); } catch (e) { q = {}; }
+  const name = (q.name || "").trim();
+  if (!name) return sendJSON(res, 400, { ok: false, error: "Name is required." });
+  const dms = loadDMs();
+  const me = name.toLowerCase();
+  const convs = [];
+  Object.keys(dms).forEach(function(key){
+    const parts = key.split("|");
+    if (parts.length !== 2) return;
+    if (parts[0] !== me && parts[1] !== me) return;
+    const other = parts[0] === me ? parts[1] : parts[0];
+    const msgs = dms[key] || [];
+    if (!msgs.length) return;
+    const last = msgs[msgs.length - 1];
+    const unread = msgs.filter(function(m){ return m && m.to && String(m.to).toLowerCase() === me && !m.read; }).length;
+    convs.push({ with: other, lastText: last.text || "", lastTime: last.time || 0, unread: unread });
+  });
+  convs.sort(function(a, b){ return (b.lastTime || 0) - (a.lastTime || 0); });
+  sendJSON(res, 200, { ok: true, conversations: convs });
+}
+
+// v73: DM thread (do users ke beech ke messages).
+function handleGetDM(req, res) {
+  let q = {};
+  try { q = Object.fromEntries(new URL(req.url, "http://localhost").searchParams.entries()); } catch (e) { q = {}; }
+  const user = (q.user || "").trim().toLowerCase();
+  const withUser = (q.with || "").trim().toLowerCase();
+  if (!user || !withUser) return sendJSON(res, 400, { ok: false, error: "Missing information." });
+  const dms = loadDMs();
+  const key = [user, withUser].sort().join("|");
+  const msgs = (dms[key] || []).slice(-200);
+  sendJSON(res, 200, { ok: true, messages: msgs });
+}
+
+// v73: DM bhejna (sirf real accounts ko; blocked users ko nahi).
+function handleDM(data, res) {
+  const from = cleanName(data.from);
+  const to = cleanName(data.to);
+  const text = typeof data.text === "string" ? data.text.trim().slice(0, 500) : "";
+  if (!from || !to) return sendJSON(res, 400, { ok: false, error: "Missing information." });
+  if (!text) return sendJSON(res, 400, { ok: false, error: "Please type a message." });
+  if (from.toLowerCase() === to.toLowerCase()) return sendJSON(res, 400, { ok: false, error: "You cannot message yourself." });
+  const users = loadUsers();
+  const fromKey = findUserKey(users, from);
+  const toKey = findUserKey(users, to);
+  if (!fromKey) return sendJSON(res, 400, { ok: false, error: "Please sign up first." });
+  if (!toKey) return sendJSON(res, 400, { ok: false, error: "User not found — only real accounts can be messaged." });
+  normalizeUser(users[fromKey], users);
+  normalizeUser(users[toKey], users);
+  const blocks = loadBlocks();
+  const blocked = (blocks[toKey] || []).some(function(b){ return b && b.toLowerCase() === fromKey.toLowerCase(); });
+  if (blocked) return sendJSON(res, 400, { ok: false, error: "This user has blocked you." });
+  if (users[toKey].dndStrangers && !(users[toKey].followers || []).some(function(n){ return n.toLowerCase() === fromKey.toLowerCase(); })) {
+    return sendJSON(res, 400, { ok: false, error: "This user only accepts messages from followers." });
+  }
+  const dms = loadDMs();
+  const key = [fromKey.toLowerCase(), toKey.toLowerCase()].sort().join("|");
+  if (!dms[key]) dms[key] = [];
+  const msg = { from: fromKey, to: toKey, text: text, time: Date.now(), read: false };
+  dms[key].push(msg);
+  if (dms[key].length > 500) dms[key].splice(0, dms[key].length - 500);
+  if (!saveDMs(dms)) return sendJSON(res, 500, { ok: false, error: "Message could not be sent — please try again." });
+  // v73: agar recipient online hai to usko foran "dm" event bhejo (badge + thread update).
+  try {
+    io.sockets.sockets.forEach(function(s){
+      if (s && s.data && s.data.userName && s.data.userName.toLowerCase() === toKey.toLowerCase()) {
+        s.emit("dm", { from: fromKey, text: text, time: msg.time });
+      }
+    });
+  } catch (e) {}
+  sendJSON(res, 200, { ok: true, message: msg });
+}
+
+// v73: DM conversation ko read mark karna.
+function handleDMRead(data, res) {
+  const user = cleanName(data.user).toLowerCase();
+  const withUser = cleanName(data.with).toLowerCase();
+  if (!user || !withUser) return sendJSON(res, 400, { ok: false, error: "Missing information." });
+  const dms = loadDMs();
+  const key = [user, withUser].sort().join("|");
+  const msgs = dms[key] || [];
+  let changed = false;
+  msgs.forEach(function(m){ if (m && m.to && String(m.to).toLowerCase() === user && !m.read) { m.read = true; changed = true; } });
+  if (changed) saveDMs(dms);
+  sendJSON(res, 200, { ok: true });
+}
+
+// v73: Wallet activity / transaction history.
+function handleGetTx(req, res) {
+  let q = {};
+  try { q = Object.fromEntries(new URL(req.url, "http://localhost").searchParams.entries()); } catch (e) { q = {}; }
+  const name = (q.name || "").trim().toLowerCase();
+  if (!name) return sendJSON(res, 400, { ok: false, error: "Name is required." });
+  const list = txCache.filter(function(t){ return t && t.user && t.user.toLowerCase() === name; }).sort(function(a, b){ return (b.time || 0) - (a.time || 0); }).slice(0, 200);
+  sendJSON(res, 200, { ok: true, transactions: list });
+}
+
+// v73: Account deactivation (password se confirm; login band ho jata hai).
+function handleDeactivate(data, res) {
+  const name = cleanName(data.name);
+  const password = typeof data.password === "string" ? data.password : "";
+  if (!name || !password) return sendJSON(res, 400, { ok: false, error: "Please enter your password to confirm." });
+  const users = loadUsers();
+  const key = findUserKey(users, name);
+  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name — please sign up first." });
+  if (users[key].pass !== hashPassword(password)) return sendJSON(res, 400, { ok: false, error: "Wrong password." });
+  normalizeUser(users[key], users);
+  users[key].deactivated = true;
+  if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Could not deactivate — please try again." });
+  sendJSON(res, 200, { ok: true });
+}
+
+// v73: Support ticket banana (Help & Support — FAQ / Complaint / Report / Account / Payment).
+function handleTicket(data, res) {
+  const name = cleanName(data.name);
+  const category = typeof data.category === "string" ? data.category.trim().slice(0, 40) : "General";
+  const subject = typeof data.subject === "string" ? data.subject.trim().slice(0, 120) : "";
+  const message = typeof data.message === "string" ? data.message.trim().slice(0, 1000) : "";
+  if (!name) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
+  if (!subject || !message) return sendJSON(res, 400, { ok: false, error: "Please enter a subject and describe the problem." });
+  const users = loadUsers();
+  const key = findUserKey(users, name);
+  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name — please sign up first." });
+  const list = loadTickets();
+  const ticket = { id: "tkt_" + Date.now().toString(36) + Math.floor(Math.random() * 1000), user: key, category: category, subject: subject, message: message, status: "open", createdAt: Date.now() };
+  list.push(ticket);
+  if (!saveTickets(list)) return sendJSON(res, 500, { ok: false, error: "Ticket could not be submitted — please try again." });
+  sendJSON(res, 200, { ok: true, ticket: ticket });
+}
+
+// v73: Apne support tickets ki list + status.
+function handleGetTickets(req, res) {
+  let q = {};
+  try { q = Object.fromEntries(new URL(req.url, "http://localhost").searchParams.entries()); } catch (e) { q = {}; }
+  const name = (q.name || "").trim().toLowerCase();
+  if (!name) return sendJSON(res, 400, { ok: false, error: "Name is required." });
+  const list = loadTickets().filter(function(t){ return t && t.user && t.user.toLowerCase() === name; }).sort(function(a, b){ return (b.createdAt || 0) - (a.createdAt || 0); }).slice(0, 100);
+  sendJSON(res, 200, { ok: true, tickets: list });
+}
+
+// v73: Settings preferences (language, notifications, sound) save karna.
+function handleSettings(data, res) {
+  const name = cleanName(data.name);
+  if (!name) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
+  const users = loadUsers();
+  const key = findUserKey(users, name);
+  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name — please sign up first." });
+  normalizeUser(users[key], users);
+  if (typeof data.lang === "string" && (data.lang === "en" || data.lang === "ur")) users[key].lang = data.lang;
+  if (typeof data.notifFollows === "boolean") users[key].notifFollows = data.notifFollows;
+  if (typeof data.notifGifts === "boolean") users[key].notifGifts = data.notifGifts;
+  if (typeof data.notifLikes === "boolean") users[key].notifLikes = data.notifLikes;
+  if (typeof data.notifMessages === "boolean") users[key].notifMessages = data.notifMessages;
+  if (typeof data.soundOn === "boolean") users[key].soundOn = data.soundOn;
+  if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Settings could not be saved — please try again." });
+  sendJSON(res, 200, { ok: true });
+}
+
+// v73: Ranking leaderboard — Top Hosts (XP), Top Gifters (gift value, period), Top Fans (followers).
+function handleGetLeaderboard(req, res) {
+  let q = {};
+  try { q = Object.fromEntries(new URL(req.url, "http://localhost").searchParams.entries()); } catch (e) { q = {}; }
+  const period = (q.period || "all").trim().toLowerCase();
+  const now = new Date();
+  let since = 0;
+  if (period === "weekly") { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate()); const dow = (d.getDay() + 6) % 7; d.setDate(d.getDate() - dow); since = d.getTime(); }
+  else if (period === "monthly") { since = new Date(now.getFullYear(), now.getMonth(), 1).getTime(); }
+  const users = loadUsers();
+  const hosts = Object.keys(users).filter(function(k){ return users[k] && !users[k].deactivated; }).map(function(k){
+    return { name: k, avatar: users[k].avatar || "", level: levelFor(users[k].xp || 0), xp: users[k].xp || 0, livesHosted: users[k].livesHosted || 0, followers: (users[k].followers || []).length };
+  }).sort(function(a, b){ return (b.xp - a.xp) || (b.livesHosted - a.livesHosted); }).slice(0, 50);
+  const bySender = {};
+  giftLogCache.forEach(function(g){
+    if (!g || !g.from) return;
+    if ((g.time || 0) < since) return;
+    const key = g.from.toLowerCase();
+    if (!bySender[key]) bySender[key] = { name: g.from, total: 0, count: 0 };
+    bySender[key].total += g.cost || 0;
+    bySender[key].count += 1;
+  });
+  const gifters = Object.keys(bySender).map(function(k){
+    const e = bySender[k];
+    return { name: e.name, avatar: avatarFor(e.name), level: levelForUser(e.name), total: e.total, count: e.count };
+  }).sort(function(a, b){ return (b.total - a.total) || (b.count - a.count); }).slice(0, 50);
+  const fans = Object.keys(users).filter(function(k){ return users[k] && !users[k].deactivated; }).map(function(k){
+    return { name: k, avatar: users[k].avatar || "", level: levelFor(users[k].xp || 0), followers: (users[k].followers || []).length, following: (users[k].following || []).length };
+  }).sort(function(a, b){ return (b.followers - a.followers); }).slice(0, 50);
+  sendJSON(res, 200, { ok: true, period: period, hosts: hosts, gifters: gifters, fans: fans });
+}
+
+// v73: Invite Friends — referral code, link, referred users, reward status.
+// Reward sirf tab milta hai jab referred user apni pehli live host kare (verified condition).
+function handleGetReferral(req, res) {
+  let q = {};
+  try { q = Object.fromEntries(new URL(req.url, "http://localhost").searchParams.entries()); } catch (e) { q = {}; }
+  const name = (q.name || "").trim();
+  if (!name) return sendJSON(res, 400, { ok: false, error: "Name is required." });
+  const users = loadUsers();
+  const key = findUserKey(users, name);
+  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name — please sign up first." });
+  normalizeUser(users[key], users);
+  const code = String(users[key].id || "");
+  const referred = Object.keys(users).filter(function(k){ return users[k] && users[k].referredBy && users[k].referredBy.toLowerCase() === key.toLowerCase(); }).map(function(k){
+    return { name: k, rewarded: !!users[k].refRewarded, livesHosted: users[k].livesHosted || 0 };
+  });
+  sendJSON(res, 200, { ok: true, code: code, referred: referred });
+}
 function handleRegister(data, res) {
   const name = typeof data.name === "string" ? data.name.trim() : "";
   const password = typeof data.password === "string" ? data.password : "";
@@ -330,6 +729,12 @@ function handleRegister(data, res) {
   const taken = Object.keys(users).some((k) => k.toLowerCase() === name.toLowerCase());
   if (taken) return sendJSON(res, 400, { ok: false, error: "This name is already taken — choose another name or log in." });
   users[name] = { pass: hashPassword(password), created: new Date().toISOString(), id: makeUserId(users), coins: WELCOME_COINS, beans: 0, giftsReceived: 0, lastClaim: "", followers: [], following: [], country: "", city: "", locationOn: false, xp: 0, livesHosted: 0, privateAccount: false, allowFollow: true, hideOnline: false, hideActive: false, dndStrangers: false, lastSeen: Date.now() };
+  // v73: referral — agar invite code (referrer ka numeric ID) diya gaya ho to record karein.
+  const refCode = typeof data.ref === "string" ? data.ref.trim() : "";
+  if (refCode) {
+    const refKey = Object.keys(users).find(function(k){ return users[k] && String(users[k].id || "") === refCode && k.toLowerCase() !== name.toLowerCase(); });
+    if (refKey) users[name].referredBy = refKey;
+  }
   if (!saveUsers(users)) {
     delete users[name];
     return sendJSON(res, 500, { ok: false, error: "Account could not be saved — please try again." });
@@ -346,6 +751,9 @@ function handleLogin(data, res) {
   if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name — please sign up first." });
   if (users[key].pass !== hashPassword(password)) {
     return sendJSON(res, 400, { ok: false, error: "Wrong password." });
+  }
+  if (users[key].deactivated) { // v73: deactivated account login nahi kar sakta
+    return sendJSON(res, 400, { ok: false, error: "This account is deactivated. Contact support to reactivate it." });
   }
   if (normalizeUser(users[key], users)) saveUsers(users); // v12: purane user ko wallet dein
   users[key].lastSeen = Date.now(); saveUsers(users); // v17: online status ke liye
@@ -443,6 +851,7 @@ function handleClaimCoins(data, res) {
   u.coins += DAILY_COINS;
   u.lastClaim = todayStr();
   if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Claim could not be saved — please try again." });
+  logTx(key, "claim", DAILY_COINS, "Daily free coins"); // v73: wallet activity
   sendJSON(res, 200, { ok: true, coins: u.coins, claimed: DAILY_COINS });
 }
 
@@ -473,6 +882,8 @@ function handleGift(data, res) {
   users[toKey].xp = (users[toKey].xp || 0) + Math.max(1, Math.floor(cost / 10)); // v14: gift milna = XP
   users[fromKey].xp = (users[fromKey].xp || 0) + 1; // v14: gift bhejna = +1 XP
   if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Gift could not be saved — please try again." });
+  logTx(fromKey, "gift_sent", -cost, "Gift " + gift + " to " + toKey); // v73: wallet activity
+  logTx(toKey, "gift_received", cost, "Gift " + gift + " from " + fromKey); // v73: wallet activity
   giftTokens.push({ from: from, to: to, gift: gift, cost: cost, time: Date.now() });
   if (giftTokens.length > 200) giftTokens.splice(0, giftTokens.length - 200);
   giftLogCache.push({ from: from, to: to, gift: gift, cost: cost, time: Date.now() }); // v66: gift history — Gifts sent tab
@@ -519,6 +930,8 @@ function handleGetProfile(req, res) {
     followersList: hidden ? [] : followers.slice(0, 200),
     followingList: hidden ? [] : following.slice(0, 200),
     beans: u.beans || 0, giftsReceived: u.giftsReceived || 0,
+    bio: u.bio || "", cover: u.cover || "", likesReceived: u.likesReceived || 0, activeBadge: u.activeBadge || "",
+    lang: u.lang || "en", notifFollows: u.notifFollows !== false, notifGifts: u.notifGifts !== false, notifLikes: u.notifLikes !== false, notifMessages: u.notifMessages !== false, soundOn: u.soundOn !== false,
     country: (u.locationOn && !hidden) ? (u.country || "") : "",
     city: (u.locationOn && !hidden) ? (u.city || "") : "",
     locationOn: !!u.locationOn && !hidden, isFollowing: isFollowing,
@@ -588,6 +1001,26 @@ function handleLiveEnded(data, res) {
   normalizeUser(users[key], users);
   users[key].xp = (users[key].xp || 0) + 20;
   users[key].livesHosted = (users[key].livesHosted || 0) + 1;
+  // v73: past lives history save karein (title, date, duration, viewers, likes, gifts).
+  try {
+    const lives = loadLives();
+    lives.push({ host: key, title: (typeof data.title === "string" && data.title.trim() ? data.title.trim().slice(0, 80) : "Live"), date: Date.now(), durationSec: Math.max(0, parseInt(data.durationSec, 10) || 0), viewers: Math.max(0, parseInt(data.viewers, 10) || 0), likes: Math.max(0, parseInt(data.likes, 10) || 0), gifts: Math.max(0, parseInt(data.gifts, 10) || 0) });
+    if (lives.length > 500) lives.splice(0, lives.length - 500);
+    saveLives(lives);
+  } catch (e) {}
+  // v73: referral reward — referred user ki pehli live par referrer ko +500 coins (verified condition, ek dafa).
+  try {
+    if (users[key].referredBy && !users[key].refRewarded && users[key].livesHosted === 1) {
+      const refKey = findUserKey(users, users[key].referredBy);
+      if (refKey) {
+        normalizeUser(users[refKey], users);
+        users[refKey].coins = (users[refKey].coins || 0) + 500;
+        users[key].refRewarded = true;
+        logTx(refKey, "referral", 500, "Referral reward — " + key + " hosted their first live");
+      }
+    }
+  } catch (e) {}
+  flushLikes();
   if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Could not be saved — please try again." });
   sendJSON(res, 200, { ok: true, xp: users[key].xp, level: levelFor(users[key].xp), livesHosted: users[key].livesHosted });
 }
@@ -686,7 +1119,7 @@ function handleHeartbeat(data, res) {
 function handleRequest(req, res) {
   const url = req.url.split("?")[0];
 
-  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar")) {
+  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings")) {
     readBody(req).then((data) => {
       if (url === "/api/register") handleRegister(data, res);
       else if (url === "/api/login") handleLogin(data, res);
@@ -702,6 +1135,16 @@ function handleRequest(req, res) {
       else if (url === "/api/change-password") handleChangePassword(data, res);
       else if (url === "/api/heartbeat") handleHeartbeat(data, res);
       else if (url === "/api/avatar") handleAvatar(data, res);
+      else if (url === "/api/bio") handleBio(data, res); // v73
+      else if (url === "/api/cover") handleCover(data, res); // v73
+      else if (url === "/api/badge") handleBadge(data, res); // v73
+      else if (url === "/api/schedule") handleSchedule(data, res); // v73
+      else if (url === "/api/schedule/delete") handleScheduleDelete(data, res); // v73
+      else if (url === "/api/dm") handleDM(data, res); // v73
+      else if (url === "/api/dm/read") handleDMRead(data, res); // v73
+      else if (url === "/api/deactivate") handleDeactivate(data, res); // v73
+      else if (url === "/api/ticket") handleTicket(data, res); // v73
+      else if (url === "/api/settings") handleSettings(data, res); // v73
       else handleReport(data, res);
     }).catch(() => sendJSON(res, 400, { ok: false, error: "Invalid data sent." }));
     return;
@@ -709,11 +1152,21 @@ function handleRequest(req, res) {
 
   // v8: blocked list aur reports padhna (GET).
   if (req.method === "GET" && url.startsWith("/avatars/")) { handleGetAvatar(req, res); return; } // v24
+  if (req.method === "GET" && url.startsWith("/covers/")) { handleGetCover(req, res); return; } // v73: cover photos
   if (req.method === "GET" && url === "/api/blocks") { handleGetBlocks(req, res); return; }
   if (req.method === "GET" && url === "/api/coins") { handleGetCoins(req, res); return; }
   if (req.method === "GET" && url === "/api/profile") { handleGetProfile(req, res); return; }
   if (req.method === "GET" && url === "/api/ranking") { handleGetRanking(req, res); return; }
   if (req.method === "GET" && url === "/api/gifts-sent") { handleGetGiftsSent(req, res); return; } // v66: Gifts sent tab
+  if (req.method === "GET" && url === "/api/gifts-received") { handleGetGiftsReceived(req, res); return; } // v73: My Gifts page
+  if (req.method === "GET" && url === "/api/schedules") { handleGetSchedules(req, res); return; } // v73: Live Schedule
+  if (req.method === "GET" && url === "/api/lives") { handleGetLives(req, res); return; } // v73: My Past Lives
+  if (req.method === "GET" && url === "/api/dms") { handleGetDMs(req, res); return; } // v73: Messages list
+  if (req.method === "GET" && url === "/api/dm") { handleGetDM(req, res); return; } // v73: DM thread
+  if (req.method === "GET" && url === "/api/transactions") { handleGetTx(req, res); return; } // v73: Wallet activity
+  if (req.method === "GET" && url === "/api/tickets") { handleGetTickets(req, res); return; } // v73: Help & Support tickets
+  if (req.method === "GET" && url === "/api/referral") { handleGetReferral(req, res); return; } // v73: Invite Friends
+  if (req.method === "GET" && url === "/api/leaderboard") { handleGetLeaderboard(req, res); return; } // v73: Ranking (hosts/gifters/fans, weekly/monthly)
   if (req.method === "GET" && url === "/api/reports") { handleGetReports(req, res); return; }
 
   if (req.method !== "GET") {
@@ -728,7 +1181,7 @@ function handleRequest(req, res) {
   // Public version: sirf ye files serve hongi. users.json, blocks.json,
   // reports.json, cert.pem, key.pem, server.js aur package.json jaise files
   // kabhi file ki tarah serve nahi hongi, aur folder se bahar koi file nahi:
-  const PUBLIC_FILES = new Set(["index.html", "manifest.webmanifest", "sw.js", "icon-180.png", "icon-192.png", "icon-512.png"]);
+  const PUBLIC_FILES = new Set(["index.html", "manifest.webmanifest", "sw.js", "icon-180.png", "icon-192.png", "icon-512.png", "favicon.ico"]); // v73: new Chai Live logo favicon
   if (!PUBLIC_FILES.has(path.basename(resolved)) || !resolved.startsWith(__dirname)) {
     res.writeHead(404);
     res.end("Not found");
@@ -1065,6 +1518,9 @@ io.on("connection", (sock) => {
     if (!roomId || roomId !== joinedRoom) return; // sirf apne room mein bhej sakta hai
     if (!sock.rooms.has(roomId)) return; // v8: room se nikaale gaye (block) to message nahi
     if (!name || !text || text.length > 200) return;
+    // v73: chat band ho to sirf host likh sakta hai (announcements ke liye).
+    const _live = liveRooms[roomId];
+    if (_live && _live.chatOn === false && !(_live.hostId === sock.id || (_live.host && _live.host.toLowerCase() === name.toLowerCase()))) return;
     const msg = { room: roomId, name: name, text: text, time: Date.now() };
     addRoomExp(roomId, 5); // v55: chat message — Room EXP +5
     if (!roomHistory[roomId]) roomHistory[roomId] = [];
@@ -1112,6 +1568,7 @@ io.on("connection", (sock) => {
     sock.data.lastLikeAt = now;
     liveRooms[roomId].likes = (liveRooms[roomId].likes || 0) + 1;
     sock.to(roomId).emit("like count", { room: roomId, likes: liveRooms[roomId].likes });
+    bumpLikesReceived(liveRooms[roomId].host); // v73: host ke total likes (profile stats)
     addRoomExp(roomId, 1);
   });
 
@@ -1125,7 +1582,7 @@ io.on("connection", (sock) => {
     const cat = typeof data.cat === "string" ? data.cat.slice(0, 20) : "Chat";
     const rawCover = typeof data.cover === "string" ? data.cover : "singer"; // v32: gallery DP (data URL) ya built-in cover
     const cover = (rawCover.startsWith("data:image/") && rawCover.length <= 200000) ? rawCover : (rawCover.length <= 30 ? rawCover : "singer");
-    liveRooms[roomId] = { hostId: sock.id, title: title, host: host, cat: cat, cover: cover, theme: (typeof data.theme === "string" && data.theme.length <= 20) ? data.theme.slice(0, 20) : cover, multiGuest: data.multiGuest !== false, mode: typeof data.mode === "string" ? data.mode.slice(0, 10) : "video", tag: "", cameraOn: true, roomExp: 0, roomLevel: 1, boostedUntil: 0, startedAt: Date.now(), roomMode: "open", speakFree: true, joinRequests: [], likes: 0 }; // v23, v26 theme; v55: Room Level Lv.1 se shuru; v57: Boost; v66: startedAt — Gifts sent "Live" filter ke liye; v67: roomMode/speakFree/joinRequests — Settings (Open/Invitation + Guests can speak freely); v70: likes — guest ke likes ka count, host ko dikhe
+    liveRooms[roomId] = { hostId: sock.id, title: title, host: host, cat: cat, cover: cover, theme: (typeof data.theme === "string" && data.theme.length <= 20) ? data.theme.slice(0, 20) : cover, multiGuest: data.multiGuest !== false, mode: typeof data.mode === "string" ? data.mode.slice(0, 10) : "video", tag: "", cameraOn: true, roomExp: 0, roomLevel: 1, boostedUntil: 0, startedAt: Date.now(), roomMode: data.roomMode === "invite" ? "invite" : "open", speakFree: data.speakFree !== false, chatOn: data.chatOn !== false, joinRequests: [], likes: 0 }; // v23, v26 theme; v55: Room Level Lv.1 se shuru; v57: Boost; v66: startedAt — Gifts sent "Live" filter ke liye; v67: roomMode/speakFree/joinRequests — Settings (Open/Invitation + Guests can speak freely); v70: likes — guest ke likes ka count, host ko dikhe; v73: Go Live setup se roomMode/speakFree/chatOn
     if (!sock.data.userName) sock.data.userName = host;
     emitLiveStarted(Object.assign({ room: roomId, hostAvatar: avatarFor(host) }, liveRooms[roomId])); // v34: guest ko host ki photo dikhe
     io.to(roomId).emit("guest seats", { room: roomId, seats: seatsPayload(roomId) }); // v66: go-live par host ko seats bhej dein — warna host ka roomSeats khaali rehta (join room, go live se PEHLE aata hai) aur seat invite "No empty seat" kehta
