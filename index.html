@@ -394,6 +394,8 @@
       #roomView:not(.room-multi):not(.audio-mode) .room-title-bar { display: none; } /* v69: plain LIVE mein bhi duplicate title hatao — header (title + eye + X) hi upar dikhe, jaise Audio/Multi mein */
       #roomView.room-multi .live-timer { display: none !important; } /* timer header ke neeche aata tha — video se overlap; Audio mein rehta hai */
       #roomView.room-multi .room-head-row { position: absolute; top: 0; left: 0; right: 0; z-index: 10; }
+      #roomView:not(.room-multi):not(.audio-mode) .room-head-row { position: absolute; top: 0; left: 0; right: 0; z-index: 10; } /* v71: plain LIVE mein header SABSE UPAR pin karo (jaise Multi mein) — flow mein rehne se header neeche aa jata tha, user ne screenshot mein dikhaya */
+      #roomView:not(.room-multi):not(.audio-mode) { padding-top: 64px; box-sizing: border-box; } /* v71: header absolute ho gaya, is liye badge/timer header ke neeche aayein (64px jagah) — room-bottom margin-top:auto se neeche hi rehta hai */
       #roomView.room-multi .chat { max-height: 22dvh; } /* v63: chat chhoti — video/seats se overlap khatam, chat andar scroll hogi */
       /* v62: Multi-Guest mein neeche wale buttons chhupao — hamburger menu mein jayenge */
       #roomView.room-multi #camToggleBtn { display: none !important; }
@@ -3225,8 +3227,8 @@
         $("soundBtn").style.display = room.isHost ? "none" : ""; // v45: host ki apni preview ki awaz band hi rehti hai (echo na ho)
         $("musicIconBtn").style.display = "none"; // v69: music icon ab ☰ menu mein hai (Music) — chat row wala alag icon hata diya, teeno rooms mein
         $("liveTimer").classList.toggle("show", room.isHost);
-        var _smb = $("sideMenuBtn"); if (_smb) _smb.style.display = (room.isHost) ? "" : "none"; // v69: hamburger ab plain LIVE host ko bhi — Music + PK + Mic + Camera, teeno rooms mein (pehle sirf Multi + Audio)
-        var _rpb = $("roomPanelBtn"); if (_rpb) _rpb.style.display = room.isHost ? "grid" : "none"; // v66: seats panel button sirf host ko — Audio + Multi dono
+        var _smb = $("sideMenuBtn"); if (_smb) _smb.style.display = (room.isHost) ? "grid" : "none"; // v71: "grid" likhna ZAROORI hai — v69 mein "" likha tha, to video mode mein CSS display:none lag jata tha (video ke liye koi grid rule nahi), is liye ☰ LIVE mein dikhta hi nahi tha; ab teeno rooms mein host ko dikhega
+        var _rpb = $("roomPanelBtn"); if (_rpb) _rpb.style.display = (room.isHost && room.data && (room.data.mode === 'multi' || room.data.mode === 'audio')) ? "grid" : "none"; // v71: seats panel button SIRF Audio + Multi mein — plain LIVE mein koi seat nahi hoti, is liye wahan ye button nahi dikhna chahiye (user ne screenshot mein circle karke poocha)
         var _ritE = $("ritEditTitle"); if (_ritE) _ritE.style.display = room.isHost ? "" : "none"; // v67: title pencil sirf host ko — guest ko na dikhe
         var _ritC = $("ritChangeDp"); if (_ritC) _ritC.style.display = room.isHost ? "" : "none"; // v67: Change (room DP) sirf host ko — guest ko na dikhe
         var _rp = $("roomPanel"); if (_rp) _rp.classList.remove("open"); // v66: naya room — panel band
