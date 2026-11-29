@@ -342,6 +342,8 @@
       .btn-gradient { background: linear-gradient(135deg, #a855f7, #ec4899) !important; border: none; color: #fff; }
       .auth-v77 .btn-primary svg { vertical-align: -3px; margin-right: .4rem; }
       .auth-v77 .btn-google { border-radius: 14px; min-height: 3.2rem; }
+      /* Google (GSI) button ko Email button jaisa: poori chaurai, gol kinare, neeche gap */
+      #googleBtnWrap, #googleBtnWrap2 { width: 100%; border-radius: 12px; overflow: hidden; margin: 0 0 .75rem; }
       .auth-v77 .btn-auth-secondary { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); color: #fff; border-radius: 14px; min-height: 3.2rem; }
       .auth-v77 .auth-divider { color: #d8b4fe; }
       .auth-v77 .auth-divider::before, .auth-v77 .auth-divider::after { background: rgba(255,255,255,.25); }
@@ -6804,15 +6806,17 @@
         try {
           google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: googleOnCredential });
           var wrap = $("googleBtnWrap");
+          var wrap2 = $("googleBtnWrap2");
+          /* GSI button ki chaurai card jitni ho (Email button ke barabar) — fixed 340 se overflow hota tha */
+          var gsiW = Math.max(wrap ? wrap.clientWidth : 0, wrap2 ? wrap2.clientWidth : 0) || 340;
           if (wrap) {
             wrap.innerHTML = "";
-            google.accounts.id.renderButton(wrap, { theme: "outline", size: "large", width: 340, text: "continue_with" });
+            google.accounts.id.renderButton(wrap, { theme: "outline", size: "large", width: gsiW, text: "continue_with" });
             var gb = $("googleBtn"); if (gb) gb.style.display = "none";
           }
-          var wrap2 = $("googleBtnWrap2");
           if (wrap2) {
             wrap2.innerHTML = "";
-            google.accounts.id.renderButton(wrap2, { theme: "outline", size: "large", width: 340, text: "continue_with" });
+            google.accounts.id.renderButton(wrap2, { theme: "outline", size: "large", width: gsiW, text: "continue_with" });
             var gb2 = $("authGoogleBtn2"); if (gb2) gb2.style.display = "none";
           }
         } catch (e) { googleNotConfigured(); }
