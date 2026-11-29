@@ -386,6 +386,23 @@
       #roomView.room-multi .room-video.show { top: 74px; left: 10px; right: auto; bottom: auto; width: 60%; height: 46%; border-radius: 16px; }
       #roomView.room-multi .guest-tiles { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; top: 74px; left: calc(60% + 18px); right: 10px; height: 46%; }
       #roomView.room-multi .guest-tile { max-width: none; aspect-ratio: auto; }
+      /* v62: Multi-Guest header — title/eye/X upar, video se overlap khatam */
+      #roomView.room-multi .room-title-bar { display: none; } /* duplicate title — header mein pehle se hai */
+      #roomView.room-multi .live-timer { display: none !important; } /* timer header ke neeche aata tha — video se overlap; Audio mein rehta hai */
+      #roomView.room-multi .room-head-row { position: absolute; top: 0; left: 0; right: 0; z-index: 10; }
+      /* v62: Multi-Guest mein neeche wale buttons chhupao — hamburger menu mein jayenge */
+      #roomView.room-multi #camToggleBtn { display: none !important; }
+      #roomView.room-multi #musicIconBtn { display: none !important; }
+      #roomView.room-multi #pkBtn { display: none !important; }
+      /* v62: hamburger side menu — sirf Multi-Guest host ke liye, side par */
+      #sideMenuBtn { display: none; position: absolute; right: 12px; top: 66%; transform: translateY(-50%); z-index: 10; }
+      #roomView.room-multi #sideMenuBtn { display: grid; }
+      #sideMenu { display: none; position: absolute; right: calc(12px + 2.75rem + 8px); top: 66%; transform: translateY(-50%); z-index: 11; background: rgba(10,10,16,.92); border: 1px solid rgba(255,255,255,.18); border-radius: 14px; padding: .4rem; min-width: 8.5rem; box-shadow: 0 8px 30px rgba(0,0,0,.45); }
+      #sideMenu.open { display: block; }
+      #sideMenu button { display: flex; align-items: center; gap: .6rem; width: 100%; padding: .6rem .7rem; border: none; background: transparent; color: #fff; font-size: .92rem; font-weight: 700; border-radius: 10px; cursor: pointer; text-align: left; }
+      #sideMenu button:active { background: rgba(255,255,255,.12); }
+      #sideMenu button svg { width: 1.3rem; height: 1.3rem; flex-shrink: 0; }
+      .room-view .bg-shade { pointer-events: none; } /* v62: video par tap ke liye — gradient click na roke */
       .theme-pick { border: 3px solid transparent; border-radius: 12px; overflow: hidden; padding: 0; cursor: pointer; height: 74px; }
       .theme-pick.on { border-color: var(--brand); }
       /* v28: PK Battle — split screen, score bar */
@@ -1151,6 +1168,15 @@
             <button class="btn-cam" id="pkBtn" type="button">PK</button>
             <button class="btn-cam" id="camToggleBtn" type="button">Camera Off</button>
           </div>
+        </div>
+
+        <!-- v62: hamburger side menu — Multi-Guest mein Music + PK -->
+        <button class="round-btn" id="sideMenuBtn" type="button" aria-label="Menu" title="Menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div id="sideMenu">
+          <button type="button" id="sideMenuMusic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Music</span></button>
+          <button type="button" id="sideMenuPk"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">⚡</span><span>PK</span></button>
         </div>
 
         <!-- gift tray -->
@@ -2789,6 +2815,8 @@
         $("giftBtn").style.display = room.isHost ? "none" : ""; // v45: host khud ko gift nahi bhejta
         $("soundBtn").style.display = room.isHost ? "none" : ""; // v45: host ki apni preview ki awaz band hi rehti hai (echo na ho)
         $("musicIconBtn").style.display = room.isHost ? "" : "none"; // v59: music icon sirf host ko dikhe (guest music nahi chalata)        $("liveTimer").classList.toggle("show", room.isHost);
+        var _smb = $("sideMenuBtn"); if (_smb) _smb.style.display = (room.isHost && room.data && room.data.mode === 'multi') ? "" : "none"; // v62: hamburger sirf Multi-Guest host ko
+        var _sm = $("sideMenu"); if (_sm) _sm.classList.remove("open"); // v62: naya room — menu band
         $("roomView").classList.add("open");
         setCoins(coins);
         viewerStreams = []; roomSeats = []; guestRequests = []; // v20: naye room ke liye saaf
@@ -3129,6 +3157,7 @@
         this.value = "";
       });
       $("camToggleBtn").addEventListener("click", function(){ if (room && room.isHost) setHostCam(!hostCamOn); }); // v23
+      $("roomVideo").addEventListener("click", function(){ if (room && room.isHost && room.data && room.data.mode === 'multi') setHostCam(!hostCamOn); }); // v62: video par tap = camera on/off (Multi-Guest mein Camera Off button khatam)
       function renderThemeGrid(){ // v26: room mein background badalne ke swatches
         var g = $("themeGrid"); if (!g) return; g.innerHTML = "";
         THEMES.forEach(function(t){
@@ -3317,6 +3346,10 @@
       $("viewerEyeBtn").addEventListener("touchstart", function(e){ e.preventDefault(); openViewersTray(); }, {passive:false}); // v50: mobile touch par bhi tray khule
       $("viewersTrayX").addEventListener("click", function(){ $("viewersTray").classList.remove("open"); });
       $("musicIconBtn").addEventListener("click", function(){ renderMusicGrid(); $("musicTray").classList.toggle("open"); }); // v59: music icon (chat row mein)
+      $("sideMenuBtn").addEventListener("click", function(ev){ if (ev) ev.stopPropagation(); var m = $("sideMenu"); if (m) m.classList.toggle("open"); }); // v62: hamburger menu kholo/band karo
+      $("sideMenuMusic").addEventListener("click", function(){ renderMusicGrid(); $("musicTray").classList.toggle("open"); var m = $("sideMenu"); if (m) m.classList.remove("open"); }); // v62: menu se music
+      $("sideMenuPk").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); if (!room || !room.isHost) return; if (pkInfo) { if (socket) socket.emit("pk end"); return; } renderPkList(); $("pkTray").classList.toggle("open"); }); // v62: menu se PK
+      document.addEventListener("click", function(ev){ var m = $("sideMenu"); if (!m || !m.classList.contains("open")) return; var b = $("sideMenuBtn"); if (m.contains(ev.target) || (b && b.contains(ev.target))) return; m.classList.remove("open"); }); // v62: bahar tap karo to menu band
       $("stopMusicBtn").addEventListener("click", function(){ stopMusic(); $("musicTray").classList.remove("open"); }); // v24
       $("galleryMusicBtn").addEventListener("click", function(){ $("galleryMusicFile").click(); }); // v29: apni gallery se gaana
       $("galleryMusicFile").addEventListener("change", function(){ // v29: apni gallery se gaana (v59: ek se zyada bhi chun sakte hain)
