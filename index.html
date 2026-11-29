@@ -445,9 +445,10 @@
       .guest-tiles.audio-mode .guest-tile { max-width: none; aspect-ratio: 1 / 1; }
       .guest-tile.empty { pointer-events: auto; cursor: pointer; }
       .guest-tile .seat-chair { display: none; }
-      .guest-tiles.audio-mode .guest-tile.empty .seat-chair { display: flex; position: absolute; inset: 0; flex-direction: column; align-items: center; justify-content: center; color: rgba(255,255,255,.75); gap: 2px; }
-      .guest-tiles.audio-mode .guest-tile.empty .seat-chair svg { width: 2rem; height: 2rem; }
-      .guest-tiles.audio-mode .guest-tile.empty .seat-chair b { font-size: 1.1rem; line-height: 1; }
+      .guest-tile.empty .seat-chair { display: flex; position: absolute; inset: 0; flex-direction: column; align-items: center; justify-content: center; color: rgba(255,255,255,.75); gap: 2px; }
+      .guest-tile.empty .seat-chair svg { width: 2rem; height: 2rem; }
+      .guest-tile.empty .seat-chair b { font-size: 1.1rem; line-height: 1; }
+      .guest-tiles:not(.audio-mode) .guest-tile.empty .seat-chair b { display: none; } /* v60: Multi-Guest khaali seat mein "+" chhupao — neeche "+ Join" likha hai, do "+" galat lagenge */
       .guest-tile .geq { display: none; position: absolute; right: 6px; bottom: 5px; }
       .guest-tile.audio .geq { display: inline-flex; gap: 2px; align-items: flex-end; height: 12px; }
       .guest-tile .geq i { width: 3px; background: #c084fc; border-radius: 2px; height: 2px; } /* v38: asli awaz se chalenge (JS) — naqli CSS animation khatam, khamoshi mein flat */
