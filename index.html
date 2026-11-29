@@ -5420,7 +5420,8 @@
         var isOwner = u.name.toLowerCase() === "younus";
         var banBtn = !isOwner ? '<button type="button" class="' + (u.banned ? "" : "danger") + '" data-admin-ban="' + adminEsc(u.name) + '" data-banned="' + (u.banned ? "1" : "0") + '">' + (u.banned ? "Unban" : "Ban") + '</button>' : "";
         var resetBtn = !isOwner ? '<button type="button" data-admin-resetpass="' + adminEsc(u.name) + '">Reset Pass</button>' : "";
-        return '<tr><td><span class="au-av">' + av + '</span><b>' + adminEsc(u.displayName) + '</b>' + badges + '<br><span style="color:var(--ink-soft);font-size:.82rem">@' + adminEsc(u.name) + '</span></td><td>' + adminEsc(u.id) + '</td><td>Lv.' + u.level + '</td><td>' + fmtFull(u.coins) + '</td><td>' + fmtFull(u.followers) + '</td><td>' + (u.banned ? "Banned" : "Active") + '</td><td><div class="au-actions"><button type="button" data-admin-view="' + adminEsc(u.name) + '">View</button>' + banBtn + resetBtn + '</div></td></tr>';
+        var coinsBtn = '<button type="button" data-admin-addcoins="' + adminEsc(u.name) + '">Add Coins</button>';
+        return '<tr><td><span class="au-av">' + av + '</span><b>' + adminEsc(u.displayName) + '</b>' + badges + '<br><span style="color:var(--ink-soft);font-size:.82rem">@' + adminEsc(u.name) + '</span></td><td>' + adminEsc(u.id) + '</td><td>Lv.' + u.level + '</td><td>' + fmtFull(u.coins) + '</td><td>' + fmtFull(u.followers) + '</td><td>' + (u.banned ? "Banned" : "Active") + '</td><td><div class="au-actions"><button type="button" data-admin-view="' + adminEsc(u.name) + '">View</button>' + coinsBtn + banBtn + resetBtn + '</div></td></tr>';
       }
       function adminUsersTable(list){
         if (!list.length) return "<p class='bal-line'>No users found.</p>";
@@ -5509,9 +5510,20 @@
       });
       // Admin actions — event delegation (lists dobara banti hain).
       document.addEventListener("click", function(e){
-        var t = e.target && e.target.closest ? e.target.closest("[data-admin-ban],[data-admin-view],[data-admin-repban],[data-admin-repdismiss],[data-admin-resetpass]") : null;
+        var t = e.target && e.target.closest ? e.target.closest("[data-admin-ban],[data-admin-view],[data-admin-repban],[data-admin-repdismiss],[data-admin-resetpass],[data-admin-addcoins]") : null;
         if (!t) return;
         if (t.hasAttribute("data-admin-view")) { openUserProfile({ name: t.getAttribute("data-admin-view") }); return; }
+        if (t.hasAttribute("data-admin-addcoins")) {
+          var cn = t.getAttribute("data-admin-addcoins");
+          var raw = prompt("Kitne coins add karne hain " + cn + " ko?");
+          if (raw == null) return;
+          var amount = Math.floor(Number(String(raw).replace(/[^0-9]/g, "")));
+          if (!amount || amount < 1) { toast("Please enter a valid amount."); return; }
+          adminFetch("/api/admin/add-coins", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target: cn, amount: amount }) })
+            .then(function(d){ if (d && d.ok) { toast(amount.toLocaleString("en-US") + " coins added. New balance: " + Number(d.coins).toLocaleString("en-US")); loadAdminPanel(); } else toast(d && d.error ? d.error : "Could not save."); })
+            .catch(function(){ toast("Could not save — check your connection."); });
+          return;
+        }
         if (t.hasAttribute("data-admin-resetpass")) {
           var rn = t.getAttribute("data-admin-resetpass");
           var np = prompt("Set a new password for " + rn + " (at least 6 characters):");

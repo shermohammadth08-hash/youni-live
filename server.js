@@ -1412,6 +1412,24 @@ function handleAdminResetUserPassword(data, res) {
   sendJSON(res, 200, { ok: true });
 }
 
+// V79: Admin Panel — kisi bhi user ke wallet mein coins add karein (sirf owner).
+// Owner apne account mein bhi add kar sakta hai (ban/reset ki tarah band nahi).
+function handleAdminAddCoins(data, res) {
+  if (!requireAdminToken(null, data, res)) return; // V76-new: sirf owner ka admin token
+  const target = cleanName(data.target);
+  const amount = Math.floor(Number(data.amount));
+  if (!target) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
+  if (!Number.isFinite(amount) || amount < 1 || amount > 10000000) return sendJSON(res, 400, { ok: false, error: "Amount must be between 1 and 10,000,000 coins." });
+  const users = loadUsers();
+  const key = findUserByEmailOrName(users, target);
+  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name or email." });
+  normalizeUser(users[key], users);
+  users[key].coins = (typeof users[key].coins === "number" ? users[key].coins : 0) + amount;
+  if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Could not save — please try again." });
+  try { logTx(key, "admin_grant", amount, "Admin added " + amount + " coins"); } catch (e) {}
+  sendJSON(res, 200, { ok: true, coins: users[key].coins });
+}
+
 // ===== v77: Admin Panel — sirf app admin (owner + promoted admins). Har endpoint pehle admin check karta hai. =====
 function handleAdminStats(req, res) {
   if (!requireAdminToken(req, null, res)) return; // V76-new: sirf owner ka admin token
@@ -1783,7 +1801,7 @@ function handleHeartbeat(data, res) {
 function handleRequest(req, res) {
   const url = req.url.split("?")[0];
 
-  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/profile" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim" || url === "/api/admin/ban" || url === "/api/admin/report-action" || url === "/api/auth/check-identifier" || url === "/api/auth/send-otp" || url === "/api/auth/verify-otp" || url === "/api/auth/signup" || url === "/api/auth/login" || url === "/api/auth/forgot-send-otp" || url === "/api/auth/reset-password" || url === "/api/auth/google" || url === "/api/auth/google-complete" || url === "/api/auth/link-email" || url === "/api/admin/setup" || url === "/api/admin/login" || url === "/api/admin/logout" || url === "/api/admin/reset-user-password")) {
+  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/profile" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim" || url === "/api/admin/ban" || url === "/api/admin/report-action" || url === "/api/auth/check-identifier" || url === "/api/auth/send-otp" || url === "/api/auth/verify-otp" || url === "/api/auth/signup" || url === "/api/auth/login" || url === "/api/auth/forgot-send-otp" || url === "/api/auth/reset-password" || url === "/api/auth/google" || url === "/api/auth/google-complete" || url === "/api/auth/link-email" || url === "/api/admin/setup" || url === "/api/admin/login" || url === "/api/admin/logout" || url === "/api/admin/reset-user-password" || url === "/api/admin/add-coins")) {
     readBody(req).then((data) => {
       if (url === "/api/register") handleRegister(data, res);
       else if (url === "/api/login") handleLogin(data, res);
@@ -1826,6 +1844,7 @@ function handleRequest(req, res) {
       else if (url === "/api/admin/login") handleAdminLogin(data, res); // V76-new: admin login (owner)
       else if (url === "/api/admin/logout") handleAdminLogout(data, res); // V76-new: admin logout
       else if (url === "/api/admin/reset-user-password") handleAdminResetUserPassword(data, res); // V76-new: admin user password reset
+      else if (url === "/api/admin/add-coins") handleAdminAddCoins(data, res); // V79: owner kisi user ke wallet mein coins add karein
       else if (url === "/api/settings") handleSettings(data, res); // v73
       else handleReport(data, res);
     }).catch(() => sendJSON(res, 400, { ok: false, error: "Invalid data sent." }));
@@ -2751,6 +2770,24 @@ backupDatabase(); // roz ek dafa
     fs.writeFileSync(flag, "done");
     console.log("Coins migration: " + names.length + " users ke coins 5000 kar diye.");
   } catch (e) { console.error("Coins migration nahi hui:", e.message); }
+})();
+
+// V79: Ek dafa ka grant — owner (younus) ke wallet mein 1,000,000 coins (user ki hidayat:
+// owner wale account mein coins 30,790 se zyada karne hain — 1M).
+// Pehli dafa server chale to younus ke coins 1,000,000 kar do, phir flag file
+// bana do taake dobara na chale (restart par coins dobara set na hon).
+(function migrateOwnerCoins1M(){
+  try {
+    const flag = path.join(DATA_DIR, "coins1m.done");
+    if (fs.existsSync(flag)) return;
+    const users = loadUsers();
+    const key = Object.keys(users).find(function(k){ return k.toLowerCase() === APP_OWNER; });
+    if (!key) { fs.writeFileSync(flag, "done"); return; }
+    if ((users[key].coins || 0) < 1000000) users[key].coins = 1000000;
+    if (!saveUsers(users)) return; // save na ho to flag na banao — agli dafa dobara try hoga
+    fs.writeFileSync(flag, "done");
+    console.log("Owner coins grant: younus ke coins 1,000,000 kar diye.");
+  } catch (e) { console.error("Owner coins grant nahi hua:", e.message); }
 })();
 
 if (HOST_PORT) {
