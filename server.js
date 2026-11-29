@@ -94,6 +94,10 @@ const COVER_DIR = path.join(DATA_DIR, "covers"); // v73: profile cover photos
 const TICKETS_FILE = path.join(DATA_DIR, "tickets.json");
 function loadTickets(){ try { const s = JSON.parse(fs.readFileSync(TICKETS_FILE, "utf8")); return Array.isArray(s) ? s : []; } catch (e) { return []; } }
 function saveTickets(list){ try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(TICKETS_FILE, JSON.stringify(list)); return true; } catch (e) { console.error("tickets.json save nahi hua:", e.message); return false; } }
+// v74: Daily Task claims — taskId + user + (date for daily tasks, "once" for milestones).
+const DAILY_FILE = path.join(DATA_DIR, "daily.json");
+function loadDaily(){ try { const s = JSON.parse(fs.readFileSync(DAILY_FILE, "utf8")); return (s && typeof s === "object" && !Array.isArray(s)) ? s : {}; } catch (e) { return {}; } }
+function saveDaily(obj){ try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(DAILY_FILE, JSON.stringify(obj)); return true; } catch (e) { console.error("daily.json save nahi hua:", e.message); return false; } }
 // v73: likesReceived — host ke total likes (profile stats). Debounced save (har like par file write na ho).
 const likesDelta = {};
 let likesFlushTimer = null;
@@ -652,6 +656,67 @@ function handleGetTickets(req, res) {
   sendJSON(res, 200, { ok: true, tickets: list });
 }
 
+// v74: Daily Tasks — har task ki progress asli data se (lives, gifts, likes, fans, daily claim).
+function computeDailyTasks(users, key, u) {
+  const today = todayStr();
+  const dayStart = new Date(today + "T00:00:00Z").getTime();
+  // v73 lives use { host, date } — NOT { user, time }.
+  const livesToday = loadLives().filter(function(l){ return l && l.host && l.host.toLowerCase() === key.toLowerCase() && (l.date || 0) >= dayStart; }).length;
+  const giftsToday = giftLogCache.filter(function(g){ return g && g.from && g.from.toLowerCase() === key.toLowerCase() && (g.time || 0) >= dayStart; }).length;
+  const claims = loadDaily();
+  const defs = [
+    // daily_coins: "done" matlab reward AVAILABLE hai (abhi claim nahi hua) — claim karna hi task poora karna hai.
+    { id: "daily_coins", name: "Daily Free Coins", desc: "Claim your 500 free coins for today", cur: (u.lastClaim === today ? 1 : 0), need: 1, reward: DAILY_COINS, daily: true, done: (u.lastClaim !== today) },
+    { id: "first_live", name: "Go Live Today", desc: "Host a live stream today", cur: livesToday, need: 1, reward: 100, daily: true },
+    { id: "send_gifts", name: "Send 3 Gifts", desc: "Send 3 gifts to any host today", cur: giftsToday, need: 3, reward: 50, daily: true },
+    { id: "get_likes", name: "Get 10 Likes", desc: "Receive 10 likes on your lives in total", cur: u.likesReceived || 0, need: 10, reward: 100, daily: false },
+    { id: "get_fans", name: "Get 10 Fans", desc: "Reach 10 followers in total", cur: (u.followers || []).length, need: 10, reward: 50, daily: false },
+    { id: "host_10", name: "Host 10 Lives", desc: "Host 10 live streams in total", cur: u.livesHosted || 0, need: 10, reward: 200, daily: false }
+  ];
+  return defs.map(function(t){
+    const claimKey = key + "|" + t.id + "|" + (t.daily ? today : "once");
+    const done = (typeof t.done === "boolean") ? t.done : (t.cur >= t.need);
+    return { id: t.id, name: t.name, desc: t.desc, cur: Math.min(t.cur, t.need), need: t.need, reward: t.reward, daily: t.daily, done: done, claimed: !!claims[claimKey] || (t.id === "daily_coins" && u.lastClaim === today) };
+  });
+}
+function handleGetDaily(req, res) {
+  let q = {};
+  try { q = Object.fromEntries(new URL(req.url, "http://localhost").searchParams.entries()); } catch (e) { q = {}; }
+  const name = (q.name || "").trim().toLowerCase();
+  if (!name) return sendJSON(res, 400, { ok: false, error: "Name is required." });
+  const users = loadUsers();
+  const key = findUserKey(users, name);
+  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name." });
+  normalizeUser(users[key], users);
+  sendJSON(res, 200, { ok: true, tasks: computeDailyTasks(users, key, users[key]), coins: users[key].coins });
+}
+function handleDailyClaim(data, res) {
+  const name = cleanName(data.name);
+  const taskId = typeof data.taskId === "string" ? data.taskId.trim() : "";
+  if (!name || !taskId) return sendJSON(res, 400, { ok: false, error: "Name and task are required." });
+  const users = loadUsers();
+  const key = findUserKey(users, name);
+  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name." });
+  normalizeUser(users[key], users);
+  const u = users[key];
+  const tasks = computeDailyTasks(users, key, u);
+  const task = tasks.find(function(t){ return t.id === taskId; });
+  if (!task) return sendJSON(res, 400, { ok: false, error: "Unknown task." });
+  if (!task.done) return sendJSON(res, 400, { ok: false, error: "This task is not complete yet." });
+  if (task.claimed) return sendJSON(res, 400, { ok: false, error: "Reward already claimed." });
+  // daily_coins: yehi claim daily free coins bhi hai (lastClaim set karein).
+  if (taskId === "daily_coins") {
+    if (u.lastClaim === todayStr()) return sendJSON(res, 400, { ok: false, error: "You already claimed today's free coins." });
+    u.lastClaim = todayStr();
+  }
+  u.coins += task.reward;
+  const claims = loadDaily();
+  claims[key + "|" + taskId + "|" + (task.daily ? todayStr() : "once")] = Date.now();
+  if (!saveDaily(claims) || !saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Claim could not be saved — please try again." });
+  logTx(key, "daily_reward", task.reward, "Daily Task: " + task.name);
+  sendJSON(res, 200, { ok: true, coins: u.coins, reward: task.reward, task: task.name });
+}
+
 // v73: Settings preferences (language, notifications, sound) save karna.
 function handleSettings(data, res) {
   const name = cleanName(data.name);
@@ -1119,7 +1184,7 @@ function handleHeartbeat(data, res) {
 function handleRequest(req, res) {
   const url = req.url.split("?")[0];
 
-  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings")) {
+  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim")) {
     readBody(req).then((data) => {
       if (url === "/api/register") handleRegister(data, res);
       else if (url === "/api/login") handleLogin(data, res);
@@ -1144,6 +1209,7 @@ function handleRequest(req, res) {
       else if (url === "/api/dm/read") handleDMRead(data, res); // v73
       else if (url === "/api/deactivate") handleDeactivate(data, res); // v73
       else if (url === "/api/ticket") handleTicket(data, res); // v73
+      else if (url === "/api/daily-claim") handleDailyClaim(data, res); // v74
       else if (url === "/api/settings") handleSettings(data, res); // v73
       else handleReport(data, res);
     }).catch(() => sendJSON(res, 400, { ok: false, error: "Invalid data sent." }));
@@ -1165,6 +1231,7 @@ function handleRequest(req, res) {
   if (req.method === "GET" && url === "/api/dm") { handleGetDM(req, res); return; } // v73: DM thread
   if (req.method === "GET" && url === "/api/transactions") { handleGetTx(req, res); return; } // v73: Wallet activity
   if (req.method === "GET" && url === "/api/tickets") { handleGetTickets(req, res); return; } // v73: Help & Support tickets
+  if (req.method === "GET" && url === "/api/daily") { handleGetDaily(req, res); return; } // v74: Daily Tasks
   if (req.method === "GET" && url === "/api/referral") { handleGetReferral(req, res); return; } // v73: Invite Friends
   if (req.method === "GET" && url === "/api/leaderboard") { handleGetLeaderboard(req, res); return; } // v73: Ranking (hosts/gifters/fans, weekly/monthly)
   if (req.method === "GET" && url === "/api/reports") { handleGetReports(req, res); return; }

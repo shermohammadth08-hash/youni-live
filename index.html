@@ -863,6 +863,12 @@
 
       /* ================= v73: Premium dark Profile Page (Bigo-style) ================= */
       .v73-profile { background: linear-gradient(180deg, #0b0b16 0%, #12081f 55%, #0b0b16 100%); color: #f4f4fa; border-radius: 18px; padding: 0 0 1.2rem; overflow: hidden; }
+      /* v74: sheets #app ke direct child hain (roomView se bahar) — z-index 50 se room (z 40) aur tabbar se UPAR dikhein */
+      .user-sheet { z-index: 50; }
+      /* v74: Profile tabs — Profile | Account (segmented control, compact) */
+      #pfTabs { display: flex; gap: .4rem; padding: .7rem .9rem 0; }
+      #pfTabs .pf-tab { flex: 1; padding: .55rem 0; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.05); color: var(--ink-soft); font-size: .9rem; font-weight: 700; cursor: pointer; }
+      #pfTabs .pf-tab.on { background: linear-gradient(135deg, #a855f7, #ec4899); color: #fff; border-color: transparent; }
       .v73-profile .sub { color: #a5a3c0 !important; }
       .v73-profile h2, .v73-profile h3 { color: #fff; }
       .v73-profile .note { color: #a5a3c0; }
@@ -1186,6 +1192,12 @@
               </div>
               <p class="pf-bio" id="profileBio">Live, Laugh, and Be Happy... ❤️</p>
             </div>
+            <!-- ===== v74: Profile tabs — Profile | Account (compact, no long scroll) ===== -->
+            <div class="pf-tabs" id="pfTabs" role="tablist" aria-label="Profile sections">
+              <button type="button" class="pf-tab on" data-pftab="profile" role="tab" aria-selected="true">Profile</button>
+              <button type="button" class="pf-tab" data-pftab="account" role="tab" aria-selected="false">Account</button>
+            </div>
+            <div id="pfTabProfile">
             <!-- ===== v73: Stats (4 cards) ===== -->
             <div class="pf-stats">
               <button class="pf-stat" id="statFollowersWrap" type="button"><b id="statFollowers">0</b><span>Fans</span></button>
@@ -1233,6 +1245,8 @@
                 Live Schedule
               </button>
             </div>
+            </div>
+            <div id="pfTabAccount" style="display:none">
             <!-- ===== v73: Menu list ===== -->
             <div class="menu-list pf-menu">
               <button class="menu-row" id="menuPastLives" type="button">
@@ -1293,6 +1307,7 @@
             <div class="history pf-history">
               <h3>My Past Lives</h3>
               <div id="historyList"><p class="hist-empty">No lives yet. Start your first live!</p></div>
+            </div>
             </div>
           </div>
         </section>
@@ -1387,6 +1402,26 @@
               <button class="btn-logout" id="deactivateBtn" type="button">Deactivate My Account</button>
             </div>
             <button class="btn-auth-secondary" id="securityBackBtn" type="button">Back to Profile</button>
+          </div>
+        </section>
+
+        <!-- ===== DAILY TASKS (v74) ===== -->
+        <section class="screen" id="screen-daily">
+          <div class="profile-wrap v73-profile">
+            <button class="btn-auth-secondary" id="dailyBackBtn" type="button">← Back to Profile</button>
+            <h2 style="font-size:1.25rem;margin:.6rem 0 .3rem">Daily Tasks</h2>
+            <p class="sub" style="color:var(--ink-soft);font-size:.88rem;margin:0 0 1rem;line-height:1.5">Complete tasks, earn coins. Daily tasks reset every midnight.</p>
+            <div id="dailyList"><p class="hist-empty">Loading tasks…</p></div>
+          </div>
+        </section>
+
+        <!-- ===== FANS GROUP (v74) ===== -->
+        <section class="screen" id="screen-fans">
+          <div class="profile-wrap v73-profile">
+            <button class="btn-auth-secondary" id="fansBackBtn" type="button">← Back to Profile</button>
+            <h2 style="font-size:1.25rem;margin:.6rem 0 .3rem">Fans Group</h2>
+            <p class="sub" style="color:var(--ink-soft);font-size:.88rem;margin:0 0 1rem;line-height:1.5">Your fans group — everyone who follows you is a member.</p>
+            <div id="fansGroupBody"><p class="hist-empty">Loading fans…</p></div>
           </div>
         </section>
 
@@ -4671,8 +4706,8 @@
       /* v15: Bigo-style Profile menu + gear. */
       $("profileGearBtn").addEventListener("click", function(){ refreshProfile(); showScreen("settings"); });
       $("menuGoLive").addEventListener("click", function(){ showScreen("golive"); });
-      $("menuDailyTask").addEventListener("click", function(){ $("rechargeBtn").click(); });
-      $("menuFansGroup").addEventListener("click", function(){ openFollowList("followers"); });
+      $("menuDailyTask").addEventListener("click", function(){ showScreen("daily"); loadDailyTasks(); }); // v74: proper Daily Task dashboard
+      $("menuFansGroup").addEventListener("click", function(){ showScreen("fans"); loadFansGroup(); }); // v74: Fans Group page
       /* v73: menuRanking ab naye Ranking screen par jata hai (neeche v73 block mein) */
 
       /* ================= v73: Profile Page — complete functionality ================= */
@@ -4680,6 +4715,18 @@
       var rankingPeriod = "all", rankingCat = "hosts";
       var walletTab = "activity";
       var helpTab = "faq";
+      /* v74 ROOT-CAUSE FIX: saari .user-sheet (followSheet + 14 v73 sheets) #roomView ke ANDAR thi — aur #roomView ka display:none hota hai jab koi live room khula na ho. Is liye Profile se sheet khulti to thi, par dikhti hi nahi thi (button "kaam nahi karta" lagta tha). Ab page load par sheets ko #app ka direct child bana dete hain, taake har screen se dikhein. */
+      (function(){ var app = document.getElementById("app"); if (!app) return; document.querySelectorAll(".user-sheet").forEach(function(s){ app.appendChild(s); }); })();
+      /* v74: Profile tabs — Profile | Account switch karein (compact, bina lambi scroll ke). */
+      document.querySelectorAll("#pfTabs .pf-tab").forEach(function(b){
+        b.addEventListener("click", function(){
+          var tab = b.getAttribute("data-pftab");
+          document.querySelectorAll("#pfTabs .pf-tab").forEach(function(x){ var on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-selected", on ? "true" : "false"); });
+          var p = $("pfTabProfile"), a = $("pfTabAccount");
+          if (p) p.style.display = tab === "profile" ? "" : "none";
+          if (a) a.style.display = tab === "account" ? "" : "none";
+        });
+      });
       function openSheet(id){ // v73: ek sheet kholein, baaki band karein
         document.querySelectorAll(".user-sheet").forEach(function(s){ s.classList.remove("open"); });
         var el = $(id); if (el) el.classList.add("open");
@@ -4808,7 +4855,7 @@
             '<div class="pf-row"><div class="pf-mid"><b>Coin packages</b><span>100 coins · 500 coins · 1,000 coins · 5,000 coins · 10,000 coins</span></div></div>' +
             '<p class="bal-line" style="margin-top:.6rem">Real coin purchase is coming soon — it needs a payment method (card). For now, claim your daily 500 free coins.</p>';
           var cb = $("walletClaimBtn");
-          if (cb) cb.addEventListener("click", function(){ closeSheets(); $("rechargeBtn").click(); });
+          if (cb) cb.addEventListener("click", function(){ closeSheets(); claimDailyCoins(); }); // v74: direct claim (rechargeBtn ab page kholta hai)
           return;
         }
         if (walletTab === "received") {
@@ -5112,6 +5159,55 @@
         toast("Total likes received: " + fmtFull(lastProfile.likesReceived || 0) + " — likes from all your lives.");
       });
 
+      /* --- v74: Daily Tasks dashboard --- */
+      function loadDailyTasks(){
+        var box = $("dailyList"); if (!box) return;
+        if (v73NeedLogin()) { box.innerHTML = "<p class='bal-line'>Log in first to see your daily tasks.</p>"; return; }
+        box.innerHTML = "<p class='bal-line'>Loading tasks…</p>";
+        v73Fetch("/api/daily?name=" + encodeURIComponent(myName())).then(function(d){
+          if (!d || !d.ok || !d.tasks) { box.innerHTML = "<p class='bal-line'>Could not load tasks — check your connection.</p>"; return; }
+          var done = d.tasks.filter(function(t){ return t.done; }).length;
+          box.innerHTML = '<p class="bal-line">' + done + ' of ' + d.tasks.length + ' tasks completed · ' + fmtFull(d.coins || 0) + ' coins</p>' + d.tasks.map(function(t){
+            var pct = Math.min(100, Math.round((t.cur / t.need) * 100));
+            var btn = t.claimed ? '<button class="pf-edit-btn" type="button" disabled>Claimed ✓</button>'
+              : t.done ? '<button class="pf-edit-btn" type="button" data-claim="' + t.id + '">Claim ' + fmtFull(t.reward) + '</button>'
+              : '<button class="pf-edit-btn" type="button" disabled>' + fmtFull(t.reward) + ' coins</button>';
+            return '<div class="pf-ach"><div class="pf-ach-top"><b>' + (t.done ? "✓ " : "") + escHtml(t.name) + '</b><span>' + (t.claimed ? "Claimed" : fmtFull(t.cur) + " / " + fmtFull(t.need)) + '</span></div>' +
+              '<div class="pf-ach-bar"><div class="pf-ach-fill" style="width:' + pct + '%"></div></div>' +
+              '<div class="pf-ach-note">' + escHtml(t.desc) + (t.daily ? ' · resets daily' : ' · one-time') + '</div>' +
+              '<div style="margin-top:.45rem;text-align:right">' + btn + '</div></div>';
+          }).join("");
+          box.querySelectorAll("[data-claim]").forEach(function(b){
+            b.addEventListener("click", function(){
+              b.disabled = true; b.textContent = "Claiming…";
+              fetch("/api/daily-claim", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), taskId: b.getAttribute("data-claim") }) })
+                .then(function(r){ return r.json(); }).then(function(r){
+                  if (r && r.ok) { toast("+" + fmtFull(r.reward) + " coins — " + r.task + "!"); setCoins(r.coins); loadDailyTasks(); refreshProfile(); }
+                  else toast(r && r.error ? r.error : "Claim failed.");
+                }).catch(function(){ toast("Could not claim — check your connection."); loadDailyTasks(); });
+            });
+          });
+        }).catch(function(){ box.innerHTML = "<p class='bal-line'>Could not load tasks — check your connection.</p>"; });
+      }
+      $("dailyBackBtn").addEventListener("click", function(){ showScreen("profile"); });
+      /* --- v74: Fans Group page --- */
+      function loadFansGroup(){
+        var box = $("fansGroupBody"); if (!box) return;
+        if (!lastProfile) { box.innerHTML = "<p class='bal-line'>Loading profile…</p>"; refreshProfile(); return; }
+        var d = lastProfile;
+        var members = d.followersList || [];
+        var level = Math.min(10, Math.floor(members.length / 10) + 1);
+        box.innerHTML = '<div class="pf-row"><div class="pf-mid"><b>' + escHtml(d.name || myName()) + '’s Fan Club</b><span>Level ' + level + ' · ' + fmtFull(members.length) + ' members</span></div></div>' +
+          '<p class="bal-line">Your fans group — everyone who follows you is a member. Group level grows as more fans join (1 level per 10 fans).</p>' +
+          (members.length ? members.map(function(m){
+            return '<div class="pf-row"><span class="pf-ava">' + escHtml(String(m).charAt(0).toUpperCase()) + '</span><div class="pf-mid"><b>' + escHtml(m) + '</b><span>Fan</span></div><button class="pf-edit-btn" type="button" data-fan="' + escHtml(m) + '">View</button></div>';
+          }).join("") : '<p class="bal-line">No fans yet. Go live and people will follow you here.</p>');
+        box.querySelectorAll("[data-fan]").forEach(function(b){
+          b.addEventListener("click", function(){ openUserMenu(b.getAttribute("data-fan")); });
+        });
+      }
+      $("fansBackBtn").addEventListener("click", function(){ showScreen("profile"); });
+
       /* --- v73: Ranking (full page) --- */
       function loadRanking(){
         var list = $("rankingList");
@@ -5271,6 +5367,8 @@
         _v73ShowScreen(name);
         if (name === "explore") loadExplore();
         if (name === "messages") loadDmList();
+        if (name === "daily") loadDailyTasks(); // v74
+        if (name === "fans") loadFansGroup(); // v74
         if (name === "profile") { refreshProfile(); renderServerHistory(); }
       };
 
@@ -5328,18 +5426,24 @@
       /* ================= Wallet ================= */
       /* v12: Rozana 500 free coins — ek din mein ek dafa (server check karta hai).
          File mode mein purana demo recharge chalta hai. */
-      $("rechargeBtn").addEventListener("click", function(){
+      /* v74 FIX: Recharge button ab wallet ka RECHARGE page kholta hai (coin packages + daily free coins).
+         Pehle ye sirf daily 500 coins claim karta tha aur koi page nahi kholta tha — is liye user ko lagta tha button kaam nahi karta. */
+      function claimDailyCoins(){
         if (serverOnline && currentUser) {
           fetch("/api/coins/claim", { method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ name: myName() }) })
           .then(function(r){ return r.json(); }).then(function(d){
-            if (d && d.ok) { setCoins(d.coins); toast("500 free coins added! Come back tomorrow."); }
+            if (d && d.ok) { setCoins(d.coins); toast("500 free coins added! Come back tomorrow."); refreshProfile(); }
             else { toast(d && d.error ? d.error : "Claim failed."); if (d && d.coins != null) setCoins(d.coins); }
           }).catch(function(){ toast("Claim failed — check your connection."); });
           return;
         }
         setCoins(coins + 1000);
         toast("You got 1,000 demo coins!");
+      }
+      $("rechargeBtn").addEventListener("click", function(e){
+        e.stopPropagation(); // walletCard ka click na chale
+        openWallet("recharge");
       });
 
       /* ================= Login / Sign up ================= */
