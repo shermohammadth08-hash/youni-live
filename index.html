@@ -399,6 +399,8 @@
       /* v62: hamburger side menu — sirf Multi-Guest host ke liye, side par */
       #sideMenuBtn { display: none; position: absolute; right: 12px; top: 74%; transform: translateY(-50%); z-index: 10; } /* v63: neeche kiya (66% se 74%) — seats se saaf gap */
       #roomView.room-multi #sideMenuBtn { display: grid; }
+      #roomView.audio-mode #sideMenuBtn { display: grid; } /* v67: Audio room mein bhi ☰ menu — video room jaisa */
+      #roomView.audio-mode #musicIconBtn { display: none !important; } /* v67: Audio mein chat row ka music icon chhupao — Music ab ☰ menu mein hai */
       /* v66: seats panel button — ☰ ke neeche (sideMenu popup ☰ ke left khulta hai, is liye neeche lagaya), sirf host ko (JS se display) */
       #roomPanelBtn { display: none; position: absolute; right: 12px; top: calc(74% + 2.75rem + 10px); transform: translateY(-50%); z-index: 10; color: #2dd4bf; }
       #sideMenu { display: none; position: absolute; right: calc(12px + 2.75rem + 8px); top: 74%; transform: translateY(-50%); z-index: 11; background: rgba(10,10,16,.92); border: 1px solid rgba(255,255,255,.18); border-radius: 14px; padding: .4rem; min-width: 8.5rem; box-shadow: 0 8px 30px rgba(0,0,0,.45); } /* v63: menu bhi button ke saath neeche */
@@ -406,6 +408,31 @@
       #sideMenu button { display: flex; align-items: center; gap: .6rem; width: 100%; padding: .6rem .7rem; border: none; background: transparent; color: #fff; font-size: .92rem; font-weight: 700; border-radius: 10px; cursor: pointer; text-align: left; }
       #sideMenu button:active { background: rgba(255,255,255,.12); }
       #sideMenu button svg { width: 1.3rem; height: 1.3rem; flex-shrink: 0; }
+      /* v67: Room Settings page (Bigo jaisi) — mode cards + Bigo sliding switch + join requests + badge */
+      .rp-icon-btn { position: relative; }
+      .rp-badge { position: absolute; top: -5px; right: -5px; min-width: 1.05rem; height: 1.05rem; border-radius: 999px; background: #ef4444; color: #fff; font-size: .65rem; font-weight: 800; display: grid; place-items: center; padding: 0 .2rem; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); z-index: 2; }
+      #roomSettingsTray { background: #fff; color: #1a1a1a; max-height: 82dvh; }
+      #roomSettingsTray h3 { color: #1a1a1a; margin: .2rem 0 .8rem; }
+      .rs-label { font-size: .8rem; font-weight: 800; color: #666; text-transform: uppercase; letter-spacing: .04em; margin: 1rem 0 .5rem; }
+      .rs-card { display: flex; gap: .7rem; align-items: flex-start; width: 100%; text-align: left; background: #fff; border: 2px solid #e5e5e5; border-radius: 14px; padding: .8rem; cursor: pointer; margin-bottom: .6rem; position: relative; }
+      .rs-card.sel { border-color: #a855f7; background: #faf5ff; }
+      .rs-card .rs-ico { font-size: 1.5rem; line-height: 1; flex: 0 0 auto; }
+      .rs-card b { display: block; font-size: .95rem; color: #1a1a1a; }
+      .rs-card span { display: block; font-size: .8rem; color: #666; margin-top: .15rem; line-height: 1.35; }
+      .rs-card .rs-check { position: absolute; top: .55rem; right: .55rem; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: #a855f7; color: #fff; font-size: .75rem; display: none; align-items: center; justify-content: center; }
+      .rs-card.sel .rs-check { display: flex; }
+      .rs-row { display: flex; align-items: center; justify-content: space-between; gap: .8rem; background: #fff; border: 2px solid #e5e5e5; border-radius: 14px; padding: .8rem; margin-bottom: .4rem; cursor: pointer; width: 100%; text-align: left; }
+      .rs-row b { font-size: .95rem; color: #1a1a1a; }
+      .rs-row .rs-hint { display: block; font-size: .78rem; color: #666; margin-top: .15rem; line-height: 1.35; font-weight: 400; }
+      .rs-switch { flex: 0 0 auto; width: 3rem; height: 1.65rem; border-radius: 999px; background: #cbd5e1; border: 0; padding: 0; cursor: pointer; position: relative; transition: background .2s; }
+      .rs-switch::after { content: ""; position: absolute; top: .15rem; left: .15rem; width: 1.35rem; height: 1.35rem; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); transition: transform .2s; }
+      .rs-switch.on { background: #a855f7; }
+      .rs-switch.on::after { transform: translateX(1.35rem); }
+      .rs-req-row { display: flex; align-items: center; gap: .6rem; background: #faf5ff; border: 1px solid #e9d5ff; border-radius: 12px; padding: .6rem; margin-bottom: .5rem; }
+      .rs-req-row .wname { flex: 1; font-weight: 700; font-size: .9rem; color: #1a1a1a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .rs-seat-btn { min-width: 1.9rem; height: 1.9rem; border-radius: 8px; border: 1px solid #a855f7; background: #fff; color: #a855f7; font-weight: 800; cursor: pointer; }
+      .rs-seat-btn.wanted { background: #a855f7; color: #fff; }
+      .rs-reject { border: 1px solid #fca5a5; background: #fff; color: #dc2626; border-radius: 8px; padding: .35rem .6rem; font-weight: 700; cursor: pointer; }
       .room-view .bg-shade { pointer-events: none; } /* v62: video par tap ke liye — gradient click na roke */
       .theme-pick { border: 3px solid transparent; border-radius: 12px; overflow: hidden; padding: 0; cursor: pointer; height: 74px; }
       .theme-pick.on { border-color: var(--brand); }
@@ -1264,6 +1291,7 @@
         <!-- v66: seats panel button — host-only (Audio + Multi), ☰ ke neeche -->
         <button class="round-btn" id="roomPanelBtn" type="button" aria-label="Viewers and guests" title="Viewers">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 11V7a2 2 0 012-2h8a2 2 0 012 2v4"/><path d="M4 11h16v3a2 2 0 01-2 2H6a2 2 0 01-2-2v-3z"/><path d="M6 16v3M18 16v3"/></svg>
+          <span class="rp-badge" id="rpPanelBadge" style="display:none">0</span>
         </button>
         <div id="sideMenu">
           <button type="button" id="sideMenuMusic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Music</span></button>
@@ -1291,7 +1319,7 @@
             <button type="button" class="rp-tab" id="rpTabGuest">Guest</button>
             <button type="button" class="rp-tab" id="rpTabGifts">Gifts sent</button>
             <span class="rp-spacer"></span>
-            <button type="button" class="rp-icon-btn" id="rpSettingsBtn" aria-label="Settings" title="Settings">⚙️</button>
+            <button type="button" class="rp-icon-btn" id="rpSettingsBtn" aria-label="Settings" title="Settings">⚙️<span class="rp-badge" id="rpSettingsBadge" style="display:none">0</span></button>
             <button type="button" class="rp-icon-btn" id="rpCloseBtn" aria-label="Close" title="Close">✕</button>
           </div>
           <div class="rp-body">
@@ -1344,6 +1372,37 @@
             <button type="button" class="rit-boost" id="ritShareBtn">Share</button>
           </div>
           <input type="file" id="roomDpFile" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
+        </div>
+
+        <!-- v67: Room Settings (Bigo jaisi) — Room mode (Open/Invitation) + Guests can speak freely + Room background + Join requests -->
+        <div class="gift-tray" id="roomSettingsTray">
+          <button class="tray-x" id="roomSettingsTrayX" type="button" aria-label="Close">✕</button>
+          <h3>Settings</h3>
+          <div class="rs-label">Room mode</div>
+          <button type="button" class="rs-card sel" id="rsModeOpen">
+            <span class="rs-ico">😊</span>
+            <span><b>Open mode</b><span>Guests can join a seat freely — no approval needed.</span></span>
+            <span class="rs-check">✓</span>
+          </button>
+          <button type="button" class="rs-card" id="rsModeInvite">
+            <span class="rs-ico">✉️</span>
+            <span><b>Invitation mode</b><span>Guests need your approval to join a seat.</span></span>
+            <span class="rs-check">✓</span>
+          </button>
+          <div class="rs-label">Speaking mode</div>
+          <button type="button" class="rs-row" id="rsSpeakRow">
+            <span><b>Guests can speak freely</b><span class="rs-hint" id="rsSpeakHint">On: new guests can speak right away.</span></span>
+            <span class="rs-switch on" id="rsSpeakToggle" role="switch" aria-checked="true"></span>
+          </button>
+          <div class="rs-label">Room</div>
+          <button type="button" class="rs-row" id="rsBgRow">
+            <span><b>Room background</b><span class="rs-hint">Change the room background for everyone.</span></span>
+            <span style="font-size:1.1rem;color:#999">›</span>
+          </button>
+          <div id="rsReqSection" style="display:none">
+            <div class="rs-label">Join requests</div>
+            <div id="rsReqList"></div>
+          </div>
         </div>
 
         <!-- v26: Theme — host background badle, sab ko dikhe -->
@@ -2465,7 +2524,7 @@
         guestRequested = true;
         renderGuestBtn();
         s.emit("guest request", { room: currentRoomId, name: myName(), seat: seat || 0 });
-        toast(seat ? ("Joining seat " + seat + "...") : "Joining the live..."); // v47: Join button bhi seedha seat par bithata hai, host ki approve nahi // v36: seat par tap — seedha seat, host ki approve nahi
+        if (!(room && room.data && room.data.roomMode === "invitation")) toast(seat ? ("Joining seat " + seat + "...") : "Joining the live..."); // v47: Join button bhi seedha seat par bithata hai, host ki approve nahi // v36: seat par tap — seedha seat, host ki approve nahi; v67: Invitation mode mein server ka "request sent" toast aayega
       }
       function leaveGuest(){
         var s = connectSocket();
@@ -2497,35 +2556,72 @@
         var s = connectSocket();
         if (s && myLiveRoomId) s.emit("guest kick", { room: myLiveRoomId, guestId: guestId });
       }
-      function renderGuestRequests(){
-        var panel = $("guestReqPanel"); if (!panel) return;
-        var list = $("guestReqList"); if (!list) return;
+      function renderGuestRequests(){ // v67: Join requests — Settings page mein list + panel button / gear par badge (guestReqPanel HTML nahi hai, is liye Settings hi surface hai)
+        var n = guestRequests.length;
+        var b1 = $("rpPanelBadge"); if (b1) { b1.textContent = n; b1.style.display = (room && room.isHost && n) ? "grid" : "none"; } // v67: panel button par pending requests ka badge
+        var b2 = $("rpSettingsBadge"); if (b2) { b2.textContent = n; b2.style.display = (room && room.isHost && n) ? "grid" : "none"; } // v67: gear par bhi badge
+        var sec = $("rsReqSection"); if (sec) sec.style.display = n ? "" : "none"; // v67: Settings mein Join requests section
+        var list = $("rsReqList"); if (!list) return;
         list.innerHTML = "";
-        if (!room || !room.isHost || !guestRequests.length) { panel.style.display = "none"; return; }
-        panel.style.display = "";
+        if (!room || !room.isHost || !n) return;
         guestRequests.forEach(function(r){
           var row = document.createElement("div");
-          row.className = "watcher-row";
+          row.className = "rs-req-row";
           var nm = document.createElement("span");
           nm.className = "wname"; nm.textContent = r.name + (r.seat ? (" · wants seat " + r.seat) : ""); // v35: maangi hui seat dikhe
           row.appendChild(nm);
-          var count = (room && room.data && room.data.mode === 'audio') ? 8 : 4; // v32: host seat chune
+          var count = (roomSeats && roomSeats.length) || 8; // v67: dono rooms mein 8 seats (v64) — khaali seat ke button (pehle multi mein sirf 4 dikhte the)
           for (var s = 1; s <= count; s++) {
             if (roomSeats.some(function(x){ return x && x.seat === s; })) continue; // bhari seat
             (function(seatNo){
               var b = document.createElement("button");
-              b.type = "button"; b.className = "seat-num" + (r.seat === seatNo ? " wanted" : ""); b.textContent = seatNo; b.title = "Seat " + seatNo + (r.seat === seatNo ? " (requested)" : ""); // v35: maangi seat sunehri
+              b.type = "button"; b.className = "rs-seat-btn" + (r.seat === seatNo ? " wanted" : ""); b.textContent = seatNo; b.title = "Seat " + seatNo + (r.seat === seatNo ? " (requested)" : ""); // v35: maangi seat sunehri
               b.addEventListener("click", function(){ approveGuest(r.guestId, r.name, seatNo); });
               row.appendChild(b);
             })(s);
           }
           var no = document.createElement("button");
-          no.type = "button"; no.className = "watcher-block"; no.textContent = "Reject";
+          no.type = "button"; no.className = "rs-reject"; no.textContent = "Reject";
           no.addEventListener("click", function(){ rejectGuest(r.guestId); });
           row.appendChild(no);
           list.appendChild(row);
         });
       }
+      /* ================= v67: Room Settings (Bigo jaisi) ================= */
+      function roomSettingsData(){ // host ki room settings — defaults Open + speak freely ON
+        var rm = (room && room.data && room.data.roomMode) || "open";
+        var sf = (room && room.data && typeof room.data.speakFree === "boolean") ? room.data.speakFree : true;
+        return { roomMode: rm, speakFree: sf };
+      }
+      function renderRoomSettings(){ // Settings page ki halat — mode cards + switch + requests
+        var st = roomSettingsData();
+        var mo = $("rsModeOpen"), mi = $("rsModeInvite");
+        if (mo) mo.classList.toggle("sel", st.roomMode !== "invitation");
+        if (mi) mi.classList.toggle("sel", st.roomMode === "invitation");
+        var sw = $("rsSpeakToggle");
+        if (sw) { sw.classList.toggle("on", st.speakFree); sw.setAttribute("aria-checked", st.speakFree ? "true" : "false"); }
+        var hint = $("rsSpeakHint");
+        if (hint) hint.textContent = st.speakFree ? "On: new guests can speak right away." : "Off: new guests join muted — only you can unmute them.";
+        renderGuestRequests(); // pending requests bhi taaza karein
+      }
+      function emitRoomSettings(){ // host ki setting server ko bhejein (server sab ko broadcast karega)
+        var s = connectSocket();
+        if (!s || !room || !room.isHost || !myLiveRoomId) return;
+        var st = roomSettingsData();
+        s.emit("room settings", { room: myLiveRoomId, roomMode: st.roomMode, speakFree: st.speakFree });
+      }
+      function openRoomSettings(){ // Settings page kholein — sirf host
+        if (!room || !room.isHost) { toast("Only the host can change room settings."); return; }
+        $("roomInfoTray").classList.remove("open");
+        $("roomPanel").classList.remove("open");
+        renderRoomSettings();
+        $("roomSettingsTray").classList.add("open");
+      }
+      $("rsModeOpen").addEventListener("click", function(){ if (!room || !room.isHost) return; if (!room.data) room.data = {}; room.data.roomMode = "open"; renderRoomSettings(); emitRoomSettings(); toast("Open mode — guests can join a seat freely."); });
+      $("rsModeInvite").addEventListener("click", function(){ if (!room || !room.isHost) return; if (!room.data) room.data = {}; room.data.roomMode = "invitation"; renderRoomSettings(); emitRoomSettings(); toast("Invitation mode — guests need your approval to join."); });
+      $("rsSpeakRow").addEventListener("click", function(){ if (!room || !room.isHost) return; if (!room.data) room.data = {}; room.data.speakFree = !roomSettingsData().speakFree; renderRoomSettings(); emitRoomSettings(); toast(roomSettingsData().speakFree ? "Guests can speak freely — ON." : "Guests can speak freely — OFF. New guests will join muted."); });
+      $("rsBgRow").addEventListener("click", function(){ $("roomSettingsTray").classList.remove("open"); renderThemeGrid(); $("themeTray").classList.add("open"); });
+      $("roomSettingsTrayX").addEventListener("click", function(){ $("roomSettingsTray").classList.remove("open"); });
       function closeGuestPCs(){
         Object.keys(guestPCs).forEach(function(id){ try { guestPCs[id].close(); } catch(e){} });
         guestPCs = {};
@@ -2550,7 +2646,7 @@
               cat: info.cat || "Chat", viewers: info.viewers || 0, likes: 0, followers: 0,
               color: "#7a4fd0", img: info.cover || "singer", hostAvatar: info.hostAvatar || "",
               multiGuest: info.multiGuest !== false, mode: info.mode || 'video',
-              theme: info.theme || "", cover: info.cover || "singer", hostIdNum: info.hostIdNum || "", hostLevel: info.hostLevel || 1, tag: info.tag || "", roomLevel: info.roomLevel || 1, roomExp: info.roomExp || 0, boosted: info.boosted || false, boostedUntil: info.boostedUntil || 0 // v55: Room Level + EXP // v53: room header + info sheet; v57: Boost
+              theme: info.theme || "", cover: info.cover || "singer", hostIdNum: info.hostIdNum || "", hostLevel: info.hostLevel || 1, tag: info.tag || "", roomLevel: info.roomLevel || 1, roomExp: info.roomExp || 0, boosted: info.boosted || false, boostedUntil: info.boostedUntil || 0, roomMode: info.roomMode || "open", speakFree: info.speakFree !== false // v55: Room Level + EXP // v53: room header + info sheet; v57: Boost; v67: Settings (roomMode/speakFree)
             };
           });
           Object.keys(liveFeed).forEach(function(k){ if (!keep[k]) delete liveFeed[k]; });
@@ -2564,7 +2660,7 @@
             cat: info.cat || "Chat", viewers: info.viewers || 0, likes: 0, followers: 0,
             color: "#7a4fd0", img: info.cover || "singer", hostAvatar: info.hostAvatar || "",
             multiGuest: info.multiGuest !== false, mode: info.mode || 'video',
-            theme: info.theme || "", cover: info.cover || "singer", roomLevel: info.roomLevel || 1, roomExp: info.roomExp || 0, boosted: info.boosted || false, boostedUntil: info.boostedUntil || 0 // v37: host ka background guest ko bhi dikhe; v55: Room Level + EXP; v57: Boost
+            theme: info.theme || "", cover: info.cover || "singer", roomLevel: info.roomLevel || 1, roomExp: info.roomExp || 0, boosted: info.boosted || false, boostedUntil: info.boostedUntil || 0, roomMode: info.roomMode || "open", speakFree: info.speakFree !== false // v37: host ka background guest ko bhi dikhe; v55: Room Level + EXP; v57: Boost; v67: Settings (roomMode/speakFree)
           };
           renderHome();
           if (room && room.isHost && info.room === myLiveRoomId && !liveConfirmed) { liveConfirmed = true; if (liveConfirmTimer) { clearTimeout(liveConfirmTimer); liveConfirmTimer = null; } toast("Congrats! You're live"); }
@@ -2854,11 +2950,13 @@
           myGuestSeat = d.seat || 0;
           guestHostId = d.hostId || null;
           guestRequested = false;
-          myMicMuted = false; hostMutedMe = false; myCamOn = true; // v31: nayi seat — mute reset; v65: camera bhi on se shuru
+          myMicMuted = false; hostMutedMe = !!d.muted; myCamOn = true; // v31: nayi seat — mute reset; v65: camera bhi on se shuru; v67: speak freely OFF ho to hostMutedMe=true (server se)
           renderGuestBtn();
           renderGuestTiles();
           (room && room.data && room.data.mode === 'audio' ? startMic() : startCamera()).then(function(stream){
             guestStream = stream;
+            applyMyMic(); // v67: speak freely OFF ho to mic foran band (hostMutedMe)
+            if (hostMutedMe) toast("You joined muted — the host will unmute you."); // v67
             renderGuestTiles(); // apni video apni tile mein
             var pc = new RTCPeerConnection(RTC_CONF);
             guestPC = pc;
@@ -2898,6 +2996,21 @@
           roomSeats = d.seats || [];
           if (room && room.isHost) reconcileGuestPCs();
           renderGuestTiles();
+        });
+        s.on("room settings", function(d){ // v67: host ne Room mode / speak freely badla — sab ko nayi setting
+          if (!d || !room || !room.data || d.room !== currentRoomId) return;
+          room.data.roomMode = d.roomMode || "open";
+          room.data.speakFree = d.speakFree !== false;
+          renderRoomSettings(); // settings khuli ho to taaza karein
+        });
+        s.on("guest requests", function(d){ // v67: host wapas aaya — pending join requests ki list
+          if (!d || !room || !room.isHost || !myLiveRoomId || d.room !== myLiveRoomId) return;
+          guestRequests = (d.requests || []).map(function(r){ return { guestId: r.guestId, name: r.name || "Guest", seat: r.seat || 0 }; });
+          renderGuestRequests();
+        });
+        s.on("guest request sent", function(d){ // v67: Invitation mode — guest ki request host ko gayi
+          if (!d || d.room !== currentRoomId) return;
+          toast("Request sent — waiting for host approval.");
         });
         s.on("guest mute", function(d){ // v31: host ne mute/unmute kiya
           if (!d || !room || room.isHost) return;
@@ -3070,6 +3183,7 @@
         $("giftTray").classList.remove("open");
         $("musicTray").classList.remove("open"); // v24
         $("themeTray").classList.remove("open"); // v26
+        $("roomSettingsTray").classList.remove("open"); // v67: naya room — settings band
         if (musicOn) stopMusic();
         var fb = $("followBtn");
         fb.textContent = "Follow"; fb.classList.remove("following"); fb.style.display = (room && room.isHost) ? "none" : ""; // v65 R6: header Follow sirf guest/viewer ko — host ko Boost (⚡) dikhta hai (startLiveBtn bhi chhupata hai, yeh ek hi jagah rule hai)
@@ -3084,8 +3198,10 @@
         $("giftBtn").style.display = room.isHost ? "none" : ""; // v45: host khud ko gift nahi bhejta
         $("soundBtn").style.display = room.isHost ? "none" : ""; // v45: host ki apni preview ki awaz band hi rehti hai (echo na ho)
         $("musicIconBtn").style.display = room.isHost ? "" : "none"; // v59: music icon sirf host ko dikhe (guest music nahi chalata)        $("liveTimer").classList.toggle("show", room.isHost);
-        var _smb = $("sideMenuBtn"); if (_smb) _smb.style.display = (room.isHost && room.data && room.data.mode === 'multi') ? "" : "none"; // v62: hamburger sirf Multi-Guest host ko
+        var _smb = $("sideMenuBtn"); if (_smb) _smb.style.display = (room.isHost && room.data && (room.data.mode === 'multi' || room.data.mode === 'audio')) ? "" : "none"; // v62: hamburger sirf Multi-Guest host ko; v67: Audio host ko bhi (Music + PK dono rooms mein)
         var _rpb = $("roomPanelBtn"); if (_rpb) _rpb.style.display = room.isHost ? "grid" : "none"; // v66: seats panel button sirf host ko — Audio + Multi dono
+        var _ritE = $("ritEditTitle"); if (_ritE) _ritE.style.display = room.isHost ? "" : "none"; // v67: title pencil sirf host ko — guest ko na dikhe
+        var _ritC = $("ritChangeDp"); if (_ritC) _ritC.style.display = room.isHost ? "" : "none"; // v67: Change (room DP) sirf host ko — guest ko na dikhe
         var _rp = $("roomPanel"); if (_rp) _rp.classList.remove("open"); // v66: naya room — panel band
         var _sm = $("sideMenu"); if (_sm) _sm.classList.remove("open"); // v62: naya room — menu band
         $("roomView").classList.add("open");
@@ -3121,8 +3237,11 @@
         stopEq(); // v38: bars band karein
         var _cb = $("chatBox"); if (_cb) _cb.innerHTML = ""; // v37: purani live ki chat saaf — nayi live bilkul fresh
         guestRequests = []; // v20
+        guestRequested = false; // v67: room chhora — pending guest request bhi khatam (Invitation mode mein phansna nahi)
+        renderGuestBtn(); // v67: Join button ki halat taaza karein
         renderGuestTiles(); // v20
         renderGuestRequests(); // v20
+        $("roomSettingsTray").classList.remove("open"); // v67: Settings band karein
         $("roomView").classList.remove("open");
         $("roomInfoTray").classList.remove("open"); // v53: room info sheet band karein
         $("giftTray").classList.remove("open");
@@ -3355,7 +3474,7 @@
           var liveRoomId = "live-" + myName().toLowerCase().replace(/[^a-z0-9]/g, "");
           myLiveRoomId = liveRoomId;
           room = {
-            data: { title: title, host: myName(), cat: cat, mode: liveMode, multiGuest: liveMode !== 'video', hostAvatar: lastProfile ? lastProfile.avatar : "", theme: chosenTheme, roomLevel: 1, roomExp: 0, boostedUntil: 0 }, // v26; v55: Room Level Lv.1 se shuru; v57: Boost
+            data: { title: title, host: myName(), cat: cat, mode: liveMode, multiGuest: liveMode !== 'video', hostAvatar: lastProfile ? lastProfile.avatar : "", theme: chosenTheme, roomLevel: 1, roomExp: 0, boostedUntil: 0, roomMode: "open", speakFree: true }, // v26; v55: Room Level Lv.1 se shuru; v57: Boost; v67: Settings defaults (Open + speak freely ON)
             isHost: true, viewers: 0, likes: 0, following: true,
             gifts: 0, giftValue: 0, elapsed: 0
           };
@@ -3743,6 +3862,8 @@
         $("rihTitle").textContent = info.title;
         $("rihId").textContent = "ID: " + (info.idNum || info.host);
         $("ritTitle").textContent = info.title;
+        var _ritE2 = $("ritEditTitle"); if (_ritE2) _ritE2.style.display = (room && room.isHost) ? "" : "none"; // v67: pencil sirf host ko
+        var _ritC2 = $("ritChangeDp"); if (_ritC2) _ritC2.style.display = (room && room.isHost) ? "" : "none"; // v67: Change sirf host ko
         $("ritId").textContent = "ID: " + (info.idNum || info.host);
         $("ritLevel").textContent = "Lv." + info.level;
         $("ritTagVal").textContent = info.tag || "No tag";
@@ -3798,9 +3919,7 @@
         toast("Room Lv." + info.level + " — " + exp + " EXP · Lv." + (info.level + 1) + " ke liye " + need + " EXP aur");
       });
       $("ritSettingsRow").addEventListener("click", function(){
-        if (!room || !room.isHost) { toast("Only the host can change room settings."); return; }
-        $("roomInfoTray").classList.remove("open");
-        renderThemeGrid(); $("themeTray").classList.add("open");
+        openRoomSettings(); // v67: Room settings row — asli Settings page kholein (theme ab Settings ke andar hai)
       });
       $("ritTagRow").addEventListener("click", function(){
         if (!room || !room.isHost) { toast("Only the host can change the tag."); return; }
@@ -3840,7 +3959,7 @@
       /* v66: host panel — button, tabs, gear, X, gift filters */
       $("roomPanelBtn").addEventListener("click", function(ev){ if (ev) ev.stopPropagation(); var p = $("roomPanel"); if (!p) return; if (p.classList.contains("open")) { closeRoomPanel(); } else { openRoomPanel(); } });
       $("rpCloseBtn").addEventListener("click", closeRoomPanel);
-      $("rpSettingsBtn").addEventListener("click", function(){ toast("Settings coming soon."); }); // v66: settings ka content user baad mein batayega — abhi placeholder
+      $("rpSettingsBtn").addEventListener("click", function(){ openRoomSettings(); }); // v67: gear — asli Settings page kholein
       $("rpTabViewers").addEventListener("click", function(){ setRoomPanelTab("viewers"); });
       $("rpTabGuest").addEventListener("click", function(){ setRoomPanelTab("guest"); });
       $("rpTabGifts").addEventListener("click", function(){ setRoomPanelTab("gifts"); });
