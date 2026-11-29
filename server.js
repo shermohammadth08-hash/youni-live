@@ -24,7 +24,10 @@
 // - HTTPS is liye: phone ka camera sirf secure connection (HTTPS / localhost) par chalta hai.
 //   Phone https://<LAN-IP>:3443 se host kar sakta hai; laptop http://localhost:3000 se.
 // - POST /api/register aur POST /api/login — users users.json mein save hote hain,
-//   password SHA-256 hash ki shakal mein, seedha (plaintext) kabhi nahi rakha jata.
+//   password scrypt (salted) hash ki shakal mein, seedha (plaintext) kabhi nahi rakha jata.
+//   Purane accounts ka SHA-256 hash pehli kamyab login par scrypt mein upgrade ho jata hai.
+// - V76-new: POST /api/auth/* — email OTP signup/login, forgot password, Google sign-in,
+//   aur purane accounts ke liye email link (migration). POST /api/admin/* — sirf owner (admin token).
 // - users.json, cert.pem aur key.pem kabhi file ki tarah serve nahi hote.
 const http = require("http");
 const https = require("https");
@@ -34,6 +37,23 @@ const path = require("path");
 const crypto = require("crypto");
 const selfsigned = require("selfsigned");
 const { Server } = require("socket.io");
+// V76-new: Complete Authentication + Single Admin Owner.
+// nodemailer optional hai — agar install nahi hai ya SMTP set nahi hai to OTP "test mode" mein
+// screen par dikhaya jata hai (asal email bhejne ke liye SMTP_* variables set karein).
+let nodemailer = null;
+try { nodemailer = require("nodemailer"); } catch (e) { nodemailer = null; }
+// V76-new: Admin Panel ka owner — SIRF is email wala account admin hai. Railway variable OWNER_EMAIL se badal sakte hain.
+const OWNER_EMAIL = (process.env.OWNER_EMAIL || "younusthaheem07@gmail.com").toLowerCase();
+// V76-new: Google Sign-In ke liye Google Cloud OAuth Client ID (Railway variable GOOGLE_CLIENT_ID).
+// Client ID nahi hai to Google button "not set up" batayega — email login tab bhi poora kaam karta hai.
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "";
+const OTP_EXPIRY_MS = 10 * 60 * 1000; // OTP 10 minute mein expire
+const OTP_RESEND_MS = 60 * 1000; // dobara OTP 60 second ke baad
+const OTP_MAX_SEND_PER_HOUR = 5; // ek email par ghante mein zyada se zyada 5 OTP
+const OTP_MAX_ATTEMPTS = 5; // ek OTP par zyada se zyada 5 ghalat koshishein
+const VERIFY_TOKEN_MS = 15 * 60 * 1000; // OTP verify ke baad ka token 15 minute
+const ADMIN_TOKEN_MS = 24 * 60 * 60 * 1000; // admin session 24 ghante
+const MIN_SIGNUP_AGE = 13; // sign up ke liye kam se kam umar
 
 const PORT = 3000;
 const HTTPS_PORT = 3443;
@@ -54,6 +74,10 @@ const KEY_FILE = path.join(__dirname, "key.pem");
 const BLOCKS_FILE = path.join(DATA_DIR, "blocks.json");
 const AVATAR_DIR = path.join(DATA_DIR, "avatars"); // v24: profile photos
 const REPORTS_FILE = path.join(DATA_DIR, "reports.json");
+// V76-new: OTP store, admin account, aur database backups — sab DATA_DIR mein (Railway: /data volume).
+const OTPS_FILE = path.join(DATA_DIR, "otps.json");
+const ADMIN_FILE = path.join(DATA_DIR, "admin.json");
+const BACKUP_DIR = path.join(DATA_DIR, "backups");
 // v12: Gifts — client ke GIFT_DEFS se rate milne chahiye (Rose 10, Heart 50,
 // Diamond 200, Crown 500, Sports Car 1500, Rocket 3000, Palace 5000, Yacht 9999).
 const GIFTS = { rose: 10, heart: 50, gem: 200, crown: 500, car: 1500, rocket: 3000, castle: 5000, yacht: 9999 };
@@ -141,7 +165,11 @@ function normalizeUser(u, users) {
   if (typeof u.displayName !== "string") { u.displayName = ""; changed = true; } // v76: display name (login name se alag, kabhi bhi badal sakta hai)
   if (typeof u.idChanged !== "boolean") { u.idChanged = false; changed = true; } // v76: User ID sirf EK dafa change ho sakta hai
   if (typeof u.banned !== "boolean") { u.banned = false; changed = true; } // v77: admin ban — banned account login nahi kar sakta
-  if (typeof u.isAdmin !== "boolean") { u.isAdmin = false; changed = true; } // v77: app admin (Admin Panel)
+  if (typeof u.email !== "string") { u.email = ""; changed = true; } // V76-new: login/recovery email (purane users ke liye khaali — data nahi mit-ta)
+  if (typeof u.emailVerified !== "boolean") { u.emailVerified = false; changed = true; } // V76-new
+  if (typeof u.dob !== "string") { u.dob = ""; changed = true; } // V76-new: date of birth (YYYY-MM-DD)
+  if (typeof u.age !== "number") { u.age = 0; changed = true; } // V76-new: DOB se hisab shuda umar
+  if (typeof u.authProvider !== "string") { u.authProvider = "legacy"; changed = true; } // V76-new: legacy | email | google
   if (!Array.isArray(u.followers)) { u.followers = []; changed = true; }
   if (!Array.isArray(u.following)) { u.following = []; changed = true; }
   if (typeof u.country !== "string") { u.country = ""; changed = true; }
@@ -176,18 +204,9 @@ function findUserKey(users, name) {
   return Object.keys(users).find((k) => k.toLowerCase() === name.toLowerCase());
 }
 
-// v77: Admin Panel — app owner (Younus) hamesha admin; owner kisi aur ko bhi app admin bana sakta hai.
+// V76-new: Admin Panel — SIRF app owner (Younus). Admin auth ab username se nahi, admin session token se hoti hai
+// (neeche requireAdminToken). APP_OWNER yahan sirf is liye hai ke owner ko ban nahi kiya ja sakta.
 const APP_OWNER = "younus";
-function isAppAdmin(users, name) {
-  const key = findUserKey(users, name);
-  if (!key) return false;
-  const u = users[key];
-  return u.isAdmin === true || key.toLowerCase() === APP_OWNER;
-}
-function requireAdmin(users, name, res) {
-  if (!isAppAdmin(users, name)) { sendJSON(res, 403, { ok: false, error: "Admin only." }); return false; }
-  return true;
-}
 
 function loadUsers() {
   try {
@@ -295,8 +314,30 @@ function removeBlock(blocker, target) {
   return true;
 }
 
+// V76-new: Password hashing — scrypt (salted, slow hash). Purane SHA-256 hash bhi verify hote hain
+// (legacy accounts), aur pehli kamyab login par scrypt mein upgrade ho jate hain — account/data nahi badalta.
 function hashPassword(password) {
-  return crypto.createHash("sha256").update(password).digest("hex");
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derived = crypto.scryptSync(password, salt, 64).toString("hex");
+  return "scrypt:" + salt + ":" + derived;
+}
+function isLegacyHash(stored) {
+  return typeof stored === "string" && /^[0-9a-f]{64}$/.test(stored);
+}
+function verifyPassword(password, stored) {
+  if (typeof stored !== "string" || !password) return false;
+  if (stored.indexOf("scrypt:") === 0) {
+    const parts = stored.split(":");
+    if (parts.length !== 3) return false;
+    try {
+      const derived = crypto.scryptSync(password, parts[1], 64).toString("hex");
+      return crypto.timingSafeEqual(Buffer.from(derived, "hex"), Buffer.from(parts[2], "hex"));
+    } catch (e) { return false; }
+  }
+  if (isLegacyHash(stored)) {
+    return crypto.createHash("sha256").update(password).digest("hex") === stored;
+  }
+  return false;
 }
 
 // LAN IP nikaalein (phone se connect karne ke liye)
@@ -844,7 +885,7 @@ function handleRegister(data, res) {
   const users = loadUsers();
   const taken = Object.keys(users).some((k) => k.toLowerCase() === name.toLowerCase());
   if (taken) return sendJSON(res, 400, { ok: false, error: "This name is already taken — choose another name or log in." });
-  users[name] = { pass: hashPassword(password), created: new Date().toISOString(), id: makeUserId(users), displayName: name, idChanged: false, banned: false, isAdmin: false, coins: WELCOME_COINS, beans: 0, giftsReceived: 0, lastClaim: "", followers: [], following: [], country: "", city: "", locationOn: false, xp: 0, livesHosted: 0, privateAccount: false, allowFollow: true, hideOnline: false, hideActive: false, dndStrangers: false, lastSeen: Date.now() };
+  users[name] = { pass: hashPassword(password), created: new Date().toISOString(), id: makeUserId(users), displayName: name, idChanged: false, banned: false, coins: WELCOME_COINS, beans: 0, giftsReceived: 0, lastClaim: "", followers: [], following: [], country: "", city: "", locationOn: false, xp: 0, livesHosted: 0, privateAccount: false, allowFollow: true, hideOnline: false, hideActive: false, dndStrangers: false, lastSeen: Date.now() };
   // v73: referral — agar invite code (referrer ka numeric ID) diya gaya ho to record karein.
   const refCode = typeof data.ref === "string" ? data.ref.trim() : "";
   if (refCode) {
@@ -865,7 +906,7 @@ function handleLogin(data, res) {
   const users = loadUsers();
   const key = Object.keys(users).find((k) => k.toLowerCase() === name.toLowerCase());
   if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name — please sign up first." });
-  if (users[key].pass !== hashPassword(password)) {
+  if (!verifyPassword(password, users[key].pass)) { // V76-new: scrypt + legacy SHA-256 dono verify
     return sendJSON(res, 400, { ok: false, error: "Wrong password." });
   }
   if (users[key].deactivated) { // v73: deactivated account login nahi kar sakta
@@ -874,6 +915,8 @@ function handleLogin(data, res) {
   if (users[key].banned) { // v77: banned account login nahi kar sakta
     return sendJSON(res, 400, { ok: false, error: "This account has been banned by the admin." });
   }
+  // V76-new: legacy SHA-256 hash ko pehli kamyab login par scrypt mein upgrade kar dein (password wahi rehta hai).
+  if (isLegacyHash(users[key].pass)) users[key].pass = hashPassword(password);
   if (normalizeUser(users[key], users)) saveUsers(users); // v12: purane user ko wallet dein
   users[key].lastSeen = Date.now(); saveUsers(users); // v17: online status ke liye
   sendJSON(res, 200, { ok: true, name: key });
@@ -942,16 +985,410 @@ function handleGetReports(req, res) {
   sendJSON(res, 200, { ok: true, reports: reports });
 }
 
+// ===== V76-new: Complete Authentication + Single Admin Owner =====
+// Purane accounts bilkul mehfooz rehte hain — migrate sirf fields ADD karta hai, kuch delete nahi karta.
+// Database backup: server shuru hote hi (roz ek dafa) DATA_DIR/backups/ mein saari .json files ki copy banti hai.
+
+// --- Database backup (roz ek dafa, server start par) ---
+function backupDatabase() {
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    fs.mkdirSync(BACKUP_DIR, { recursive: true });
+    const existing = fs.readdirSync(BACKUP_DIR).filter((d) => d.indexOf(today) === 0);
+    if (existing.length) return false;
+    const stamp = today + "-" + new Date().toISOString().slice(11, 19).replace(/:/g, "");
+    const dir = path.join(BACKUP_DIR, stamp);
+    fs.mkdirSync(dir, { recursive: true });
+    ["users.json", "blocks.json", "reports.json", "gifts.json", "daily.json", "lives.json", "dms.json", "transactions.json", "tickets.json", "schedules.json", "otps.json", "admin.json"].forEach((f) => {
+      const src = path.join(DATA_DIR, f);
+      if (fs.existsSync(src)) { try { fs.copyFileSync(src, path.join(dir, f)); } catch (e) {} }
+    });
+    ["avatars", "covers"].forEach((d) => {
+      const src = path.join(DATA_DIR, d);
+      if (fs.existsSync(src)) {
+        const dst = path.join(dir, d);
+        fs.mkdirSync(dst, { recursive: true });
+        fs.readdirSync(src).forEach((f) => { try { fs.copyFileSync(path.join(src, f), path.join(dst, f)); } catch (e) {} });
+      }
+    });
+    console.log("V76-new: database backup saved:", dir);
+    return true;
+  } catch (e) { console.error("V76-new: database backup failed:", e.message); return false; }
+}
+
+// --- Email / OTP helpers ---
+function cleanEmail(s) { return typeof s === "string" ? s.trim().toLowerCase() : ""; }
+function isValidEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e); }
+function ageFromDob(dob) {
+  if (typeof dob !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(dob)) return -1;
+  const d = new Date(dob + "T00:00:00");
+  if (isNaN(d.getTime()) || d > new Date()) return -1;
+  const now = new Date();
+  let age = now.getFullYear() - d.getFullYear();
+  const m = now.getMonth() - d.getMonth();
+  if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age--;
+  return age;
+}
+function loadOtps() { try { const o = JSON.parse(fs.readFileSync(OTPS_FILE, "utf8")); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
+function saveOtps(o) { try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(OTPS_FILE, JSON.stringify(o)); return true; } catch (e) { console.error("otps.json save nahi hua:", e.message); return false; } }
+// OTP email bhejein — SMTP set hai to asal email, warna test mode (code response mein wapas).
+function sendOtpEmail(email, code, purpose) {
+  const host = process.env.SMTP_HOST || "";
+  const user = process.env.SMTP_USER || "";
+  const pass = process.env.SMTP_PASS || "";
+  if (!nodemailer || !host || !user || !pass) return Promise.resolve({ sent: false, devCode: code });
+  let transporter;
+  try {
+    transporter = nodemailer.createTransport({
+      host: host,
+      port: parseInt(process.env.SMTP_PORT || "587", 10),
+      secure: (process.env.SMTP_PORT || "587") === "465",
+      auth: { user: user, pass: pass },
+    });
+  } catch (e) { return Promise.resolve({ sent: false, error: e.message }); }
+  const subject = purpose === "forgot" ? "Chai Live — Password reset code" : "Chai Live — Your verification code";
+  const text = "Your Chai Live verification code is: " + code + "\n\nThis code expires in 10 minutes. If you did not request it, please ignore this email.";
+  return transporter.sendMail({ from: process.env.SMTP_FROM || user, to: email, subject: subject, text: text })
+    .then(function(){ return { sent: true }; })
+    .catch(function(e){ console.error("OTP email failed:", e.message); return { sent: false, error: e.message }; });
+}
+function requestOtp(email, purpose) {
+  email = cleanEmail(email);
+  if (!isValidEmail(email)) return { ok: false, error: "Please enter a valid email address." };
+  if (purpose !== "signup" && purpose !== "forgot" && purpose !== "link") return { ok: false, error: "Invalid request." };
+  const now = Date.now();
+  const otps = loadOtps();
+  const key = email + "|" + purpose;
+  const rec = otps[key] || { sends: [], attempts: 0, code: "", expiresAt: 0, lastSentAt: 0, verified: false, verifyToken: "", verifyExpiresAt: 0 };
+  rec.sends = (rec.sends || []).filter((t) => now - t < 60 * 60 * 1000);
+  if (rec.sends.length >= OTP_MAX_SEND_PER_HOUR) return { ok: false, error: "Too many codes sent to this email. Please try again in an hour." };
+  if (now - (rec.lastSentAt || 0) < OTP_RESEND_MS) {
+    const waitSec = Math.ceil((OTP_RESEND_MS - (now - rec.lastSentAt)) / 1000);
+    return { ok: false, error: "Please wait " + waitSec + " seconds before requesting a new code.", waitSec: waitSec };
+  }
+  rec.code = String(Math.floor(100000 + Math.random() * 900000));
+  rec.expiresAt = now + OTP_EXPIRY_MS; rec.attempts = 0; rec.verified = false; rec.verifyToken = ""; rec.verifyExpiresAt = 0;
+  rec.sends.push(now); rec.lastSentAt = now;
+  otps[key] = rec;
+  saveOtps(otps);
+  return { ok: true, code: rec.code };
+}
+function verifyOtpCode(email, code, purpose) {
+  email = cleanEmail(email);
+  const otps = loadOtps();
+  const rec = otps[email + "|" + purpose];
+  if (!rec || !rec.code) return { ok: false, error: "No code was sent to this email. Please request a new code." };
+  if (Date.now() > rec.expiresAt) return { ok: false, error: "This code has expired. Please request a new code." };
+  if ((rec.attempts || 0) >= OTP_MAX_ATTEMPTS) return { ok: false, error: "Too many wrong attempts. Please request a new code." };
+  if (String(code).trim() !== rec.code) {
+    rec.attempts = (rec.attempts || 0) + 1;
+    saveOtps(otps);
+    const left = OTP_MAX_ATTEMPTS - rec.attempts;
+    return { ok: false, error: left > 0 ? "Wrong code. " + left + " attempt(s) left." : "Too many wrong attempts. Please request a new code." };
+  }
+  rec.verified = true;
+  rec.verifyToken = crypto.randomBytes(16).toString("hex");
+  rec.verifyExpiresAt = Date.now() + VERIFY_TOKEN_MS;
+  saveOtps(otps);
+  return { ok: true, verifyToken: rec.verifyToken };
+}
+function checkVerifyToken(email, token, purpose) {
+  email = cleanEmail(email);
+  if (!token || typeof token !== "string") return false;
+  const rec = loadOtps()[email + "|" + purpose];
+  if (!rec || !rec.verified || rec.verifyToken !== token) return false;
+  if (Date.now() > (rec.verifyExpiresAt || 0)) return false;
+  return true;
+}
+function consumeVerifyToken(email, purpose) {
+  const otps = loadOtps();
+  const key = cleanEmail(email) + "|" + purpose;
+  if (otps[key]) { otps[key].verified = false; otps[key].verifyToken = ""; otps[key].code = ""; saveOtps(otps); }
+}
+function findUserByEmailOrName(users, identifier) {
+  const id = typeof identifier === "string" ? identifier.trim() : "";
+  if (!id) return null;
+  const byEmail = Object.keys(users).find((k) => users[k] && typeof users[k].email === "string" && users[k].email && users[k].email.toLowerCase() === id.toLowerCase());
+  if (byEmail) return byEmail;
+  return findUserKey(users, id) || null;
+}
+function emailTakenBy(users, email) {
+  email = cleanEmail(email);
+  return Object.keys(users).find((k) => users[k] && typeof users[k].email === "string" && users[k].email && users[k].email.toLowerCase() === email) || null;
+}
+
+// --- Auth endpoints ---
+function handleAuthCheckIdentifier(data, res) {
+  const identifier = typeof data.identifier === "string" ? data.identifier.trim() : "";
+  if (!identifier) return sendJSON(res, 400, { ok: false, error: "Please enter your email or username." });
+  const users = loadUsers();
+  const key = findUserByEmailOrName(users, identifier);
+  if (key) return sendJSON(res, 200, { ok: true, status: "login", kind: isValidEmail(identifier) ? "email" : "username", name: key });
+  if (isValidEmail(identifier)) return sendJSON(res, 200, { ok: true, status: "signup", kind: "email" });
+  return sendJSON(res, 200, { ok: true, status: "signup", kind: "username", message: "No account with this name — please sign up with your email." });
+}
+function handleAuthSendOtp(data, res) {
+  const email = cleanEmail(data.email);
+  const purpose = typeof data.purpose === "string" ? data.purpose : "";
+  if (!isValidEmail(email)) return sendJSON(res, 400, { ok: false, error: "Please enter a valid email address." });
+  const users = loadUsers();
+  if (purpose === "signup" && emailTakenBy(users, email)) return sendJSON(res, 400, { ok: false, error: "This email is already registered — please log in instead." });
+  if (purpose === "forgot" && !emailTakenBy(users, email)) return sendJSON(res, 400, { ok: false, error: "No account with this email. Please check the email or sign up first." });
+  if (purpose === "link" && emailTakenBy(users, email)) return sendJSON(res, 400, { ok: false, error: "This email is already linked to an account." });
+  const r = requestOtp(email, purpose);
+  if (!r.ok) return sendJSON(res, 400, { ok: false, error: r.error, waitSec: r.waitSec || 0 });
+  sendOtpEmail(email, r.code, purpose).then(function(result){
+    if (result.sent) return sendJSON(res, 200, { ok: true, sent: true });
+    // Test mode (SMTP set nahi): code screen par dikhane ke liye wapas bhejein.
+    return sendJSON(res, 200, { ok: true, sent: false, devCode: result.devCode || r.code, devMode: true });
+  }).catch(function(){
+    return sendJSON(res, 200, { ok: true, sent: false, devCode: r.code, devMode: true });
+  });
+}
+function handleAuthVerifyOtp(data, res) {
+  const email = cleanEmail(data.email);
+  const code = typeof data.code === "string" ? data.code : String(data.code || "");
+  const purpose = typeof data.purpose === "string" ? data.purpose : "";
+  if (!isValidEmail(email) || !code) return sendJSON(res, 400, { ok: false, error: "Please enter the 6-digit code." });
+  const r = verifyOtpCode(email, code, purpose);
+  if (!r.ok) return sendJSON(res, 400, { ok: false, error: r.error });
+  sendJSON(res, 200, { ok: true, verifyToken: r.verifyToken });
+}
+function handleAuthSignup(data, res) {
+  const email = cleanEmail(data.email);
+  const password = typeof data.password === "string" ? data.password : "";
+  const confirm = typeof data.confirmPassword === "string" ? data.confirmPassword : "";
+  const displayName = typeof data.displayName === "string" ? data.displayName.trim() : "";
+  const dob = typeof data.dob === "string" ? data.dob.trim() : "";
+  const verifyToken = typeof data.verifyToken === "string" ? data.verifyToken : "";
+  if (!isValidEmail(email)) return sendJSON(res, 400, { ok: false, error: "Please enter a valid email address." });
+  if (!checkVerifyToken(email, verifyToken, "signup")) return sendJSON(res, 400, { ok: false, error: "Please verify your email with the OTP code first." });
+  if (password.length < 6) return sendJSON(res, 400, { ok: false, error: "Password must be at least 6 characters." });
+  if (password !== confirm) return sendJSON(res, 400, { ok: false, error: "Passwords do not match." });
+  if (!displayName) return sendJSON(res, 400, { ok: false, error: "Please enter your display name." });
+  if (displayName.length > 30) return sendJSON(res, 400, { ok: false, error: "Display name must be 30 characters or less." });
+  const age = ageFromDob(dob);
+  if (age < 0) return sendJSON(res, 400, { ok: false, error: "Please enter a valid date of birth." });
+  if (age < MIN_SIGNUP_AGE) return sendJSON(res, 400, { ok: false, error: "You must be at least " + MIN_SIGNUP_AGE + " years old to sign up." });
+  const users = loadUsers();
+  if (emailTakenBy(users, email)) return sendJSON(res, 400, { ok: false, error: "This email is already registered — please log in instead." });
+  if (findUserKey(users, email)) return sendJSON(res, 400, { ok: false, error: "This email is already registered — please log in instead." });
+  users[email] = { pass: hashPassword(password), created: new Date().toISOString(), id: makeUserId(users), displayName: displayName, idChanged: false, banned: false, email: email, emailVerified: true, dob: dob, age: age, authProvider: "email", coins: WELCOME_COINS, beans: 0, giftsReceived: 0, lastClaim: "", followers: [], following: [], country: "", city: "", locationOn: false, xp: 0, livesHosted: 0, privateAccount: false, allowFollow: true, hideOnline: false, hideActive: false, dndStrangers: false, lastSeen: Date.now() };
+  const refCode = typeof data.ref === "string" ? data.ref.trim() : "";
+  if (refCode) {
+    const refKey = Object.keys(users).find(function(k){ return users[k] && String(users[k].id || "") === refCode && k.toLowerCase() !== email.toLowerCase(); });
+    if (refKey) users[email].referredBy = refKey;
+  }
+  if (!saveUsers(users)) { delete users[email]; return sendJSON(res, 500, { ok: false, error: "Account could not be saved — please try again." }); }
+  consumeVerifyToken(email, "signup");
+  sendJSON(res, 200, { ok: true, name: email, id: users[email].id, displayName: displayName });
+}
+function handleAuthLogin(data, res) {
+  const identifier = typeof data.identifier === "string" ? data.identifier.trim() : "";
+  const password = typeof data.password === "string" ? data.password : "";
+  if (!identifier || !password) return sendJSON(res, 400, { ok: false, error: "Please enter your email/username and password." });
+  const users = loadUsers();
+  const key = findUserByEmailOrName(users, identifier);
+  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this email or username — please sign up first." });
+  if (!verifyPassword(password, users[key].pass)) return sendJSON(res, 400, { ok: false, error: "Wrong password." });
+  if (users[key].deactivated) return sendJSON(res, 400, { ok: false, error: "This account is deactivated. Contact support to reactivate it." });
+  if (users[key].banned) return sendJSON(res, 400, { ok: false, error: "This account has been banned by the admin." });
+  if (isLegacyHash(users[key].pass)) users[key].pass = hashPassword(password); // V76-new: legacy hash upgrade
+  normalizeUser(users[key], users);
+  users[key].lastSeen = Date.now(); saveUsers(users);
+  sendJSON(res, 200, { ok: true, name: key, id: users[key].id, displayName: (users[key].displayName && users[key].displayName.trim()) ? users[key].displayName : key });
+}
+function handleAuthForgotSendOtp(data, res) {
+  const email = cleanEmail(data.email);
+  if (!isValidEmail(email)) return sendJSON(res, 400, { ok: false, error: "Please enter a valid email address." });
+  const users = loadUsers();
+  if (!emailTakenBy(users, email)) return sendJSON(res, 400, { ok: false, error: "No account with this email. Please check the email or sign up first." });
+  const r = requestOtp(email, "forgot");
+  if (!r.ok) return sendJSON(res, 400, { ok: false, error: r.error, waitSec: r.waitSec || 0 });
+  sendOtpEmail(email, r.code, "forgot").then(function(result){
+    if (result.sent) return sendJSON(res, 200, { ok: true, sent: true });
+    return sendJSON(res, 200, { ok: true, sent: false, devCode: result.devCode || r.code, devMode: true });
+  }).catch(function(){
+    return sendJSON(res, 200, { ok: true, sent: false, devCode: r.code, devMode: true });
+  });
+}
+function handleAuthResetPassword(data, res) {
+  const email = cleanEmail(data.email);
+  const verifyToken = typeof data.verifyToken === "string" ? data.verifyToken : "";
+  const newPassword = typeof data.newPassword === "string" ? data.newPassword : "";
+  const confirm = typeof data.confirmPassword === "string" ? data.confirmPassword : "";
+  if (!isValidEmail(email)) return sendJSON(res, 400, { ok: false, error: "Please enter a valid email address." });
+  if (!checkVerifyToken(email, verifyToken, "forgot")) return sendJSON(res, 400, { ok: false, error: "Please verify the OTP code sent to your email first." });
+  if (newPassword.length < 6) return sendJSON(res, 400, { ok: false, error: "Password must be at least 6 characters." });
+  if (newPassword !== confirm) return sendJSON(res, 400, { ok: false, error: "Passwords do not match." });
+  const users = loadUsers();
+  const key = emailTakenBy(users, email);
+  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this email." });
+  users[key].pass = hashPassword(newPassword);
+  if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Could not be saved — please try again." });
+  consumeVerifyToken(email, "forgot");
+  sendJSON(res, 200, { ok: true });
+}
+function handleAuthLinkEmail(data, res) {
+  const name = cleanName(data.name);
+  const password = typeof data.password === "string" ? data.password : "";
+  const email = cleanEmail(data.email);
+  const verifyToken = typeof data.verifyToken === "string" ? data.verifyToken : "";
+  if (!name || !password) return sendJSON(res, 400, { ok: false, error: "Please log in first." });
+  if (!isValidEmail(email)) return sendJSON(res, 400, { ok: false, error: "Please enter a valid email address." });
+  if (!checkVerifyToken(email, verifyToken, "link")) return sendJSON(res, 400, { ok: false, error: "Please verify the OTP code sent to this email first." });
+  const users = loadUsers();
+  const key = findUserKey(users, name);
+  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name." });
+  if (!verifyPassword(password, users[key].pass)) return sendJSON(res, 400, { ok: false, error: "Wrong password." });
+  const taken = emailTakenBy(users, email);
+  if (taken && taken.toLowerCase() !== key.toLowerCase()) return sendJSON(res, 400, { ok: false, error: "This email is already linked to another account." });
+  normalizeUser(users[key], users);
+  users[key].email = email;
+  users[key].emailVerified = true;
+  if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Could not be saved — please try again." });
+  consumeVerifyToken(email, "link");
+  sendJSON(res, 200, { ok: true, email: email });
+}
+// Google ID token verify (Google ke tokeninfo endpoint se — koi extra dependency nahi).
+function verifyGoogleIdToken(idToken) {
+  return new Promise(function(resolve){
+    if (!GOOGLE_CLIENT_ID) return resolve({ ok: false, error: "Google sign-in is not set up yet. Please add the Google Client ID." });
+    if (!idToken || typeof idToken !== "string") return resolve({ ok: false, error: "Invalid Google sign-in. Please try again." });
+    const url = "https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(idToken);
+    https.get(url, function(r){
+      let body = "";
+      r.on("data", function(c){ body += c; });
+      r.on("end", function(){
+        try {
+          const info = JSON.parse(body);
+          if (!info || !info.email) return resolve({ ok: false, error: "Google sign-in failed. Please try again." });
+          if (info.aud !== GOOGLE_CLIENT_ID) return resolve({ ok: false, error: "Google sign-in failed (wrong app). Please try again." });
+          if (info.email_verified !== "true" && info.email_verified !== true) return resolve({ ok: false, error: "Your Google email is not verified." });
+          if (info.exp && parseInt(info.exp, 10) * 1000 < Date.now()) return resolve({ ok: false, error: "Google sign-in expired. Please try again." });
+          return resolve({ ok: true, email: String(info.email).toLowerCase(), name: info.name || "", picture: info.picture || "" });
+        } catch (e) { return resolve({ ok: false, error: "Google sign-in failed. Please try again." }); }
+      });
+    }).on("error", function(){ return resolve({ ok: false, error: "Could not reach Google. Please check your connection and try again." }); });
+  });
+}
+function handleAuthGoogle(data, res) {
+  const idToken = typeof data.idToken === "string" ? data.idToken : "";
+  verifyGoogleIdToken(idToken).then(function(v){
+    if (!v.ok) return sendJSON(res, 400, { ok: false, error: v.error });
+    const users = loadUsers();
+    const key = emailTakenBy(users, v.email);
+    if (key) {
+      if (users[key].banned) return sendJSON(res, 400, { ok: false, error: "This account has been banned by the admin." });
+      if (users[key].deactivated) return sendJSON(res, 400, { ok: false, error: "This account is deactivated. Contact support to reactivate it." });
+      normalizeUser(users[key], users);
+      users[key].lastSeen = Date.now(); saveUsers(users);
+      return sendJSON(res, 200, { ok: true, existing: true, name: key, id: users[key].id, displayName: (users[key].displayName && users[key].displayName.trim()) ? users[key].displayName : key });
+    }
+    return sendJSON(res, 200, { ok: true, needsSetup: true, email: v.email, googleName: v.name, googlePicture: v.picture });
+  }).catch(function(){ return sendJSON(res, 500, { ok: false, error: "Google sign-in failed. Please try again." }); });
+}
+function handleAuthGoogleComplete(data, res) {
+  const idToken = typeof data.idToken === "string" ? data.idToken : "";
+  const displayName = typeof data.displayName === "string" ? data.displayName.trim() : "";
+  const dob = typeof data.dob === "string" ? data.dob.trim() : "";
+  if (!displayName) return sendJSON(res, 400, { ok: false, error: "Please enter your display name." });
+  if (displayName.length > 30) return sendJSON(res, 400, { ok: false, error: "Display name must be 30 characters or less." });
+  const age = ageFromDob(dob);
+  if (age < 0) return sendJSON(res, 400, { ok: false, error: "Please enter a valid date of birth." });
+  if (age < MIN_SIGNUP_AGE) return sendJSON(res, 400, { ok: false, error: "You must be at least " + MIN_SIGNUP_AGE + " years old to sign up." });
+  verifyGoogleIdToken(idToken).then(function(v){
+    if (!v.ok) return sendJSON(res, 400, { ok: false, error: v.error });
+    const users = loadUsers();
+    if (emailTakenBy(users, v.email) || findUserKey(users, v.email)) return sendJSON(res, 400, { ok: false, error: "This Google account is already registered — please log in instead." });
+    // Google se account banta hai — password nahi hota (login hamesha Google se). Random hash rakhein taake password login na ho.
+    users[v.email] = { pass: hashPassword(crypto.randomBytes(24).toString("hex")), created: new Date().toISOString(), id: makeUserId(users), displayName: displayName, idChanged: false, banned: false, email: v.email, emailVerified: true, dob: dob, age: age, authProvider: "google", avatar: v.picture || "", coins: WELCOME_COINS, beans: 0, giftsReceived: 0, lastClaim: "", followers: [], following: [], country: "", city: "", locationOn: false, xp: 0, livesHosted: 0, privateAccount: false, allowFollow: true, hideOnline: false, hideActive: false, dndStrangers: false, lastSeen: Date.now() };
+    if (!saveUsers(users)) { delete users[v.email]; return sendJSON(res, 500, { ok: false, error: "Account could not be saved — please try again." }); }
+    sendJSON(res, 200, { ok: true, name: v.email, id: users[v.email].id, displayName: displayName });
+  }).catch(function(){ return sendJSON(res, 500, { ok: false, error: "Google sign-in failed. Please try again." }); });
+}
+
+// --- Single Admin Owner System (V76-new) ---
+// Admin Panel SIRF owner ka hai. Owner ki pehchan: OWNER_EMAIL + admin password (admin.json).
+// Admin login normal user login se bilkul alag hai — alag screen, alag session token, alag auth.
+function loadAdmin() { try { const a = JSON.parse(fs.readFileSync(ADMIN_FILE, "utf8")); return a && typeof a === "object" ? a : null; } catch (e) { return null; } }
+function saveAdmin(a) { try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(ADMIN_FILE, JSON.stringify(a)); return true; } catch (e) { console.error("admin.json save nahi hua:", e.message); return false; } }
+const adminSessions = {}; // token -> { email, createdAt, expiresAt }
+function newAdminToken(email) {
+  const token = crypto.randomBytes(32).toString("hex");
+  adminSessions[token] = { email: email, createdAt: Date.now(), expiresAt: Date.now() + ADMIN_TOKEN_MS };
+  return token;
+}
+function validAdminToken(token) {
+  if (!token || typeof token !== "string") return null;
+  const s = adminSessions[token];
+  if (!s) return null;
+  if (Date.now() > s.expiresAt) { delete adminSessions[token]; return null; }
+  return s;
+}
+function adminTokenFrom(req, data) {
+  if (data && typeof data.adminToken === "string" && data.adminToken) return data.adminToken;
+  if (!req) return "";
+  if (req.headers && typeof req.headers["x-admin-token"] === "string" && req.headers["x-admin-token"]) return req.headers["x-admin-token"];
+  const q = req.url && req.url.indexOf("?") !== -1 ? req.url.split("?")[1] : "";
+  const t = new URLSearchParams(q).get("token");
+  return t || "";
+}
+function requireAdminToken(req, data, res) {
+  const s = validAdminToken(adminTokenFrom(req, data));
+  if (!s) { sendJSON(res, 401, { ok: false, error: "Admin login required. Please log in as the app owner." }); return null; }
+  return s;
+}
+function handleAdminSetup(data, res) {
+  const email = cleanEmail(data.email);
+  const password = typeof data.password === "string" ? data.password : "";
+  const confirm = typeof data.confirmPassword === "string" ? data.confirmPassword : "";
+  if (email !== OWNER_EMAIL) return sendJSON(res, 403, { ok: false, error: "Only the pre-authorized owner email can set up the Admin Panel." });
+  if (loadAdmin()) return sendJSON(res, 400, { ok: false, error: "Admin account already exists — please log in." });
+  if (password.length < 8) return sendJSON(res, 400, { ok: false, error: "Admin password must be at least 8 characters." });
+  if (password !== confirm) return sendJSON(res, 400, { ok: false, error: "Passwords do not match." });
+  const admin = { email: email, passHash: hashPassword(password), createdAt: new Date().toISOString() };
+  if (!saveAdmin(admin)) return sendJSON(res, 500, { ok: false, error: "Could not be saved — please try again." });
+  sendJSON(res, 200, { ok: true, token: newAdminToken(email) });
+}
+function handleAdminLogin(data, res) {
+  const email = cleanEmail(data.email);
+  const password = typeof data.password === "string" ? data.password : "";
+  if (email !== OWNER_EMAIL) return sendJSON(res, 403, { ok: false, error: "Access denied. Only the app owner can log in here." });
+  const admin = loadAdmin();
+  if (!admin) return sendJSON(res, 400, { ok: false, error: "Admin account is not set up yet. Please set up the admin password first." });
+  if (!verifyPassword(password, admin.passHash)) return sendJSON(res, 400, { ok: false, error: "Wrong password." });
+  sendJSON(res, 200, { ok: true, token: newAdminToken(email) });
+}
+function handleAdminLogout(data, res) {
+  const token = adminTokenFrom(null, data);
+  if (token && adminSessions[token]) delete adminSessions[token];
+  sendJSON(res, 200, { ok: true });
+}
+function handleAdminResetUserPassword(data, res) {
+  const session = requireAdminToken(null, data, res);
+  if (!session) return;
+  const target = cleanName(data.target);
+  const newPassword = typeof data.newPassword === "string" ? data.newPassword : "";
+  if (!target) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
+  if (newPassword.length < 6) return sendJSON(res, 400, { ok: false, error: "New password must be at least 6 characters." });
+  const users = loadUsers();
+  const key = findUserByEmailOrName(users, target);
+  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name or email." });
+  if (key.toLowerCase() === APP_OWNER) return sendJSON(res, 400, { ok: false, error: "The app owner's password cannot be reset from here." });
+  users[key].pass = hashPassword(newPassword);
+  if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Could not be saved — please try again." });
+  sendJSON(res, 200, { ok: true });
+}
+
 // ===== v77: Admin Panel — sirf app admin (owner + promoted admins). Har endpoint pehle admin check karta hai. =====
 function handleAdminStats(req, res) {
-  const q = req.url.includes("?") ? req.url.split("?")[1] : "";
-  const admin = cleanName(new URLSearchParams(q).get("admin") || "");
-  const users = loadUsers();
-  if (!requireAdmin(users, admin, res)) return;
+  if (!requireAdminToken(req, null, res)) return; // V76-new: sirf owner ka admin token
   const reports = loadReports();
+  const users = loadUsers();
   const all = Object.values(users);
   const banned = all.filter((u) => u && u.banned).length;
-  const admins = Object.keys(users).filter((k) => users[k] && (users[k].isAdmin === true || k.toLowerCase() === APP_OWNER)).length;
+  const admins = Object.keys(users).filter((k) => k.toLowerCase() === APP_OWNER).length; // v77: sirf owner admin hai
   const liveNow = Object.keys(liveRooms || {}).length;
   const totalCoins = all.reduce((s, u) => s + (u && typeof u.coins === "number" ? u.coins : 0), 0);
   sendJSON(res, 200, { ok: true, totalUsers: all.length, liveNow: liveNow, totalReports: reports.length, banned: banned, admins: admins, totalCoins: totalCoins, totalGifts: (giftLogCache || []).length });
@@ -960,14 +1397,13 @@ function handleAdminStats(req, res) {
 function handleAdminUsers(req, res) {
   const q = req.url.includes("?") ? req.url.split("?")[1] : "";
   const params = new URLSearchParams(q);
-  const admin = cleanName(params.get("admin") || "");
   const search = (params.get("q") || "").trim().toLowerCase();
+  if (!requireAdminToken(req, null, res)) return; // V76-new: sirf owner ka admin token
   const users = loadUsers();
-  if (!requireAdmin(users, admin, res)) return;
   let list = Object.keys(users).map(function(k){
     const u = users[k];
     normalizeUser(u, users);
-    return { name: k, displayName: (u.displayName && u.displayName.trim()) ? u.displayName : k, id: u.id, level: levelFor(u.xp || 0), coins: u.coins || 0, beans: u.beans || 0, followers: (u.followers || []).length, following: (u.following || []).length, created: u.created || "", banned: !!u.banned, isAdmin: !!u.isAdmin, avatar: u.avatar || "" };
+    return { name: k, displayName: (u.displayName && u.displayName.trim()) ? u.displayName : k, id: u.id, level: levelFor(u.xp || 0), coins: u.coins || 0, beans: u.beans || 0, followers: (u.followers || []).length, following: (u.following || []).length, created: u.created || "", banned: !!u.banned, isAdmin: k.toLowerCase() === APP_OWNER, avatar: u.avatar || "" };
   });
   if (search) list = list.filter(function(x){ return x.name.toLowerCase().indexOf(search) !== -1 || x.displayName.toLowerCase().indexOf(search) !== -1 || String(x.id).toLowerCase().indexOf(search) !== -1; });
   list.sort(function(a, b){ return (a.created < b.created) ? 1 : -1; });
@@ -975,68 +1411,41 @@ function handleAdminUsers(req, res) {
 }
 
 function handleAdminReports(req, res) {
-  const q = req.url.includes("?") ? req.url.split("?")[1] : "";
-  const admin = cleanName(new URLSearchParams(q).get("admin") || "");
+  if (!requireAdminToken(req, null, res)) return; // V76-new: sirf owner ka admin token
   const users = loadUsers();
-  if (!requireAdmin(users, admin, res)) return;
   const reports = loadReports().slice().reverse().slice(0, 100);
   sendJSON(res, 200, { ok: true, reports: reports });
 }
 
 function handleAdminBan(data, res) {
-  const admin = cleanName(data.admin);
+  if (!requireAdminToken(null, data, res)) return; // V76-new: sirf owner ka admin token
   const target = cleanName(data.target);
   const banned = data.banned === true;
-  if (!admin || !target) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
+  if (!target) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
   const users = loadUsers();
-  if (!requireAdmin(users, admin, res)) return;
-  const adminKey = findUserKey(users, admin);
   const key = findUserKey(users, target);
   if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name." });
-  if (key.toLowerCase() === adminKey.toLowerCase()) return sendJSON(res, 400, { ok: false, error: "You cannot ban yourself." });
   if (key.toLowerCase() === APP_OWNER) return sendJSON(res, 400, { ok: false, error: "The app owner cannot be banned." });
-  if (users[key].isAdmin && adminKey.toLowerCase() !== APP_OWNER) return sendJSON(res, 400, { ok: false, error: "Only the app owner can ban an admin." });
   normalizeUser(users[key], users);
   users[key].banned = banned;
   if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Could not save — please try again." });
   sendJSON(res, 200, { ok: true, banned: banned });
 }
 
-function handleAdminSetAdmin(data, res) {
-  const admin = cleanName(data.admin);
-  const target = cleanName(data.target);
-  const isAdmin = data.isAdmin === true;
-  if (!admin || !target) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
-  const users = loadUsers();
-  const adminKey = findUserKey(users, admin);
-  if (!adminKey || adminKey.toLowerCase() !== APP_OWNER) return sendJSON(res, 403, { ok: false, error: "Only the app owner can change admins." });
-  const key = findUserKey(users, target);
-  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name." });
-  if (key.toLowerCase() === APP_OWNER) return sendJSON(res, 400, { ok: false, error: "The app owner is always an admin." });
-  normalizeUser(users[key], users);
-  users[key].isAdmin = isAdmin;
-  if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Could not save — please try again." });
-  sendJSON(res, 200, { ok: true, isAdmin: isAdmin });
-}
-
 function handleAdminReportAction(data, res) {
-  const admin = cleanName(data.admin);
+  if (!requireAdminToken(null, data, res)) return; // V76-new: sirf owner ka admin token
   const reportId = typeof data.reportId === "string" ? data.reportId : "";
   const action = typeof data.action === "string" ? data.action : "";
-  if (!admin || !reportId || (action !== "dismiss" && action !== "ban")) return sendJSON(res, 400, { ok: false, error: "Invalid request." });
+  if (!reportId || (action !== "dismiss" && action !== "ban")) return sendJSON(res, 400, { ok: false, error: "Invalid request." });
   const users = loadUsers();
-  if (!requireAdmin(users, admin, res)) return;
   const reports = loadReports();
   const idx = reports.findIndex(function(r){ return r && r.id === reportId; });
   if (idx === -1) return sendJSON(res, 400, { ok: false, error: "Report not found." });
   const rep = reports[idx];
   if (action === "ban") {
-    const adminKey = findUserKey(users, admin);
     const key = findUserKey(users, rep.target);
     if (!key) return sendJSON(res, 400, { ok: false, error: "Reported user not found." });
-    if (key.toLowerCase() === adminKey.toLowerCase()) return sendJSON(res, 400, { ok: false, error: "You cannot ban yourself." });
     if (key.toLowerCase() === APP_OWNER) return sendJSON(res, 400, { ok: false, error: "The app owner cannot be banned." });
-    if (users[key].isAdmin && adminKey.toLowerCase() !== APP_OWNER) return sendJSON(res, 400, { ok: false, error: "Only the app owner can ban an admin." });
     normalizeUser(users[key], users);
     users[key].banned = true;
     saveUsers(users);
@@ -1148,7 +1557,7 @@ function handleGetProfile(req, res) {
   const online = isSelf ? true : (u.hideOnline ? null : (lastSeenMin !== null && lastSeenMin < 3));
   const lastActiveMin = isSelf ? (lastSeenMin === null ? 0 : lastSeenMin) : (u.hideOnline || u.hideActive ? null : lastSeenMin);
   sendJSON(res, 200, {
-    ok: true, name: key, id: u.id, displayName: (u.displayName && u.displayName.trim()) ? u.displayName : key, idChanged: !!u.idChanged, isAdmin: isSelf ? isAppAdmin(users, key) : undefined, avatar: u.avatar || "",
+    ok: true, name: key, id: u.id, displayName: (u.displayName && u.displayName.trim()) ? u.displayName : key, idChanged: !!u.idChanged, avatar: u.avatar || "",
     followers: followers.length, following: following.length,
     followersList: hidden ? [] : followers.slice(0, 200),
     followingList: hidden ? [] : following.slice(0, 200),
@@ -1321,7 +1730,7 @@ function handleChangePassword(data, res) {
   const users = loadUsers();
   const key = findUserKey(users, name);
   if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name — please sign up first." });
-  if (users[key].pass !== hashPassword(oldPass)) return sendJSON(res, 400, { ok: false, error: "Wrong password." });
+  if (!verifyPassword(oldPass, users[key].pass)) return sendJSON(res, 400, { ok: false, error: "Wrong password." }); // V76-new: scrypt + legacy
   users[key].pass = hashPassword(newPass);
   if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Could not be saved — please try again." });
   sendJSON(res, 200, { ok: true });
@@ -1343,7 +1752,7 @@ function handleHeartbeat(data, res) {
 function handleRequest(req, res) {
   const url = req.url.split("?")[0];
 
-  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/profile" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim" || url === "/api/admin/ban" || url === "/api/admin/set-admin" || url === "/api/admin/report-action")) {
+  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/profile" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim" || url === "/api/admin/ban" || url === "/api/admin/report-action" || url === "/api/auth/check-identifier" || url === "/api/auth/send-otp" || url === "/api/auth/verify-otp" || url === "/api/auth/signup" || url === "/api/auth/login" || url === "/api/auth/forgot-send-otp" || url === "/api/auth/reset-password" || url === "/api/auth/google" || url === "/api/auth/google-complete" || url === "/api/auth/link-email" || url === "/api/admin/setup" || url === "/api/admin/login" || url === "/api/admin/logout" || url === "/api/admin/reset-user-password")) {
     readBody(req).then((data) => {
       if (url === "/api/register") handleRegister(data, res);
       else if (url === "/api/login") handleLogin(data, res);
@@ -1371,8 +1780,21 @@ function handleRequest(req, res) {
       else if (url === "/api/ticket") handleTicket(data, res); // v73
       else if (url === "/api/daily-claim") handleDailyClaim(data, res); // v74
       else if (url === "/api/admin/ban") handleAdminBan(data, res); // v77: Admin Panel — ban/unban
-      else if (url === "/api/admin/set-admin") handleAdminSetAdmin(data, res); // v77: Admin Panel — app admin banao/hatao
       else if (url === "/api/admin/report-action") handleAdminReportAction(data, res); // v77: Admin Panel — report dismiss/ban
+      else if (url === "/api/auth/check-identifier") handleAuthCheckIdentifier(data, res); // V76-new: email/username check
+      else if (url === "/api/auth/send-otp") handleAuthSendOtp(data, res); // V76-new: OTP bhejein
+      else if (url === "/api/auth/verify-otp") handleAuthVerifyOtp(data, res); // V76-new: OTP verify
+      else if (url === "/api/auth/signup") handleAuthSignup(data, res); // V76-new: email signup
+      else if (url === "/api/auth/login") handleAuthLogin(data, res); // V76-new: email/username login
+      else if (url === "/api/auth/forgot-send-otp") handleAuthForgotSendOtp(data, res); // V76-new: forgot password OTP
+      else if (url === "/api/auth/reset-password") handleAuthResetPassword(data, res); // V76-new: password reset
+      else if (url === "/api/auth/google") handleAuthGoogle(data, res); // V76-new: Google sign-in
+      else if (url === "/api/auth/google-complete") handleAuthGoogleComplete(data, res); // V76-new: Google profile setup
+      else if (url === "/api/auth/link-email") handleAuthLinkEmail(data, res); // V76-new: purane account mein email link (migration)
+      else if (url === "/api/admin/setup") handleAdminSetup(data, res); // V76-new: admin password setup (owner email, ek dafa)
+      else if (url === "/api/admin/login") handleAdminLogin(data, res); // V76-new: admin login (owner)
+      else if (url === "/api/admin/logout") handleAdminLogout(data, res); // V76-new: admin logout
+      else if (url === "/api/admin/reset-user-password") handleAdminResetUserPassword(data, res); // V76-new: admin user password reset
       else if (url === "/api/settings") handleSettings(data, res); // v73
       else handleReport(data, res);
     }).catch(() => sendJSON(res, 400, { ok: false, error: "Invalid data sent." }));
@@ -2278,6 +2700,9 @@ io.on("connection", (sock) => {
     joinedRoom = null;
   });
 });
+
+// V76-new: Database backup PEHLE (kisi bhi migration se pehle) — taake backup mein asal data ho, reset ke baad wala nahi.
+backupDatabase(); // roz ek dafa
 
 // v58: Ek dafa ka migration — sab ke wallet mein 5000 coins (user ki hidayat:
 // jitne bhi login hain aur jo aayenge, sab ke wallet saaf karke 5000 daal do).

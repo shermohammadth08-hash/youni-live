@@ -284,6 +284,33 @@
         font-size: .95rem; margin-top: .6rem;
       }
       .auth-note { text-align: center; color: var(--ink-soft); font-size: .78rem; line-height: 1.5; margin: .9rem 0 0; }
+      /* V76-new: Welcome / OTP / setup / admin login */
+      .btn-google {
+        width: 100%; display: flex; align-items: center; justify-content: center; gap: .6rem;
+        background: #fff; color: #1f1f1f; border: 1px solid #dadce0; border-radius: 12px;
+        font-weight: 800; padding: .75rem; cursor: pointer; min-height: 3rem; font-size: .95rem; margin-top: .6rem;
+      }
+      .btn-google svg { width: 20px; height: 20px; flex: 0 0 auto; }
+      .btn-google:disabled { opacity: .55; cursor: not-allowed; }
+      .auth-divider { display: flex; align-items: center; gap: .7rem; color: var(--ink-soft); font-size: .78rem; margin: 1rem 0 .4rem; }
+      .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+      .auth-link { display: block; text-align: center; background: none; border: none; color: var(--accent); font-weight: 700; font-size: .85rem; cursor: pointer; margin: .7rem auto 0; padding: .3rem; }
+      .auth-link.muted { color: var(--ink-soft); font-size: .78rem; font-weight: 600; }
+      .auth-back { display: inline-flex; align-items: center; gap: .3rem; background: none; border: none; color: var(--ink-soft); font-weight: 700; font-size: .9rem; cursor: pointer; padding: .2rem 0; margin-bottom: .6rem; }
+      .otp-boxes { display: flex; gap: .45rem; justify-content: center; margin: .9rem 0 .6rem; }
+      .otp-boxes input {
+        width: 2.6rem; height: 3rem; text-align: center; font-size: 1.3rem; font-weight: 800;
+        border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--ink);
+      }
+      .otp-boxes input:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+      .otp-meta { text-align: center; color: var(--ink-soft); font-size: .82rem; margin: .3rem 0; }
+      .otp-meta b { color: var(--ink); }
+      .otp-dev { text-align: center; background: #fef3c7; color: #92400e; border-radius: 10px; padding: .55rem .7rem; font-size: .85rem; font-weight: 700; margin: .6rem 0; }
+      .auth-success { text-align: center; color: #16a34a; font-weight: 800; font-size: .9rem; margin: .4rem 0; }
+      .setup-photo { display: flex; flex-direction: column; align-items: center; gap: .5rem; margin: .6rem 0 .9rem; }
+      .setup-photo .ph-av { width: 84px; height: 84px; border-radius: 50%; background: var(--surface-2); border: 2px dashed var(--line); display: grid; place-items: center; font-size: 2rem; font-weight: 800; color: var(--ink-soft); overflow: hidden; }
+      .setup-photo .ph-av img { width: 100%; height: 100%; object-fit: cover; }
+      .admin-badge-line { text-align: center; color: var(--ink-soft); font-size: .78rem; margin: .4rem 0 0; }
       .btn-logout {
         width: 100%; margin-top: .8rem; border: 1px solid var(--line); background: var(--surface);
         color: #e8334d; font-weight: 800; border-radius: 12px; padding: .75rem; cursor: pointer;
@@ -1009,6 +1036,61 @@
       .au-badge.banned { background: #dc2626; color: #fff; }
       .au-badge.admin { background: #b45309; color: #fff; }
       .au-badge.owner { background: #7c3aed; color: #fff; }
+      /* V76-new: Desktop-only Admin Panel — full-screen dashboard (laptop/desktop).
+         User app mobile-style rehta hai; admin panel sirf 1024px+ par full-screen khulta hai. */
+      .admin-mobile-only { display: block; }
+      .admin-desktop { display: none; }
+      @media (min-width: 1024px) {
+        #screen-admin.active { position: fixed; inset: 0; z-index: 300; background: var(--bg); overflow: hidden; padding-bottom: 0; }
+        .admin-mobile-only { display: none; }
+        .admin-desktop { display: flex; height: 100%; min-height: 0; }
+        .admin-sidebar { width: 240px; flex: 0 0 240px; background: var(--surface); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 1rem .8rem; gap: .4rem; }
+        .admin-desktop.sidebar-hidden .admin-sidebar { display: none; }
+        .admin-side-logo { display: flex; align-items: center; gap: .6rem; padding: .3rem .5rem 1rem; }
+        .admin-side-logo img { width: 36px; height: 36px; }
+        .admin-side-logo span { font-size: 1.2rem; font-weight: 900; background: linear-gradient(135deg, #fbbf24, #f59e0b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .admin-side-logo span b { background: linear-gradient(135deg, #c084fc, #ec4899); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .admin-side-nav { display: flex; flex-direction: column; gap: .3rem; flex: 1; }
+        .admin-side-nav .admin-tab { flex: none; text-align: left; padding: .7rem .9rem; font-size: .95rem; }
+        .admin-side-foot { display: flex; flex-direction: column; gap: .4rem; }
+        .admin-side-foot button { text-align: left; padding: .6rem .9rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+        .admin-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+        .admin-topbar { display: flex; align-items: center; gap: .8rem; padding: .8rem 1.2rem; border-bottom: 1px solid var(--line); background: var(--surface); }
+        .admin-topbar h2 { margin: 0; font-size: 1.15rem; }
+        .admin-menu-btn { background: none; border: 1px solid var(--line); border-radius: 10px; padding: .45rem .7rem; cursor: pointer; color: var(--ink); font-size: 1rem; }
+        .admin-top-search { flex: 1; max-width: 480px; }
+        .admin-top-search input { width: 100%; padding: .6rem .9rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; font-size: .9rem; }
+        .admin-bell { background: none; border: 1px solid var(--line); border-radius: 10px; padding: .45rem .7rem; cursor: pointer; color: var(--ink); font: inherit; font-size: .95rem; }
+        .admin-owner-chip { display: flex; align-items: center; gap: .5rem; font-weight: 800; font-size: .9rem; }
+        .admin-owner-av { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #111; display: grid; place-items: center; font-weight: 900; }
+        .admin-content { flex: 1; overflow-y: auto; padding: 1.2rem 1.4rem 2rem; }
+        .admin-stats { grid-template-columns: repeat(6, 1fr); gap: .8rem; margin-bottom: 0; }
+        .admin-stat { padding: 1rem; }
+        .admin-stat b { font-size: 1.5rem; }
+        .admin-charts { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin-top: 1rem; }
+        .admin-chart-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 1rem 1.2rem; }
+        .admin-chart-card h3 { margin: 0 0 .8rem; font-size: 1rem; }
+        .admin-bar-row { display: flex; align-items: center; gap: .6rem; margin: .45rem 0; font-size: .88rem; }
+        .admin-bar-row .bar-label { width: 100px; flex: 0 0 100px; color: var(--ink-soft); font-weight: 600; }
+        .admin-bar-track { flex: 1; height: 12px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+        .admin-bar-fill { height: 100%; background: linear-gradient(90deg, #c084fc, #ec4899); border-radius: 6px; }
+        .admin-bar-row .bar-val { width: 36px; text-align: right; font-weight: 800; }
+        .admin-sec-title { font-size: 1.1rem; margin: .2rem 0 .8rem; }
+        .admin-table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+        .admin-table th, .admin-table td { text-align: left; padding: .7rem .8rem; border-bottom: 1px solid var(--line); font-size: .9rem; vertical-align: middle; }
+        .admin-table th { color: var(--ink-soft); font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; background: var(--surface-2); }
+        .admin-table tr:last-child td { border-bottom: none; }
+        .admin-table .au-av { width: 34px; height: 34px; border-radius: 50%; background: #7a4fd0; color: #fff; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; vertical-align: middle; margin-right: .5rem; }
+        .admin-table .au-av img { width: 100%; height: 100%; object-fit: cover; }
+        .admin-table .au-actions { display: flex; gap: .35rem; flex-wrap: wrap; }
+        .admin-table .au-actions button { padding: .4rem .65rem; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
+        .admin-table .au-actions button.danger { background: #dc2626; color: #fff; border-color: transparent; }
+        .admin-table .rep-text { max-width: 320px; }
+      }
+      @media (min-width: 1024px) and (max-width: 1400px) {
+        .admin-stats { grid-template-columns: repeat(3, 1fr); }
+        .admin-charts { grid-template-columns: 1fr; }
+      }
       .pf-dm-thread { display: flex; flex-direction: column; gap: .5rem; max-height: 55dvh; overflow-y: auto; padding: .2rem 0; }
       .pf-dm-msg { max-width: 78%; padding: .55rem .8rem; border-radius: 14px; font-size: .9rem; line-height: 1.4; }
       .pf-dm-msg.me { align-self: flex-end; background: linear-gradient(135deg, #a855f7, #ec4899); color: #fff; border-bottom-right-radius: 4px; }
@@ -1048,7 +1130,7 @@
 
       <div class="screens" id="screens">
 
-        <!-- ===== LOGIN / SIGN UP ===== -->
+        <!-- ===== WELCOME / LOGIN (V76-new) ===== -->
         <section class="screen" id="screen-auth">
           <div class="auth-wrap">
             <div class="auth-card">
@@ -1056,20 +1138,204 @@
                 <img class="brand-img" src="/icon-192.png" alt="">
                 <h1>Chai <span>Live</span></h1>
               </div>
-              <h2>Log in or Sign up</h2>
-              <p class="sub">Create an account or log in to watch live and go live.</p>
+              <h2>Welcome to Chai Live</h2>
+              <p class="sub">Watch live, go live, and meet people — right from your phone.</p>
+              <div id="googleBtnWrap"></div>
+              <button class="btn-google" id="googleBtn" type="button">
+                <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.5 6.1 29.5 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.5 6.1 29.5 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.4-11.3-8.1l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+                Continue with Google
+              </button>
+              <p class="auth-note" id="googleNote" style="display:none">Google sign-in needs setup — please use Email for now.</p>
+              <div class="auth-divider">or</div>
+              <button class="btn-primary" id="emailContinueBtn" type="button">Continue with Email</button>
+              <button class="auth-link" id="forgotLink" type="button">Forgot Password?</button>
+              <button class="btn-auth-secondary" id="guestBtn" type="button">Explore as Guest</button>
+              <p class="auth-note">Your password is never stored as plain text. Existing accounts keep their ID, coins, followers and everything else.</p>
+              <button class="auth-link muted" id="adminLoginLink" type="button">Admin Login</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== EMAIL / USERNAME (V76-new) ===== -->
+        <section class="screen" id="screen-auth-email">
+          <div class="auth-wrap">
+            <div class="auth-card">
+              <button class="auth-back" id="emailBackBtn" type="button">← Back</button>
+              <h2>Continue with Email</h2>
+              <p class="sub">Enter your email to log in, or to create a new account.</p>
               <div class="field">
-                <label for="authName">Display name</label>
-                <input type="text" id="authName" maxlength="30" placeholder="Enter your name" autocomplete="username" />
+                <label for="authEmail">Email or username</label>
+                <input type="text" id="authEmail" maxlength="80" placeholder="you@example.com" autocomplete="email" />
+              </div>
+              <p class="auth-error" id="authEmailError"></p>
+              <button class="btn-primary" id="authEmailContinueBtn" type="button">Continue</button>
+              <div id="authLoginPassWrap" style="display:none">
+                <div class="field">
+                  <label for="authLoginPass">Password</label>
+                  <input type="password" id="authLoginPass" maxlength="50" placeholder="Your password" autocomplete="current-password" />
+                </div>
+                <p class="auth-error" id="authLoginError"></p>
+                <button class="btn-primary" id="authLoginBtn" type="button">Log in</button>
+                <button class="auth-link" id="authLoginForgotBtn" type="button">Forgot Password?</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== OTP VERIFY (V76-new) ===== -->
+        <section class="screen" id="screen-auth-otp">
+          <div class="auth-wrap">
+            <div class="auth-card">
+              <button class="auth-back" id="otpBackBtn" type="button">← Back</button>
+              <h2>Enter the 6-digit code</h2>
+              <p class="sub" id="otpSub">We sent a code to your email.</p>
+              <div class="otp-boxes" id="otpBoxes">
+                <input type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code" />
+                <input type="text" inputmode="numeric" maxlength="1" />
+                <input type="text" inputmode="numeric" maxlength="1" />
+                <input type="text" inputmode="numeric" maxlength="1" />
+                <input type="text" inputmode="numeric" maxlength="1" />
+                <input type="text" inputmode="numeric" maxlength="1" />
+              </div>
+              <p class="otp-meta" id="otpTimer">Code expires in 10:00</p>
+              <p class="auth-error" id="otpError"></p>
+              <div class="otp-dev" id="otpDevBox" style="display:none"></div>
+              <button class="btn-primary" id="otpVerifyBtn" type="button">Verify</button>
+              <button class="btn-auth-secondary" id="otpResendBtn" type="button" disabled>Resend code (60s)</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== CREATE / RESET PASSWORD (V76-new) ===== -->
+        <section class="screen" id="screen-auth-password">
+          <div class="auth-wrap">
+            <div class="auth-card">
+              <button class="auth-back" id="pwBackBtn" type="button">← Back</button>
+              <h2 id="pwTitle">Create a password</h2>
+              <p class="sub" id="pwSub">Choose a password of at least 6 characters.</p>
+              <div class="field">
+                <label for="authNewPass">New password</label>
+                <input type="password" id="authNewPass" maxlength="50" placeholder="At least 6 characters" autocomplete="new-password" />
               </div>
               <div class="field">
-                <label for="authPass">Password</label>
-                <input type="password" id="authPass" maxlength="50" placeholder="Password" autocomplete="current-password" />
+                <label for="authConfirmPass">Confirm password</label>
+                <input type="password" id="authConfirmPass" maxlength="50" placeholder="Type it again" autocomplete="new-password" />
               </div>
-              <p class="auth-error" id="authError"></p>
-              <button class="btn-primary" id="signupBtn" type="button">Sign up</button>
-              <button class="btn-auth-secondary" id="loginBtn" type="button">Log in</button>
-              <p class="auth-note">Your account is saved on the server, and your password is never stored as plain text.</p>
+              <p class="auth-error" id="pwError"></p>
+              <button class="btn-primary" id="pwSaveBtn" type="button">Continue</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== PROFILE SETUP (V76-new) ===== -->
+        <section class="screen" id="screen-auth-setup">
+          <div class="auth-wrap">
+            <div class="auth-card">
+              <button class="auth-back" id="setupBackBtn" type="button">← Back</button>
+              <h2>Set up your profile</h2>
+              <p class="sub">Tell us a little about you — then you're in.</p>
+              <div class="setup-photo">
+                <div class="ph-av" id="setupPhotoAv">?</div>
+                <button class="btn-auth-secondary" id="setupPhotoBtn" type="button" style="width:auto;margin-top:0;padding:.5rem 1rem;min-height:0">Add a profile photo (optional)</button>
+                <input type="file" id="setupPhotoInput" accept="image/*" style="display:none" />
+              </div>
+              <div class="field">
+                <label for="setupDob">Date of birth</label>
+                <input type="date" id="setupDob" />
+              </div>
+              <p class="otp-meta" id="setupAgeLine"></p>
+              <div class="field">
+                <label for="setupDisplayName">Display name</label>
+                <input type="text" id="setupDisplayName" maxlength="30" placeholder="How should we call you?" />
+              </div>
+              <p class="auth-error" id="setupError"></p>
+              <button class="btn-primary" id="setupContinueBtn" type="button">Continue</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== FORGOT PASSWORD (V76-new) ===== -->
+        <section class="screen" id="screen-auth-forgot">
+          <div class="auth-wrap">
+            <div class="auth-card">
+              <button class="auth-back" id="forgotBackBtn" type="button">← Back</button>
+              <h2>Forgot Password</h2>
+              <p class="sub">Enter the email you signed up with. We'll send you a 6-digit code to reset your password.</p>
+              <div class="field">
+                <label for="forgotEmail">Email</label>
+                <input type="email" id="forgotEmail" maxlength="80" placeholder="you@example.com" autocomplete="email" />
+              </div>
+              <p class="auth-error" id="forgotError"></p>
+              <button class="btn-primary" id="forgotSendBtn" type="button">Send code</button>
+              <p class="auth-note">If your account has no email linked yet, log in with your username and add an email from Profile → Account → Link Email.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== LINK EMAIL — migration for existing accounts (V76-new) ===== -->
+        <section class="screen" id="screen-link-email">
+          <div class="auth-wrap">
+            <div class="auth-card">
+              <button class="auth-back" id="linkBackBtn" type="button">← Back</button>
+              <h2>Link an Email</h2>
+              <p class="sub">Add an email to your account so you can log in with it and recover your password. Your ID, coins and followers stay the same.</p>
+              <div class="field">
+                <label for="linkEmail">Email</label>
+                <input type="email" id="linkEmail" maxlength="80" placeholder="you@example.com" autocomplete="email" />
+              </div>
+              <p class="auth-error" id="linkError"></p>
+              <button class="btn-primary" id="linkSendBtn" type="button">Send code</button>
+              <div id="linkOtpWrap" style="display:none">
+                <p class="otp-meta">Enter the 6-digit code sent to your email.</p>
+                <div class="otp-boxes" id="linkOtpBoxes">
+                  <input type="text" inputmode="numeric" maxlength="1" />
+                  <input type="text" inputmode="numeric" maxlength="1" />
+                  <input type="text" inputmode="numeric" maxlength="1" />
+                  <input type="text" inputmode="numeric" maxlength="1" />
+                  <input type="text" inputmode="numeric" maxlength="1" />
+                  <input type="text" inputmode="numeric" maxlength="1" />
+                </div>
+                <div class="otp-dev" id="linkOtpDevBox" style="display:none"></div>
+                <div class="field">
+                  <label for="linkPass">Your current password (to confirm it's you)</label>
+                  <input type="password" id="linkPass" maxlength="50" placeholder="Current password" />
+                </div>
+                <button class="btn-primary" id="linkVerifyBtn" type="button">Link Email</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== ADMIN LOGIN — separate route, owner only (V76-new) ===== -->
+        <section class="screen" id="screen-admin-login">
+          <div class="auth-wrap">
+            <div class="auth-card">
+              <button class="auth-back" id="adminLoginBackBtn" type="button">← Back</button>
+              <div class="auth-logo">
+                <img class="brand-img" src="/icon-192.png" alt="">
+                <h1>Chai <span>Live</span></h1>
+              </div>
+              <h2>Admin Login</h2>
+              <p class="sub">App owner only. This login is separate from normal user accounts.</p>
+              <div class="field">
+                <label for="adminEmail">Owner email</label>
+                <input type="email" id="adminEmail" maxlength="80" placeholder="owner email" autocomplete="email" />
+              </div>
+              <div class="field">
+                <label for="adminPass">Admin password</label>
+                <input type="password" id="adminPass" maxlength="50" placeholder="Admin password" autocomplete="current-password" />
+              </div>
+              <div id="adminSetupWrap" style="display:none">
+                <div class="field">
+                  <label for="adminPass2">Confirm admin password</label>
+                  <input type="password" id="adminPass2" maxlength="50" placeholder="Type it again" autocomplete="new-password" />
+                </div>
+              </div>
+              <p class="auth-error" id="adminLoginError"></p>
+              <p class="auth-success" id="adminLoginOk"></p>
+              <button class="btn-primary" id="adminLoginBtn" type="button">Log in as Admin</button>
+              <button class="btn-auth-secondary" id="adminSetupBtn" type="button">Set up Admin Password</button>
+              <p class="admin-badge-line">Only the pre-authorized owner email can log in here.</p>
             </div>
           </div>
         </section>
@@ -1277,9 +1543,9 @@
             <div id="pfTabAccount" style="display:none">
             <!-- ===== v73: Menu list ===== -->
             <div class="menu-list pf-menu">
-              <button class="menu-row" id="menuAdminPanel" type="button" style="display:none">
-                <span class="pf-menu-ico" style="--sc:#dc2626"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 3.5v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10v-5L12 2z"/><path d="M9 12l2 2 4-4"/></svg></span>
-                Admin Panel <span class="val">Users, reports, bans</span><span class="chev">›</span>
+              <button class="menu-row" id="menuLinkEmail" type="button">
+                <span class="pf-menu-ico" style="--sc:#0ea5e9"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg></span>
+                Link Email <span class="val">Login &amp; password recovery</span><span class="chev">›</span>
               </button>
               <button class="menu-row" id="menuPastLives" type="button">
                 <span class="pf-menu-ico" style="--sc:#f43f5e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>
@@ -1480,28 +1746,71 @@
         </section>
 
         <!-- ===== v77: Admin Panel (sirf app admin) ===== -->
+        <!-- ===== ADMIN PANEL — desktop-only dashboard (V76-new) ===== -->
         <section class="screen" id="screen-admin">
-          <div class="profile-wrap v73-profile">
-            <button class="btn-auth-secondary" id="adminBackBtn" type="button">← Back</button>
-            <h2 style="font-size:1.25rem;margin:.6rem 0 .2rem">Admin Panel</h2>
-            <p class="sub" style="color:var(--ink-soft);font-size:.88rem;margin:0 0 1rem;line-height:1.5">Manage users, reports and bans. Only the app owner and promoted admins can see this.</p>
-            <div class="admin-stats" id="adminStats"></div>
-            <div class="admin-tabs" id="adminTabs">
-              <button type="button" class="admin-tab on" data-atab="users">Users</button>
-              <button type="button" class="admin-tab" data-atab="reports">Reports <span id="adminReportsCount"></span></button>
-              <button type="button" class="admin-tab" data-atab="banned">Banned</button>
-            </div>
-            <div id="adminUsersPane">
-              <div class="field" style="margin-top:.8rem">
-                <input id="adminUserSearch" type="text" maxlength="30" placeholder="Search by name, display name or ID…" />
+          <!-- Mobile: sirf message — Admin Panel laptop/desktop par khulta hai -->
+          <div class="admin-mobile-only">
+            <div class="auth-wrap">
+              <div class="auth-card">
+                <div class="auth-logo">
+                  <img class="brand-img" src="/icon-192.png" alt="">
+                  <h1>Chai <span>Live</span></h1>
+                </div>
+                <h2>Desktop only</h2>
+                <p class="sub">The Admin Panel is available on laptop and desktop only. Please open Chai Live on your computer to manage users, reports and bans.</p>
+                <button class="btn-primary" id="adminMobileBackBtn" type="button">Back to Admin Login</button>
               </div>
-              <div id="adminUsersList"><p class="bal-line">Loading…</p></div>
             </div>
-            <div id="adminReportsPane" style="display:none">
-              <div id="adminReportsList" style="margin-top:.8rem"><p class="bal-line">Loading…</p></div>
-            </div>
-            <div id="adminBannedPane" style="display:none">
-              <div id="adminBannedList" style="margin-top:.8rem"><p class="bal-line">Loading…</p></div>
+          </div>
+          <!-- Desktop: full-screen dashboard -->
+          <div class="admin-desktop" id="adminDesktop">
+            <aside class="admin-sidebar" id="adminSidebar">
+              <div class="admin-side-logo">
+                <img class="brand-img" src="/icon-192.png" alt="">
+                <span>Chai <b>Live</b></span>
+              </div>
+              <nav class="admin-side-nav" id="adminSideNav">
+                <button type="button" class="admin-tab on" data-atab="dashboard">Dashboard</button>
+                <button type="button" class="admin-tab" data-atab="users">Users</button>
+                <button type="button" class="admin-tab" data-atab="reports">Reports <span id="adminReportsCount"></span></button>
+                <button type="button" class="admin-tab" data-atab="banned">Banned</button>
+              </nav>
+              <div class="admin-side-foot">
+                <button type="button" id="adminCollapseBtn">‹ Hide sidebar</button>
+                <button type="button" id="adminDesktopLogoutBtn">Log out</button>
+              </div>
+            </aside>
+            <div class="admin-main">
+              <header class="admin-topbar">
+                <button type="button" class="admin-menu-btn" id="adminMenuBtn" aria-label="Toggle sidebar">☰</button>
+                <h2>Admin Panel</h2>
+                <div class="admin-top-search">
+                  <input id="adminUserSearch" type="text" maxlength="30" placeholder="Search users by name, display name or ID…" />
+                </div>
+                <button type="button" class="admin-bell" id="adminBellBtn" aria-label="Reports">🔔 <span id="adminBellCount"></span></button>
+                <div class="admin-owner-chip"><span class="admin-owner-av">Y</span><span>Owner</span></div>
+              </header>
+              <div class="admin-content">
+                <div id="adminDashPane">
+                  <div class="admin-stats" id="adminStats"></div>
+                  <div class="admin-charts">
+                    <div class="admin-chart-card"><h3>Users by level</h3><div id="adminChartLevels"><p class="bal-line">Loading…</p></div></div>
+                    <div class="admin-chart-card"><h3>Reports by reason</h3><div id="adminChartReasons"><p class="bal-line">Loading…</p></div></div>
+                  </div>
+                </div>
+                <div id="adminUsersPane" style="display:none">
+                  <h3 class="admin-sec-title">All Users</h3>
+                  <div id="adminUsersList"><p class="bal-line">Loading…</p></div>
+                </div>
+                <div id="adminReportsPane" style="display:none">
+                  <h3 class="admin-sec-title">Reports</h3>
+                  <div id="adminReportsList" style="margin-top:.8rem"><p class="bal-line">Loading…</p></div>
+                </div>
+                <div id="adminBannedPane" style="display:none">
+                  <h3 class="admin-sec-title">Banned Users</h3>
+                  <div id="adminBannedList" style="margin-top:.8rem"><p class="bal-line">Loading…</p></div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -2273,8 +2582,7 @@
             setFollowers(d.followers); setFollowing(d.following); setBeans(d.beans || 0);
             setLikes(d.likesReceived || 0); // v73: total likes
             $("profileName").textContent = (d.displayName && d.displayName.trim()) ? d.displayName : d.name; // v76: display name (login name se alag)
-            // v77: Admin Panel ka button sirf app admin ko dikhe.
-            var _adm = $("menuAdminPanel"); if (_adm) _adm.style.display = d.isAdmin ? "" : "none";
+            // V76-new: Admin Panel ka button profile mein bilkul nahi hota — admin login alag route se hota hai.
             $("profileId").textContent = "ID: " + d.id;
             // v73: bio (reference bio jab khali ho), cover photo, active badge.
             $("profileBio").textContent = (d.bio && d.bio.trim()) ? d.bio : "Live, Laugh, and Be Happy... ❤️";
@@ -3982,7 +4290,7 @@
       }
       function doFollow(){ // v65: host ko follow/unfollow karein — header aur Room Info dono se chale
         if (!room) return;
-        if (!currentUser) { toast("Log in first to follow."); return; }
+        if (!requireAccount()) return; // V76-new: guest follow nahi kar sakta
         var host = room.data.host;
         if (!room.data.id || room.data.id.indexOf("live-") !== 0) { toast("This is a demo room — follow real hosts in their live."); return; }
         var wantFollow = !room.following;
@@ -4008,6 +4316,7 @@
       });
       $("chatForm").addEventListener("submit", function(e){
         e.preventDefault();
+        if (!requireAccount()) return; // V76-new: guest chat nahi kar sakta
         var v = $("chatText").value.trim();
         if (!v || !room) return;
         if (v.length > 200) v = v.slice(0, 200);
@@ -4041,6 +4350,7 @@
          Demo room ya file mode mein purana demo tareeqa chalta hai. */
       function sendGift(g){
         if (!room) return;
+        if (!requireAccount()) return; // V76-new: guest gift nahi bhej sakta
         if (!serverOnline) {
           if (coins < g.cost) {
             toast("Not enough coins — recharge for free from Profile");
@@ -4168,6 +4478,7 @@
         });
       });
       $("startLiveBtn").addEventListener("click", function(){
+        if (!requireAccount()) return; // V76-new: guest live nahi ja sakta
         var title = $("liveTitle").value.trim() || "My first live — hello everyone!";
         var cat = $("liveCat").value;
         var camErr = $("camError");
@@ -4801,7 +5112,7 @@
 
       /* v15: Bigo-style Profile menu + gear. */
       $("profileGearBtn").addEventListener("click", function(){ refreshProfile(); showScreen("settings"); });
-      $("menuGoLive").addEventListener("click", function(){ showScreen("golive"); });
+      $("menuGoLive").addEventListener("click", function(){ if (!requireAccount()) return; showScreen("golive"); });
       $("menuDailyTask").addEventListener("click", function(){ showScreen("daily"); loadDailyTasks(); }); // v74: proper Daily Task dashboard
       $("menuFansGroup").addEventListener("click", function(){ showScreen("fans"); loadFansGroup(); }); // v74: Fans Group page
       /* v73: menuRanking ab naye Ranking screen par jata hai (neeche v73 block mein) */
@@ -4913,13 +5224,21 @@
           }).catch(function(){ toast("Could not save — check your connection."); });
       });
 
-      /* ===== v77: Admin Panel — stats, users, reports, bans (sirf app admin) ===== */
+      /* ===== V76-new: Admin Panel — sirf owner, admin session token se (alag login) ===== */
+      function getAdminToken(){ try { return localStorage.getItem("chai_admin_token") || ""; } catch (e) { return ""; } }
+      function saveAdminToken(t){ try { if (t) localStorage.setItem("chai_admin_token", t); else localStorage.removeItem("chai_admin_token"); } catch (e) {} }
       function adminFetch(path, opts){
-        return fetch(path, opts).then(function(r){ return r.json(); });
+        opts = opts || {};
+        var sep = path.indexOf("?") === -1 ? "?" : "&";
+        var url = path + sep + "token=" + encodeURIComponent(getAdminToken());
+        if (opts.body) {
+          try { var b = JSON.parse(opts.body); b.adminToken = getAdminToken(); opts.body = JSON.stringify(b); } catch (e) {}
+        }
+        return fetch(url, opts).then(function(r){ return r.json(); });
       }
       function adminEsc(s){ return escHtml(String(s == null ? "" : s)); }
       function loadAdminStats(){
-        adminFetch("/api/admin/stats?admin=" + encodeURIComponent(myName())).then(function(d){
+        adminFetch("/api/admin/stats").then(function(d){
           if (!d || !d.ok) { $("adminStats").innerHTML = "<p class='bal-line'>Admin only.</p>"; return; }
           $("adminStats").innerHTML =
             '<div class="admin-stat"><b>' + fmtFull(d.totalUsers) + '</b><span>Total users</span></div>' +
@@ -4929,6 +5248,7 @@
             '<div class="admin-stat"><b>' + fmtFull(d.totalGifts) + '</b><span>Gifts sent</span></div>' +
             '<div class="admin-stat"><b>' + fmtFull(d.totalCoins) + '</b><span>Coins in app</span></div>';
           $("adminReportsCount").textContent = d.totalReports ? "(" + d.totalReports + ")" : "";
+          var _bell = $("adminBellCount"); if (_bell) _bell.textContent = d.totalReports ? d.totalReports : "";
         }).catch(function(){ $("adminStats").innerHTML = "<p class='bal-line'>Could not load stats.</p>"; });
       }
       function adminUserRow(u){
@@ -4937,60 +5257,91 @@
         else if (u.isAdmin) badges += '<span class="au-badge admin">ADMIN</span>';
         if (u.banned) badges += '<span class="au-badge banned">BANNED</span>';
         var av = u.avatar ? '<img src="' + adminEsc(u.avatar) + '" alt="">' : adminEsc((u.displayName || u.name).charAt(0).toUpperCase());
-        var isSelf = u.name.toLowerCase() === myName().toLowerCase();
         var isOwner = u.name.toLowerCase() === "younus";
-        var banBtn = (!isSelf && !isOwner) ? '<button type="button" class="' + (u.banned ? "" : "danger") + '" data-admin-ban="' + adminEsc(u.name) + '" data-banned="' + (u.banned ? "1" : "0") + '">' + (u.banned ? "Unban" : "Ban") + '</button>' : "";
-        var admBtn = (!isSelf && !isOwner) ? '<button type="button" class="' + (u.isAdmin ? "" : "warn") + '" data-admin-setadmin="' + adminEsc(u.name) + '" data-isadmin="' + (u.isAdmin ? "1" : "0") + '">' + (u.isAdmin ? "Remove Admin" : "Make Admin") + '</button>' : "";
-        return '<div class="admin-user"><div class="au-av">' + av + '</div><div class="au-mid"><b>' + adminEsc(u.displayName) + badges + '</b><span>@' + adminEsc(u.name) + ' · ID: ' + adminEsc(u.id) + '</span><span>Lv.' + u.level + ' · ' + fmtFull(u.coins) + ' coins · ' + fmtFull(u.followers) + ' fans</span></div><div class="au-actions"><button type="button" data-admin-view="' + adminEsc(u.name) + '">View</button>' + banBtn + admBtn + '</div></div>';
+        var banBtn = !isOwner ? '<button type="button" class="' + (u.banned ? "" : "danger") + '" data-admin-ban="' + adminEsc(u.name) + '" data-banned="' + (u.banned ? "1" : "0") + '">' + (u.banned ? "Unban" : "Ban") + '</button>' : "";
+        var resetBtn = !isOwner ? '<button type="button" data-admin-resetpass="' + adminEsc(u.name) + '">Reset Pass</button>' : "";
+        return '<tr><td><span class="au-av">' + av + '</span><b>' + adminEsc(u.displayName) + '</b>' + badges + '<br><span style="color:var(--ink-soft);font-size:.82rem">@' + adminEsc(u.name) + '</span></td><td>' + adminEsc(u.id) + '</td><td>Lv.' + u.level + '</td><td>' + fmtFull(u.coins) + '</td><td>' + fmtFull(u.followers) + '</td><td>' + (u.banned ? "Banned" : "Active") + '</td><td><div class="au-actions"><button type="button" data-admin-view="' + adminEsc(u.name) + '">View</button>' + banBtn + resetBtn + '</div></td></tr>';
+      }
+      function adminUsersTable(list){
+        if (!list.length) return "<p class='bal-line'>No users found.</p>";
+        return '<table class="admin-table"><thead><tr><th>User</th><th>ID</th><th>Level</th><th>Coins</th><th>Fans</th><th>Status</th><th>Actions</th></tr></thead><tbody>' + list.map(adminUserRow).join("") + '</tbody></table>';
+      }
+      var lastAdminUsers = [], lastAdminReports = [];
+      function renderAdminCharts(){
+        var levelsEl = $("adminChartLevels"), reasonsEl = $("adminChartReasons");
+        if (levelsEl) {
+          var buckets = [{ label: "Lv 1–5", min: 1, max: 5, n: 0 }, { label: "Lv 6–10", min: 6, max: 10, n: 0 }, { label: "Lv 11–20", min: 11, max: 20, n: 0 }, { label: "Lv 21–50", min: 21, max: 50, n: 0 }, { label: "Lv 51+", min: 51, max: 100, n: 0 }];
+          lastAdminUsers.forEach(function(u){ var l = u.level || 1; buckets.forEach(function(b){ if (l >= b.min && l <= b.max) b.n++; }); });
+          var max = Math.max.apply(null, buckets.map(function(b){ return b.n; }).concat([1]));
+          levelsEl.innerHTML = lastAdminUsers.length ? buckets.map(function(b){
+            return '<div class="admin-bar-row"><span class="bar-label">' + b.label + '</span><div class="bar-track"><div class="bar-fill" style="width:' + Math.round(b.n / max * 100) + '%"></div></div><span class="bar-val">' + b.n + '</span></div>';
+          }).join("") : "<p class='bal-line'>No users yet.</p>";
+        }
+        if (reasonsEl) {
+          var counts = {};
+          lastAdminReports.forEach(function(r){ var k = r.reason || "other"; counts[k] = (counts[k] || 0) + 1; });
+          var keys = Object.keys(counts).sort(function(a, b){ return counts[b] - counts[a]; });
+          var maxR = Math.max.apply(null, keys.map(function(k){ return counts[k]; }).concat([1]));
+          reasonsEl.innerHTML = keys.length ? keys.map(function(k){
+            return '<div class="admin-bar-row"><span class="bar-label">' + adminEsc(k) + '</span><div class="bar-track"><div class="bar-fill" style="width:' + Math.round(counts[k] / maxR * 100) + '%"></div></div><span class="bar-val">' + counts[k] + '</span></div>';
+          }).join("") : "<p class='bal-line'>No reports.</p>";
+        }
       }
       function loadAdminUsers(){
         var q = $("adminUserSearch").value.trim();
         $("adminUsersList").innerHTML = "<p class='bal-line'>Loading…</p>";
-        adminFetch("/api/admin/users?admin=" + encodeURIComponent(myName()) + "&q=" + encodeURIComponent(q)).then(function(d){
+        adminFetch("/api/admin/users?q=" + encodeURIComponent(q)).then(function(d){
           if (!d || !d.ok) { $("adminUsersList").innerHTML = "<p class='bal-line'>Admin only.</p>"; return; }
           var list = d.users || [];
-          $("adminUsersList").innerHTML = list.length ? list.map(adminUserRow).join("") : "<p class='bal-line'>No users found.</p>";
+          lastAdminUsers = list;
+          $("adminUsersList").innerHTML = adminUsersTable(list);
+          renderAdminCharts();
         }).catch(function(){ $("adminUsersList").innerHTML = "<p class='bal-line'>Could not load users.</p>"; });
       }
       function loadAdminBanned(){
-        adminFetch("/api/admin/users?admin=" + encodeURIComponent(myName())).then(function(d){
+        adminFetch("/api/admin/users").then(function(d){
           if (!d || !d.ok) { $("adminBannedList").innerHTML = "<p class='bal-line'>Admin only.</p>"; return; }
           var list = (d.users || []).filter(function(u){ return u.banned; });
-          $("adminBannedList").innerHTML = list.length ? list.map(adminUserRow).join("") : "<p class='bal-line'>No banned users.</p>";
+          $("adminBannedList").innerHTML = adminUsersTable(list);
         }).catch(function(){ $("adminBannedList").innerHTML = "<p class='bal-line'>Could not load banned users.</p>"; });
       }
       function loadAdminReports(){
         $("adminReportsList").innerHTML = "<p class='bal-line'>Loading…</p>";
-        adminFetch("/api/admin/reports?admin=" + encodeURIComponent(myName())).then(function(d){
+        adminFetch("/api/admin/reports").then(function(d){
           if (!d || !d.ok) { $("adminReportsList").innerHTML = "<p class='bal-line'>Admin only.</p>"; return; }
           var list = d.reports || [];
-          if (!list.length) { $("adminReportsList").innerHTML = "<p class='bal-line'>No reports.</p>"; return; }
-          $("adminReportsList").innerHTML = list.map(function(r){
+          lastAdminReports = list;
+          if (!list.length) { $("adminReportsList").innerHTML = "<p class='bal-line'>No reports.</p>"; renderAdminCharts(); return; }
+          $("adminReportsList").innerHTML = '<table class="admin-table"><thead><tr><th>Reported user</th><th>Reported by</th><th>Reason</th><th>Details</th><th>Time</th><th>Actions</th></tr></thead><tbody>' + list.map(function(r){
             var when = r.time ? new Date(r.time).toLocaleString() : "";
-            return '<div class="admin-user"><div class="au-av">' + adminEsc((r.target || "?").charAt(0).toUpperCase()) + '</div><div class="au-mid"><b>' + adminEsc(r.target) + '</b><span>Reported by ' + adminEsc(r.by) + ' · ' + adminEsc(r.reason) + (r.room ? ' · Room: ' + adminEsc(r.room) : '') + '</span><span>' + adminEsc(r.text || "") + '</span><span>' + adminEsc(when) + '</span></div><div class="au-actions"><button type="button" class="danger" data-admin-repban="' + adminEsc(r.id || "") + '">Ban user</button><button type="button" data-admin-repdismiss="' + adminEsc(r.id || "") + '">Dismiss</button></div></div>';
-          }).join("");
+            return '<tr><td><b>' + adminEsc(r.target) + '</b></td><td>' + adminEsc(r.by) + '</td><td>' + adminEsc(r.reason) + (r.room ? '<br><span style="color:var(--ink-soft);font-size:.82rem">Room: ' + adminEsc(r.room) + '</span>' : '') + '</td><td class="rep-text">' + adminEsc(r.text || "") + '</td><td>' + adminEsc(when) + '</td><td><div class="au-actions"><button type="button" class="danger" data-admin-repban="' + adminEsc(r.id || "") + '">Ban user</button><button type="button" data-admin-repdismiss="' + adminEsc(r.id || "") + '">Dismiss</button></div></td></tr>';
+          }).join("") + '</tbody></table>';
+          renderAdminCharts();
         }).catch(function(){ $("adminReportsList").innerHTML = "<p class='bal-line'>Could not load reports.</p>"; });
       }
       function loadAdminPanel(){
         loadAdminStats(); loadAdminUsers(); loadAdminReports(); loadAdminBanned();
       }
       function adminSwitchTab(tab){
-        document.querySelectorAll("#adminTabs .admin-tab").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-atab") === tab); });
+        document.querySelectorAll("#adminSideNav .admin-tab").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-atab") === tab); });
+        $("adminDashPane").style.display = tab === "dashboard" ? "" : "none";
         $("adminUsersPane").style.display = tab === "users" ? "" : "none";
         $("adminReportsPane").style.display = tab === "reports" ? "" : "none";
         $("adminBannedPane").style.display = tab === "banned" ? "" : "none";
         if (tab === "users") loadAdminUsers();
         if (tab === "reports") loadAdminReports();
         if (tab === "banned") loadAdminBanned();
+        if (tab === "dashboard") { loadAdminStats(); renderAdminCharts(); }
       }
-      $("menuAdminPanel").addEventListener("click", function(){
-        if (v73NeedLogin()) return;
-        showScreen("admin"); loadAdminPanel();
-      });
-      $("adminBackBtn").addEventListener("click", function(){ goBack(); });
-      document.querySelectorAll("#adminTabs .admin-tab").forEach(function(b){
+      // Desktop sidebar nav + topbar + mobile notice buttons
+      document.querySelectorAll("#adminSideNav .admin-tab").forEach(function(b){
         b.addEventListener("click", function(){ adminSwitchTab(b.getAttribute("data-atab")); });
       });
+      $("adminMenuBtn").addEventListener("click", function(){ $("adminDesktop").classList.toggle("sidebar-hidden"); });
+      $("adminCollapseBtn").addEventListener("click", function(){ $("adminDesktop").classList.add("sidebar-hidden"); });
+      $("adminBellBtn").addEventListener("click", function(){ adminSwitchTab("reports"); });
+      $("adminDesktopLogoutBtn").addEventListener("click", function(){ adminLogout(); });
+      $("adminMobileBackBtn").addEventListener("click", function(){ adminLogout(); });
       var _adminSearchTimer = null;
       $("adminUserSearch").addEventListener("input", function(){
         if (_adminSearchTimer) clearTimeout(_adminSearchTimer);
@@ -4998,30 +5349,34 @@
       });
       // Admin actions — event delegation (lists dobara banti hain).
       document.addEventListener("click", function(e){
-        var t = e.target && e.target.closest ? e.target.closest("[data-admin-ban],[data-admin-setadmin],[data-admin-view],[data-admin-repban],[data-admin-repdismiss]") : null;
+        var t = e.target && e.target.closest ? e.target.closest("[data-admin-ban],[data-admin-view],[data-admin-repban],[data-admin-repdismiss],[data-admin-resetpass]") : null;
         if (!t) return;
         if (t.hasAttribute("data-admin-view")) { openUserProfile({ name: t.getAttribute("data-admin-view") }); return; }
+        if (t.hasAttribute("data-admin-resetpass")) {
+          var rn = t.getAttribute("data-admin-resetpass");
+          var np = prompt("Set a new password for " + rn + " (at least 6 characters):");
+          if (np == null) return;
+          np = String(np);
+          if (np.length < 6) { toast("Password must be at least 6 characters."); return; }
+          adminFetch("/api/admin/reset-user-password", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target: rn, newPassword: np }) })
+            .then(function(d){ if (d && d.ok) toast("Password reset for " + rn + ". Tell them the new password."); else toast(d && d.error ? d.error : "Could not save."); })
+            .catch(function(){ toast("Could not save — check your connection."); });
+          return;
+        }
         if (t.hasAttribute("data-admin-ban")) {
           var name = t.getAttribute("data-admin-ban"), banned = t.getAttribute("data-banned") === "1";
           if (banned || confirm("Ban " + name + "? They will not be able to log in.")) {
-            adminFetch("/api/admin/ban", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ admin: myName(), target: name, banned: !banned }) })
+            adminFetch("/api/admin/ban", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target: name, banned: !banned }) })
               .then(function(d){ if (d && d.ok) { toast(banned ? (name + " unbanned.") : (name + " banned.")); loadAdminPanel(); } else toast(d && d.error ? d.error : "Could not save."); })
               .catch(function(){ toast("Could not save — check your connection."); });
           }
-          return;
-        }
-        if (t.hasAttribute("data-admin-setadmin")) {
-          var n2 = t.getAttribute("data-admin-setadmin"), isAd = t.getAttribute("data-isadmin") === "1";
-          adminFetch("/api/admin/set-admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ admin: myName(), target: n2, isAdmin: !isAd }) })
-            .then(function(d){ if (d && d.ok) { toast(isAd ? (n2 + " is no longer an admin.") : (n2 + " is now an admin.")); loadAdminPanel(); } else toast(d && d.error ? d.error : "Could not save."); })
-            .catch(function(){ toast("Could not save — check your connection."); });
           return;
         }
         if (t.hasAttribute("data-admin-repban") || t.hasAttribute("data-admin-repdismiss")) {
           var rid = t.getAttribute("data-admin-repban") || t.getAttribute("data-admin-repdismiss");
           var act = t.hasAttribute("data-admin-repban") ? "ban" : "dismiss";
           if (act === "ban" && !confirm("Ban the reported user and remove this report?")) return;
-          adminFetch("/api/admin/report-action", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ admin: myName(), reportId: rid, action: act }) })
+          adminFetch("/api/admin/report-action", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reportId: rid, action: act }) })
             .then(function(d){ if (d && d.ok) { toast(act === "ban" ? "User banned, report removed." : "Report dismissed."); loadAdminPanel(); } else toast(d && d.error ? d.error : "Could not save."); })
             .catch(function(){ toast("Could not save — check your connection."); });
           return;
@@ -5495,7 +5850,7 @@
       });
 
       /* --- v73: GO LIVE banner + menu Go Live --- */
-      $("goLiveBannerBtn").addEventListener("click", function(){ showScreen("golive"); });
+      $("goLiveBannerBtn").addEventListener("click", function(){ if (!requireAccount()) return; showScreen("golive"); });
 
       /* --- v73: Explore --- */
       function loadExplore(){
@@ -5661,10 +6016,13 @@
         // 1) Koi sheet (popup) khuli ho to pehle use band karein — navigate na karein.
         var open = document.querySelector(".user-sheet.open");
         if (open) { closeSheets(); return; }
+        // V76-new: login nahi hai to Home par na jayein — Welcome screen par rahein.
+        var _loggedOut = !currentUser && !isGuest;
         // 2) Stack mein pehle wala page ho to wahan jayein (scroll + tab restore).
         if (navStack.length > 1) {
           navStack.pop();
           var prev = navStack[navStack.length - 1];
+          if (_loggedOut && prev === "home") { prev = "auth"; navStack = ["auth"]; }
           navCurrent = prev;
           _v75ShowScreen(prev);
           navRestoreScroll(prev);
@@ -5672,6 +6030,7 @@
         }
         // 3) Root par hain — Home par na hon to Home jayein, Home par hon to kuch na karein.
         if (navCurrent !== "home") {
+          if (_loggedOut) { navCurrent = "auth"; navStack = ["auth"]; _v75ShowScreen("auth"); return; }
           navCurrent = "home";
           navStack = ["home"];
           _v75ShowScreen("home");
@@ -5826,44 +6185,491 @@
       }
       function lockApp(){ $("app").classList.add("locked"); }
       function unlockApp(){ $("app").classList.remove("locked"); }
-      function showAuthError(msg){ $("authError").textContent = msg || ""; }
-      function doAuth(mode){
-        var name = $("authName").value.trim();
-        var pass = $("authPass").value;
-        if (!name) { showAuthError("Please enter your name."); return; }
-        if (pass.length < 4) { showAuthError("Password must be at least 4 characters."); return; }
-        showAuthError("");
-        var btn = mode === "register" ? $("signupBtn") : $("loginBtn");
-        btn.disabled = true;
-        fetch("/api/" + mode, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: name, password: pass })
-        }).then(function(res){ return res.json(); }).then(function(data){
-          btn.disabled = false;
-          if (data && data.ok) {
-            currentUser = { name: data.name };
-            saveUser(data.name);
-            startHeartbeat(); // v17: online status
-            if (socket) socket.emit("identify", data.name); // v8: server ko naam batayein
-            applyUser();
-            unlockApp();
-            refreshWallet(); // v12: asli coins/beans server se lein
-            refreshProfile(); // v13: asli profile (ID, followers, location)
-            $("authPass").value = "";
-            showScreen("home");
-            toast(mode === "register" ? "Account created — welcome, " + data.name + "!" : "Welcome, " + data.name + "!");
-          } else {
-            showAuthError(data && data.error ? data.error : "Something went wrong, please try again.");
-          }
-        }).catch(function(){
-          btn.disabled = false;
-          showAuthError("Can't reach the server — first run 'node server.js' in the terminal.");
+      function lockApp(){ $("app").classList.add("locked"); }
+      function unlockApp(){ $("app").classList.remove("locked"); }
+      /* ================= V76-new: Complete Authentication + Single Admin Owner =================
+         Welcome (Google / Email / Forgot / Guest) → Email OTP → Password → Profile setup (DOB, name, photo).
+         Purane accounts: naam + password se login (hash auto-upgrade), email link karke migrate karein.
+         Admin: alag login route (#admin), sirf owner email + admin password, admin session token. */
+      var GOOGLE_CLIENT_ID = ""; // Google Sign-In ke liye Google Cloud OAuth Client ID yahan daalein (khali = not set up).
+      var isGuest = false;
+      var guestName = "";
+      var authFlow = { mode: "signup", email: "", verifyToken: "", idToken: "", googleName: "", googlePicture: "", setupPhoto: "", purpose: "signup" };
+      var otpTimerInt = null, otpResendInt = null;
+      function authPost(path, body){
+        return fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(function(r){ return r.json(); });
+      }
+      function setAuthErr(id, msg){ var el = $(id); if (el) el.textContent = msg || ""; }
+      function enterAppAs(user){
+        currentUser = { name: user.name, displayName: user.displayName || user.name, id: user.id };
+        isGuest = false;
+        try { localStorage.removeItem("chai_guest"); } catch (e) {}
+        saveUser(user.name);
+        startHeartbeat();
+        if (socket) socket.emit("identify", user.name);
+        applyUser();
+        unlockApp();
+        refreshWallet();
+        refreshProfile();
+        showScreen("home");
+      }
+      function enterAsGuest(){
+        isGuest = true;
+        guestName = "Guest-" + Math.floor(1000 + Math.random() * 9000);
+        try { localStorage.setItem("chai_guest", JSON.stringify({ name: guestName })); } catch (e) {}
+        currentUser = null;
+        unlockApp();
+        showScreen("home");
+        toast("You're exploring as a guest. Sign up to chat, gift or go live.");
+      }
+      function loadGuest(){
+        try { var raw = localStorage.getItem("chai_guest"); if (!raw) return false; var g = JSON.parse(raw); if (g && g.name) { isGuest = true; guestName = g.name; return true; } } catch (e) {}
+        return false;
+      }
+      function clearGuest(){ isGuest = false; guestName = ""; try { localStorage.removeItem("chai_guest"); } catch (e) {} }
+      // Guest koi account wali cheez nahi kar sakta — pehle login/signup ka raasta dikhayein.
+      function requireAccount(){
+        if (currentUser) return true;
+        toast("Please log in or sign up first.");
+        lockApp(); showScreen("auth");
+        return false;
+      }
+      function authShow(screen){ showScreen(screen); }
+      // --- OTP boxes (6 boxes, auto-advance) ---
+      function otpBoxesEl(id){ return document.querySelectorAll("#" + id + " input"); }
+      function otpCodeFrom(id){
+        var code = "";
+        otpBoxesEl(id).forEach(function(b){ code += b.value; });
+        return code;
+      }
+      function otpClear(id){ otpBoxesEl(id).forEach(function(b){ b.value = ""; }); if (otpBoxesEl(id)[0]) otpBoxesEl(id)[0].focus(); }
+      function otpWireBoxes(id){
+        var boxes = otpBoxesEl(id);
+        boxes.forEach(function(box, i){
+          box.addEventListener("input", function(){
+            box.value = box.value.replace(/\D/g, "").slice(0, 1);
+            if (box.value && boxes[i + 1]) boxes[i + 1].focus();
+          });
+          box.addEventListener("keydown", function(e){
+            if (e.key === "Backspace" && !box.value && boxes[i - 1]) boxes[i - 1].focus();
+          });
+          box.addEventListener("paste", function(e){
+            e.preventDefault();
+            var text = (e.clipboardData || window.clipboardData).getData("text").replace(/\D/g, "").slice(0, 6);
+            text.split("").forEach(function(ch, j){ if (boxes[j]) boxes[j].value = ch; });
+            if (boxes[Math.min(text.length, 5)]) boxes[Math.min(text.length, 5)].focus();
+          });
         });
       }
-      $("signupBtn").addEventListener("click", function(){ doAuth("register"); });
-      $("loginBtn").addEventListener("click", function(){ doAuth("login"); });
-      $("authPass").addEventListener("keydown", function(e){ if (e.key === "Enter") doAuth("login"); });
+      otpWireBoxes("otpBoxes"); otpWireBoxes("linkOtpBoxes");
+      function otpStartTimers(){
+        var remain = 600, resend = 60;
+        if (otpTimerInt) clearInterval(otpTimerInt);
+        if (otpResendInt) clearInterval(otpResendInt);
+        var timerEl = $("otpTimer"), resendBtn = $("otpResendBtn");
+        function fmt(s){ return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+        if (timerEl) timerEl.textContent = "Code expires in " + fmt(remain);
+        if (resendBtn) { resendBtn.disabled = true; resendBtn.textContent = "Resend code (" + resend + "s)"; }
+        otpTimerInt = setInterval(function(){
+          remain--;
+          if (remain <= 0) { clearInterval(otpTimerInt); if (timerEl) timerEl.textContent = "Code expired — please request a new one."; return; }
+          if (timerEl) timerEl.textContent = "Code expires in " + fmt(remain);
+        }, 1000);
+        otpResendInt = setInterval(function(){
+          resend--;
+          if (resend <= 0) { clearInterval(otpResendInt); if (resendBtn) { resendBtn.disabled = false; resendBtn.textContent = "Resend code"; } return; }
+          if (resendBtn) resendBtn.textContent = "Resend code (" + resend + "s)";
+        }, 1000);
+      }
+      function otpShowDev(devCode){
+        var box = $("otpDevBox");
+        if (devCode && box) { box.style.display = ""; box.textContent = "Test mode — your code is: " + devCode + " (email sending is not set up yet)"; }
+        else if (box) { box.style.display = "none"; box.textContent = ""; }
+      }
+      // --- Welcome screen ---
+      $("emailContinueBtn").addEventListener("click", function(){ authShow("auth-email"); $("authEmail").focus(); });
+      $("forgotLink").addEventListener("click", function(){ authShow("auth-forgot"); });
+      $("guestBtn").addEventListener("click", function(){ enterAsGuest(); });
+      $("adminLoginLink").addEventListener("click", function(){ openAdminLogin(); });
+      // --- Email / username ---
+      $("emailBackBtn").addEventListener("click", function(){ authShow("auth"); });
+      $("authEmailContinueBtn").addEventListener("click", function(){
+        var id = $("authEmail").value.trim();
+        if (!id) { setAuthErr("authEmailError", "Please enter your email or username."); return; }
+        setAuthErr("authEmailError", "");
+        var btn = $("authEmailContinueBtn"); btn.disabled = true;
+        authPost("/api/auth/check-identifier", { identifier: id }).then(function(d){
+          btn.disabled = false;
+          if (!d || !d.ok) { setAuthErr("authEmailError", d && d.error ? d.error : "Something went wrong."); return; }
+          authFlow.email = id;
+          if (d.status === "login") {
+            $("authLoginPassWrap").style.display = "";
+            $("authLoginPass").focus();
+            toast(d.kind === "email" ? "Account found — please enter your password." : "Welcome back — please enter your password.");
+          } else {
+            if (d.kind === "username") { setAuthErr("authEmailError", d.message || "No account with this name — please sign up with your email."); return; }
+            authFlow.mode = "signup"; authFlow.purpose = "signup";
+            sendOtpAndShow("signup");
+          }
+        }).catch(function(){ btn.disabled = false; setAuthErr("authEmailError", "Can't reach the server — please try again."); });
+      });
+      $("authLoginBtn").addEventListener("click", function(){
+        var id = $("authEmail").value.trim();
+        var pass = $("authLoginPass").value;
+        if (!pass) { setAuthErr("authLoginError", "Please enter your password."); return; }
+        setAuthErr("authLoginError", "");
+        var btn = $("authLoginBtn"); btn.disabled = true;
+        authPost("/api/auth/login", { identifier: id, password: pass }).then(function(d){
+          btn.disabled = false;
+          if (d && d.ok) { $("authLoginPass").value = ""; enterAppAs(d); toast("Welcome, " + (d.displayName || d.name) + "!"); }
+          else setAuthErr("authLoginError", d && d.error ? d.error : "Something went wrong.");
+        }).catch(function(){ btn.disabled = false; setAuthErr("authLoginError", "Can't reach the server — please try again."); });
+      });
+      $("authLoginForgotBtn").addEventListener("click", function(){
+        var id = $("authEmail").value.trim();
+        if (id && id.indexOf("@") !== -1) $("forgotEmail").value = id;
+        authShow("auth-forgot");
+      });
+      $("authLoginPass").addEventListener("keydown", function(e){ if (e.key === "Enter") $("authLoginBtn").click(); });
+      // --- OTP send / verify ---
+      function sendOtpAndShow(purpose){
+        authFlow.purpose = purpose;
+        setAuthErr("otpError", "");
+        otpClear("otpBoxes"); otpShowDev("");
+        $("otpSub").textContent = "We sent a 6-digit code to " + authFlow.email + ".";
+        authShow("auth-otp");
+        otpStartTimers();
+        authPost("/api/auth/send-otp", { email: authFlow.email, purpose: purpose }).then(function(d){
+          if (d && d.ok) {
+            if (d.devCode) otpShowDev(d.devCode);
+            else toast("Code sent to " + authFlow.email);
+          } else {
+            setAuthErr("otpError", d && d.error ? d.error : "Could not send the code.");
+          }
+        }).catch(function(){ setAuthErr("otpError", "Can't reach the server — please try again."); });
+      }
+      $("otpBackBtn").addEventListener("click", function(){ authShow(authFlow.purpose === "forgot" ? "auth-forgot" : "auth-email"); });
+      $("otpResendBtn").addEventListener("click", function(){
+        var btn = $("otpResendBtn"); btn.disabled = true;
+        authPost("/api/auth/send-otp", { email: authFlow.email, purpose: authFlow.purpose }).then(function(d){
+          if (d && d.ok) { if (d.devCode) otpShowDev(d.devCode); else toast("New code sent."); otpStartTimers(); }
+          else { setAuthErr("otpError", d && d.error ? d.error : "Could not resend the code."); btn.disabled = false; }
+        }).catch(function(){ btn.disabled = false; setAuthErr("otpError", "Can't reach the server — please try again."); });
+      });
+      $("otpVerifyBtn").addEventListener("click", function(){
+        var code = otpCodeFrom("otpBoxes");
+        if (code.length !== 6) { setAuthErr("otpError", "Please enter all 6 digits."); return; }
+        setAuthErr("otpError", "");
+        var btn = $("otpVerifyBtn"); btn.disabled = true;
+        authPost("/api/auth/verify-otp", { email: authFlow.email, code: code, purpose: authFlow.purpose }).then(function(d){
+          btn.disabled = false;
+          if (d && d.ok) {
+            authFlow.verifyToken = d.verifyToken;
+            if (authFlow.purpose === "forgot") {
+              $("pwTitle").textContent = "Reset your password";
+              $("pwSub").textContent = "Choose a new password of at least 6 characters.";
+              $("pwSaveBtn").textContent = "Save new password";
+              authFlow.mode = "reset";
+              authShow("auth-password");
+            } else {
+              $("pwTitle").textContent = "Create a password";
+              $("pwSub").textContent = "Choose a password of at least 6 characters.";
+              $("pwSaveBtn").textContent = "Continue";
+              authFlow.mode = "signup";
+              authShow("auth-password");
+            }
+          } else setAuthErr("otpError", d && d.error ? d.error : "Verification failed.");
+        }).catch(function(){ btn.disabled = false; setAuthErr("otpError", "Can't reach the server — please try again."); });
+      });
+      // --- Password (create / reset) ---
+      $("pwBackBtn").addEventListener("click", function(){ authShow("auth-otp"); });
+      $("pwSaveBtn").addEventListener("click", function(){
+        var p1 = $("authNewPass").value, p2 = $("authConfirmPass").value;
+        if (p1.length < 6) { setAuthErr("pwError", "Password must be at least 6 characters."); return; }
+        if (p1 !== p2) { setAuthErr("pwError", "Passwords do not match."); return; }
+        setAuthErr("pwError", "");
+        var btn = $("pwSaveBtn"); btn.disabled = true;
+        if (authFlow.mode === "reset") {
+          authPost("/api/auth/reset-password", { email: authFlow.email, verifyToken: authFlow.verifyToken, newPassword: p1, confirmPassword: p2 }).then(function(d){
+            btn.disabled = false;
+            if (d && d.ok) {
+              $("authNewPass").value = ""; $("authConfirmPass").value = "";
+              toast("Password reset! Please log in with your new password.");
+              authShow("auth-email");
+              $("authEmail").value = authFlow.email;
+              $("authLoginPassWrap").style.display = "";
+            } else setAuthErr("pwError", d && d.error ? d.error : "Could not reset the password.");
+          }).catch(function(){ btn.disabled = false; setAuthErr("pwError", "Can't reach the server — please try again."); });
+          return;
+        }
+        // signup: password yaad rakhein, profile setup par jayein
+        authFlow.password = p1;
+        $("authNewPass").value = ""; $("authConfirmPass").value = "";
+        $("setupDisplayName").value = "";
+        $("setupDob").value = "";
+        $("setupAgeLine").textContent = "";
+        updateSetupPhoto();
+        authShow("auth-setup");
+        btn.disabled = false;
+      });
+      // --- Profile setup (DOB, display name, optional photo) ---
+      function ageFromDobStr(dob){
+        if (!dob) return -1;
+        var d = new Date(dob + "T00:00:00");
+        if (isNaN(d.getTime()) || d > new Date()) return -1;
+        var now = new Date(), age = now.getFullYear() - d.getFullYear();
+        var m = now.getMonth() - d.getMonth();
+        if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age--;
+        return age;
+      }
+      function updateSetupPhoto(){
+        var av = $("setupPhotoAv");
+        if (authFlow.setupPhoto) av.innerHTML = '<img src="' + authFlow.setupPhoto + '" alt="">';
+        else av.textContent = ($("setupDisplayName").value.trim().charAt(0) || "?").toUpperCase();
+      }
+      $("setupDob").addEventListener("change", function(){
+        var age = ageFromDobStr($("setupDob").value);
+        $("setupAgeLine").textContent = age >= 0 ? "Your age: " + age + " years" : "";
+      });
+      $("setupDisplayName").addEventListener("input", updateSetupPhoto);
+      $("setupPhotoBtn").addEventListener("click", function(){ $("setupPhotoInput").click(); });
+      $("setupPhotoInput").addEventListener("change", function(){
+        var f = $("setupPhotoInput").files && $("setupPhotoInput").files[0];
+        if (!f) return;
+        var reader = new FileReader();
+        reader.onload = function(){
+          var img = new Image();
+          img.onload = function(){
+            var c = document.createElement("canvas");
+            var s = Math.min(img.width, img.height), x = (img.width - s) / 2, y = (img.height - s) / 2;
+            c.width = 256; c.height = 256;
+            c.getContext("2d").drawImage(img, x, y, s, s, 0, 0, 256, 256);
+            authFlow.setupPhoto = c.toDataURL("image/jpeg", 0.85);
+            updateSetupPhoto();
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(f);
+      });
+      $("setupBackBtn").addEventListener("click", function(){ authShow("auth-password"); });
+      $("setupContinueBtn").addEventListener("click", function(){
+        var dob = $("setupDob").value;
+        var name = $("setupDisplayName").value.trim();
+        var age = ageFromDobStr(dob);
+        if (age < 0) { setAuthErr("setupError", "Please enter a valid date of birth."); return; }
+        if (age < 13) { setAuthErr("setupError", "You must be at least 13 years old to sign up."); return; }
+        if (!name) { setAuthErr("setupError", "Please enter your display name."); return; }
+        setAuthErr("setupError", "");
+        var btn = $("setupContinueBtn"); btn.disabled = true;
+        if (authFlow.idToken) {
+          // Google signup — profile setup ke baad account banta hai
+          authPost("/api/auth/google-complete", { idToken: authFlow.idToken, displayName: name, dob: dob }).then(function(d){
+            btn.disabled = false;
+            if (d && d.ok) {
+              if (authFlow.setupPhoto) uploadSetupPhoto(d.name);
+              authFlow.idToken = "";
+              enterAppAs(d);
+              toast("Account created — welcome, " + name + "!");
+            } else setAuthErr("setupError", d && d.error ? d.error : "Could not create the account.");
+          }).catch(function(){ btn.disabled = false; setAuthErr("setupError", "Can't reach the server — please try again."); });
+          return;
+        }
+        authPost("/api/auth/signup", { email: authFlow.email, password: authFlow.password, confirmPassword: authFlow.password, displayName: name, dob: dob, verifyToken: authFlow.verifyToken }).then(function(d){
+          btn.disabled = false;
+          if (d && d.ok) {
+            if (authFlow.setupPhoto) uploadSetupPhoto(d.name);
+            authFlow.password = "";
+            enterAppAs(d);
+            toast("Account created — welcome, " + name + "!");
+          } else setAuthErr("setupError", d && d.error ? d.error : "Could not create the account.");
+        }).catch(function(){ btn.disabled = false; setAuthErr("setupError", "Can't reach the server — please try again."); });
+      });
+      function uploadSetupPhoto(name){
+        if (!authFlow.setupPhoto) return;
+        fetch("/api/avatar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: name, dataUrl: authFlow.setupPhoto }) }).catch(function(){});
+        authFlow.setupPhoto = "";
+      }
+      // --- Forgot password ---
+      $("forgotBackBtn").addEventListener("click", function(){ authShow("auth"); });
+      $("forgotSendBtn").addEventListener("click", function(){
+        var email = $("forgotEmail").value.trim().toLowerCase();
+        if (!email || email.indexOf("@") === -1) { setAuthErr("forgotError", "Please enter a valid email address."); return; }
+        setAuthErr("forgotError", "");
+        var btn = $("forgotSendBtn"); btn.disabled = true;
+        authFlow.email = email;
+        authPost("/api/auth/forgot-send-otp", { email: email }).then(function(d){
+          btn.disabled = false;
+          if (d && d.ok) {
+            authFlow.purpose = "forgot";
+            setAuthErr("otpError", "");
+            otpClear("otpBoxes");
+            $("otpSub").textContent = "We sent a 6-digit code to " + email + ".";
+            if (d.devCode) otpShowDev(d.devCode); else otpShowDev("");
+            authShow("auth-otp");
+            otpStartTimers();
+          } else setAuthErr("forgotError", d && d.error ? d.error : "Could not send the code.");
+        }).catch(function(){ btn.disabled = false; setAuthErr("forgotError", "Can't reach the server — please try again."); });
+      });
+      // --- Link Email (migration — Account tab se) ---
+      $("menuLinkEmail").addEventListener("click", function(){
+        if (!requireAccount()) return;
+        $("linkEmail").value = ""; $("linkPass").value = "";
+        setAuthErr("linkError", "");
+        $("linkOtpWrap").style.display = "none";
+        otpClear("linkOtpBoxes");
+        authShow("link-email");
+      });
+      $("linkBackBtn").addEventListener("click", function(){ authShow("profile"); });
+      $("linkSendBtn").addEventListener("click", function(){
+        var email = $("linkEmail").value.trim().toLowerCase();
+        if (!email || email.indexOf("@") === -1) { setAuthErr("linkError", "Please enter a valid email address."); return; }
+        setAuthErr("linkError", "");
+        var btn = $("linkSendBtn"); btn.disabled = true;
+        authPost("/api/auth/send-otp", { email: email, purpose: "link" }).then(function(d){
+          btn.disabled = false;
+          if (d && d.ok) {
+            authFlow.email = email;
+            $("linkOtpWrap").style.display = "";
+            var box = $("linkOtpDevBox");
+            if (d.devCode && box) { box.style.display = ""; box.textContent = "Test mode — your code is: " + d.devCode; }
+            else if (box) { box.style.display = "none"; }
+            toast("Code sent to " + email);
+          } else setAuthErr("linkError", d && d.error ? d.error : "Could not send the code.");
+        }).catch(function(){ btn.disabled = false; setAuthErr("linkError", "Can't reach the server — please try again."); });
+      });
+      $("linkVerifyBtn").addEventListener("click", function(){
+        var code = otpCodeFrom("linkOtpBoxes");
+        var pass = $("linkPass").value;
+        if (code.length !== 6) { setAuthErr("linkError", "Please enter all 6 digits."); return; }
+        if (!pass) { setAuthErr("linkError", "Please enter your current password."); return; }
+        setAuthErr("linkError", "");
+        var btn = $("linkVerifyBtn"); btn.disabled = true;
+        authPost("/api/auth/verify-otp", { email: authFlow.email, code: code, purpose: "link" }).then(function(d){
+          if (!d || !d.ok) { btn.disabled = false; setAuthErr("linkError", d && d.error ? d.error : "Verification failed."); return; }
+          return authPost("/api/auth/link-email", { name: myName(), password: pass, email: authFlow.email, verifyToken: d.verifyToken });
+        }).then(function(d){
+          btn.disabled = false;
+          if (!d) return;
+          if (d.ok) { toast("Email linked! You can now log in with " + authFlow.email + "."); authShow("profile"); refreshProfile(); }
+          else setAuthErr("linkError", d.error || "Could not link the email.");
+        }).catch(function(){ btn.disabled = false; setAuthErr("linkError", "Can't reach the server — please try again."); });
+      });
+      // --- Google Sign-In ---
+      function googleNotConfigured(){
+        var n = $("googleNote"); if (n) n.style.display = "";
+        var b = $("googleBtn"); if (b) b.disabled = true;
+      }
+      function googleInit(){
+        if (!GOOGLE_CLIENT_ID) { googleNotConfigured(); return; }
+        if (typeof google === "undefined" || !google.accounts || !google.accounts.id) {
+          var s = document.createElement("script");
+          s.src = "https://accounts.google.com/gsi/client";
+          s.async = true; s.defer = true;
+          s.onload = function(){ googleRenderButton(); };
+          s.onerror = function(){ googleNotConfigured(); };
+          document.head.appendChild(s);
+        } else googleRenderButton();
+      }
+      function googleRenderButton(){
+        try {
+          google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: googleOnCredential });
+          var wrap = $("googleBtnWrap");
+          if (wrap) {
+            wrap.innerHTML = "";
+            google.accounts.id.renderButton(wrap, { theme: "outline", size: "large", width: 340, text: "continue_with" });
+            var gb = $("googleBtn"); if (gb) gb.style.display = "none";
+          }
+        } catch (e) { googleNotConfigured(); }
+      }
+      function googleOnCredential(resp){
+        var token = resp && resp.credential ? resp.credential : "";
+        if (!token) { toast("Google sign-in failed. Please try again."); return; }
+        authPost("/api/auth/google", { idToken: token }).then(function(d){
+          if (d && d.ok && d.existing) { enterAppAs(d); toast("Welcome back, " + (d.displayName || d.name) + "!"); }
+          else if (d && d.ok && d.needsSetup) {
+            authFlow.idToken = token;
+            authFlow.email = d.email;
+            authFlow.googleName = d.googleName || "";
+            authFlow.googlePicture = d.googlePicture || "";
+            authFlow.setupPhoto = "";
+            $("setupDisplayName").value = d.googleName || "";
+            $("setupDob").value = "";
+            $("setupAgeLine").textContent = "";
+            updateSetupPhoto();
+            toast("Almost done — please set your date of birth and display name.");
+            authShow("auth-setup");
+          } else toast(d && d.error ? d.error : "Google sign-in failed.");
+        }).catch(function(){ toast("Can't reach the server — please try again."); });
+      }
+      $("googleBtn").addEventListener("click", function(){
+        if (!GOOGLE_CLIENT_ID) { googleNotConfigured(); toast("Google sign-in is not set up yet — please use Email."); return; }
+        googleInit();
+        toast("Please choose your Google account.");
+      });
+      // --- Admin Login (separate route — owner only) ---
+      function openAdminLogin(){
+        setAuthErr("adminLoginError", "");
+        var ok = $("adminLoginOk"); if (ok) ok.textContent = "";
+        $("adminEmail").value = ""; $("adminPass").value = ""; $("adminPass2").value = "";
+        $("adminSetupWrap").style.display = "none";
+        $("adminSetupBtn").style.display = "";
+        authShow("admin-login");
+        // Pehle se valid token ho to seedha dashboard kholein.
+        if (getAdminToken()) {
+          adminFetch("/api/admin/stats").then(function(d){
+            if (d && d.ok) { authShow("admin"); loadAdminPanel(); }
+            else saveAdminToken("");
+          }).catch(function(){});
+        }
+      }
+      function adminLogout(){
+        var t = getAdminToken();
+        if (t) authPost("/api/admin/logout", { adminToken: t }).catch(function(){});
+        saveAdminToken("");
+        lockApp(); authShow("admin-login");
+      }
+      $("adminLoginBackBtn").addEventListener("click", function(){ lockApp(); authShow("auth"); });
+      $("adminLoginBtn").addEventListener("click", function(){
+        var email = $("adminEmail").value.trim().toLowerCase();
+        var pass = $("adminPass").value;
+        if (!email || email.indexOf("@") === -1) { setAuthErr("adminLoginError", "Please enter the owner email."); return; }
+        if (!pass) { setAuthErr("adminLoginError", "Please enter the admin password."); return; }
+        setAuthErr("adminLoginError", "");
+        var btn = $("adminLoginBtn"); btn.disabled = true;
+        authPost("/api/admin/login", { email: email, password: pass }).then(function(d){
+          btn.disabled = false;
+          if (d && d.ok) {
+            saveAdminToken(d.token);
+            var ok = $("adminLoginOk"); if (ok) ok.textContent = "Logged in as Admin.";
+            authShow("admin"); loadAdminPanel();
+          } else setAuthErr("adminLoginError", d && d.error ? d.error : "Login failed.");
+        }).catch(function(){ btn.disabled = false; setAuthErr("adminLoginError", "Can't reach the server — please try again."); });
+      });
+      $("adminSetupBtn").addEventListener("click", function(){
+        var email = $("adminEmail").value.trim().toLowerCase();
+        var p1 = $("adminPass").value, p2 = $("adminPass2").value;
+        if ($("adminSetupWrap").style.display === "none") {
+          $("adminSetupWrap").style.display = "";
+          setAuthErr("adminLoginError", "First time? Enter the owner email and choose an admin password (at least 8 characters), then press Set up Admin Password again.");
+          return;
+        }
+        if (!email || email.indexOf("@") === -1) { setAuthErr("adminLoginError", "Please enter the owner email."); return; }
+        if (p1.length < 8) { setAuthErr("adminLoginError", "Admin password must be at least 8 characters."); return; }
+        if (p1 !== p2) { setAuthErr("adminLoginError", "Passwords do not match."); return; }
+        setAuthErr("adminLoginError", "");
+        var btn = $("adminSetupBtn"); btn.disabled = true;
+        authPost("/api/admin/setup", { email: email, password: p1, confirmPassword: p2 }).then(function(d){
+          btn.disabled = false;
+          if (d && d.ok) {
+            saveAdminToken(d.token);
+            var ok = $("adminLoginOk"); if (ok) ok.textContent = "Admin account created. Welcome, Owner!";
+            authShow("admin"); loadAdminPanel();
+          } else setAuthErr("adminLoginError", d && d.error ? d.error : "Setup failed.");
+        }).catch(function(){ btn.disabled = false; setAuthErr("adminLoginError", "Can't reach the server — please try again."); });
+      });
+      // #admin URL se seedha admin login kholein
+      if (window.location.hash === "#admin") { lockApp(); openAdminLogin(); }
+      googleInit();
       /* ================= v8: Report / Block (UI) ================= */
       var REPORT_REASONS = ["spam", "abuse", "bad content", "fake", "other"];
       var userMenuTarget = null;
@@ -6247,9 +7053,7 @@
       $("privDnd").addEventListener("change", function(){ savePrivacy({ dndStrangers: this.checked }); });
       $("settingsLogoutBtn").addEventListener("click", function(){
         currentUser = null;
-        clearUser();
-        $("authPass").value = "";
-        showAuthError("");
+        clearUser(); clearGuest();
         lockApp();
         showScreen("auth");
         toast("Logged out.");
@@ -6381,7 +7185,8 @@
       setCoins(coins);
       currentUser = loadUser();
       if (currentUser) { applyUser(); unlockApp(); refreshWallet(); refreshProfile(); showScreen("home"); } // v12: asli coins/beans
-      else { lockApp(); showScreen("auth"); }
+      else if (loadGuest()) { unlockApp(); showScreen("home"); } // V76-new: guest explore mode
+      else { lockApp(); if (window.location.hash === "#admin") openAdminLogin(); else showScreen("auth"); }
       if (window.location.protocol !== "file:") connectSocket(); // v21: Home par live list aaye — socket app khulte hi connect ho
     </script>
     <script>
