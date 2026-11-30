@@ -93,6 +93,17 @@ const BACKUP_DIR = path.join(DATA_DIR, "backups");
 // v12: Gifts — client ke GIFT_DEFS se rate milne chahiye (Rose 10, Heart 50,
 // Diamond 200, Crown 500, Sports Car 1500, Rocket 3000, Palace 5000, Yacht 9999).
 const GIFTS = { rose: 10, heart: 50, gem: 200, crown: 500, car: 1500, rocket: 3000, castle: 5000, yacht: 9999 };
+// V94: Gift catalog — gift-catalog.json (DATA_DIR). GIFTS constant ab sirf seed hai;
+// asal price/enabled catalog se aati hai. Price badalne se gifts.json ki purani history nahi badalti (us mein cost save hai).
+const GIFT_CATALOG_FILE = path.join(DATA_DIR, "gift-catalog.json");
+const GIFT_ICONS = { rose: "🌹", heart: "❤️", gem: "💎", crown: "👑", car: "🏎️", rocket: "🚀", castle: "🏰", yacht: "🛥️" };
+const GIFT_NAMES = { rose: "Rose", heart: "Heart", gem: "Diamond", crown: "Crown", car: "Sports Car", rocket: "Rocket", castle: "Palace", yacht: "Yacht" };
+function seedGiftCatalog(){ return Object.keys(GIFTS).map(function(id){ return { id: id, name: GIFT_NAMES[id] || id, price: GIFTS[id], enabled: true, icon: GIFT_ICONS[id] || "🎁", image: "" }; }); }
+function loadGiftCatalog(){ try { const c = JSON.parse(fs.readFileSync(GIFT_CATALOG_FILE, "utf8")); if (Array.isArray(c) && c.length) return c; } catch (e) {} return seedGiftCatalog(); }
+function saveGiftCatalog(list){ try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(GIFT_CATALOG_FILE, JSON.stringify(list, null, 2)); return true; } catch (e) { console.error("gift-catalog.json save nahi hua:", e.message); return false; } }
+let giftCatalogCache = loadGiftCatalog();
+if (!fs.existsSync(GIFT_CATALOG_FILE)) saveGiftCatalog(giftCatalogCache); // pehli dafa file bana dein taake backup mein aaye
+function catalogGift(id){ if (typeof id !== "string") return null; const k = id.trim().toLowerCase(); return giftCatalogCache.find(function(g){ return g && String(g.id).toLowerCase() === k; }) || null; }
 const DAILY_COINS = 500;
 const BOOST_COST = 100; // v57: Boost my room — 100 coins = 10 minute
 const BOOST_DURATION = 10 * 60 * 1000; // v57: Boost 10 minute chalta hai
@@ -124,7 +135,15 @@ const TX_FILE = path.join(DATA_DIR, "transactions.json");
 function loadTx(){ try { const s = JSON.parse(fs.readFileSync(TX_FILE, "utf8")); return Array.isArray(s) ? s : []; } catch (e) { return []; } }
 function saveTx(list){ try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(TX_FILE, JSON.stringify(list)); return true; } catch (e) { console.error("transactions.json save nahi hua:", e.message); return false; } }
 let txCache = loadTx();
-function logTx(user, type, amount, text){ if (!user) return; txCache.push({ user: user, type: type, amount: amount, text: text, time: Date.now() }); if (txCache.length > 5000) txCache.splice(0, txCache.length - 5000); saveTx(txCache); }
+// V94: transactions upgrade — har entry mein id, prev/new balance, status, idempotency key.
+// Purani entries (id ke baghair) ko ek dafa migrate kar ke file save hoti hai — koi record delete nahi hota.
+function txId(){ return "tx_" + Date.now().toString(36) + Math.floor(Math.random() * 100000).toString(36); }
+(function migrateTx(){
+  let changed = false;
+  txCache.forEach(function(t){ if (!t) return; if (!t.id) { t.id = txId(); changed = true; } if (t.prevBalance === undefined) { t.prevBalance = null; changed = true; } if (t.newBalance === undefined) { t.newBalance = null; changed = true; } if (!t.status) { t.status = "completed"; changed = true; } });
+  if (changed) saveTx(txCache);
+})();
+function logTx(user, type, amount, text, extra){ if (!user) return; extra = extra || {}; txCache.push({ id: txId(), user: user, type: type, amount: amount, text: text, time: Date.now(), prevBalance: (extra.prevBalance === undefined ? null : extra.prevBalance), newBalance: (extra.newBalance === undefined ? null : extra.newBalance), status: "completed", key: typeof extra.key === "string" ? extra.key : "" }); if (txCache.length > 5000) txCache.splice(0, txCache.length - 5000); saveTx(txCache); }
 const COVER_DIR = path.join(DATA_DIR, "covers"); // v73: profile cover photos
 // v73: support tickets (Help & Support).
 const TICKETS_FILE = path.join(DATA_DIR, "tickets.json");
@@ -181,6 +200,7 @@ function normalizeUser(u, users) {
   if (typeof u.bannedBy !== "string") { u.bannedBy = ""; changed = true; } // V93: kis admin ne ban kiya
   if (typeof u.bannedAt !== "string") { u.bannedAt = ""; changed = true; } // V93: ban ki tareekh (ISO)
   if (!(u.banExpiresAt === null || typeof u.banExpiresAt === "string")) { u.banExpiresAt = null; changed = true; } // V93: temp ban ki expiry (ISO) ya null = permanent
+  if (u.vip === undefined || (u.vip !== null && typeof u.vip !== "object")) { u.vip = null; changed = true; } // V94: VIP membership {planId, planName, since, expiresAt, grantedBy} ya null
   if (typeof u.email !== "string") { u.email = ""; changed = true; } // V76-new: login/recovery email (purane users ke liye khaali — data nahi mit-ta)
   if (typeof u.emailVerified !== "boolean") { u.emailVerified = false; changed = true; } // V76-new
   if (typeof u.dob !== "string") { u.dob = ""; changed = true; } // V76-new: date of birth (YYYY-MM-DD)
@@ -314,6 +334,25 @@ function logModeration(action, by, target, targetType, reason, details){
     if (logs.length > 5000) logs.splice(0, logs.length - 5000);
     return saveModeration(logs);
   } catch (e) { console.error("moderation log nahi hua:", e.message); return false; }
+}
+
+// V94: VIP Membership — pehle koi VIP system nahi tha (server mein "vip" ka ek bhi match nahi tha).
+// VIP plans vip-plans.json mein; membership user record mein u.vip = {planId, planName, since, expiresAt, grantedBy}.
+// VIP SIRF admin grant karta hai — koi real-money purchase / payment gateway nahi hai (user ke paas bank card nahi).
+const VIP_PLANS_FILE = path.join(DATA_DIR, "vip-plans.json");
+function seedVipPlans(){ return [
+  { id: "vip-silver", name: "VIP Silver", priceCoins: 5000, durationDays: 30, benefits: ["Silver VIP badge", "Priority in live rooms", "Exclusive profile frame"], badge: "🥈", enabled: true },
+  { id: "vip-gold", name: "VIP Gold", priceCoins: 15000, durationDays: 90, benefits: ["Gold VIP badge", "Priority in live rooms", "Exclusive profile frame", "Double daily reward", "Special gift effects"], badge: "👑", enabled: true }
+]; }
+function loadVipPlans(){ try { const p = JSON.parse(fs.readFileSync(VIP_PLANS_FILE, "utf8")); if (Array.isArray(p)) return p; } catch (e) {} return seedVipPlans(); }
+function saveVipPlans(list){ try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(VIP_PLANS_FILE, JSON.stringify(list, null, 2)); return true; } catch (e) { console.error("vip-plans.json save nahi hua:", e.message); return false; } }
+let vipPlansCache = loadVipPlans();
+if (!fs.existsSync(VIP_PLANS_FILE)) saveVipPlans(vipPlansCache); // pehli dafa file bana dein taake backup mein aaye
+function vipStatus(u){ // V94: active = expiresAt future mein; expired = record rehta hai (history), koi benefit nahi
+  if (!u || !u.vip || typeof u.vip !== "object") return { status: "none", planId: "", planName: "", since: "", expiresAt: "" };
+  const exp = new Date(u.vip.expiresAt || "").getTime();
+  const active = Number.isFinite(exp) && Date.now() < exp;
+  return { status: active ? "active" : "expired", planId: u.vip.planId || "", planName: u.vip.planName || "", since: u.vip.since || "", expiresAt: u.vip.expiresAt || "" };
 }
 
 // V93: Temp ban expiry sweep — waqt khatam ho to ban khud-ba-khud khatam.
@@ -867,11 +906,12 @@ function handleDailyClaim(data, res) {
     if (u.lastClaim === todayStr()) return sendJSON(res, 400, { ok: false, error: "You already claimed today's free coins." });
     u.lastClaim = todayStr();
   }
+  const prevReward = u.coins;
   u.coins += task.reward;
   const claims = loadDaily();
   claims[key + "|" + taskId + "|" + (task.daily ? todayStr() : "once")] = Date.now();
   if (!saveDaily(claims) || !saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Claim could not be saved — please try again." });
-  logTx(key, "daily_reward", task.reward, "Daily Task: " + task.name);
+  logTx(key, "daily_reward", task.reward, "Daily Task: " + task.name, { prevBalance: prevReward, newBalance: u.coins });
   sendJSON(res, 200, { ok: true, coins: u.coins, reward: task.reward, task: task.name });
 }
 
@@ -1066,7 +1106,7 @@ function backupDatabase() {
     const stamp = today + "-" + new Date().toISOString().slice(11, 19).replace(/:/g, "");
     const dir = path.join(BACKUP_DIR, stamp);
     fs.mkdirSync(dir, { recursive: true });
-    ["users.json", "blocks.json", "reports.json", "gifts.json", "daily.json", "lives.json", "dms.json", "transactions.json", "tickets.json", "schedules.json", "otps.json", "admin.json", "admin-sessions.json", "moderation.json"].forEach((f) => { // V93: moderation log bhi backup mein
+    ["users.json", "blocks.json", "reports.json", "gifts.json", "daily.json", "lives.json", "dms.json", "transactions.json", "tickets.json", "schedules.json", "otps.json", "admin.json", "admin-sessions.json", "moderation.json", "gift-catalog.json", "vip-plans.json"].forEach((f) => { // V93: moderation log bhi backup mein; V94: gift catalog + VIP plans bhi
       const src = path.join(DATA_DIR, f);
       if (fs.existsSync(src)) { try { fs.copyFileSync(src, path.join(dir, f)); } catch (e) {} }
     });
@@ -1665,19 +1705,351 @@ function handleAdminResetUserPassword(data, res) {
 // V79: Admin Panel — kisi bhi user ke wallet mein coins add karein (sirf owner).
 // Owner apne account mein bhi add kar sakta hai (ban/reset ki tarah band nahi).
 function handleAdminAddCoins(data, res) {
-  if (!requireAdminToken(null, data, res)) return; // V76-new: sirf owner ka admin token
+  const session = requireAdminToken(null, data, res);
+  if (!session) return; // V76-new: sirf owner ka admin token
   const target = cleanName(data.target);
   const amount = Math.floor(Number(data.amount));
+  const reason = typeof data.reason === "string" ? data.reason.trim().slice(0, 200) : "";
+  const idemKey = typeof data.idempotencyKey === "string" ? data.idempotencyKey.trim().slice(0, 80) : "";
   if (!target) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
   if (!Number.isFinite(amount) || amount < 1 || amount > 10000000) return sendJSON(res, 400, { ok: false, error: "Amount must be between 1 and 10,000,000 coins." });
   const users = loadUsers();
   const key = findUserByEmailOrName(users, target);
   if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name or email." });
+  // V94: idempotency — wahi key dobara aaye to dobara apply NA karein, pehla result wapas dein.
+  if (idemKey) {
+    const dup = txCache.find(function(t){ return t && t.key === idemKey && t.type === "admin_grant" && t.user && t.user.toLowerCase() === key.toLowerCase(); });
+    if (dup) { normalizeUser(users[key], users); return sendJSON(res, 200, { ok: true, coins: users[key].coins, prevBalance: dup.prevBalance, newBalance: dup.newBalance, deduped: true }); }
+  }
   normalizeUser(users[key], users);
-  users[key].coins = (typeof users[key].coins === "number" ? users[key].coins : 0) + amount;
+  const prevCoins = (typeof users[key].coins === "number" ? users[key].coins : 0);
+  users[key].coins = prevCoins + amount;
   if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Could not save — please try again." });
-  try { logTx(key, "admin_grant", amount, "Admin added " + amount + " coins"); } catch (e) {}
-  sendJSON(res, 200, { ok: true, coins: users[key].coins });
+  try { logTx(key, "admin_grant", amount, "Admin added " + amount + " coins" + (reason ? " — " + reason : ""), { prevBalance: prevCoins, newBalance: users[key].coins, key: idemKey }); } catch (e) {}
+  logModeration("coins_add", session.email, key, "user", reason, { amount: amount, prevBalance: prevCoins, newBalance: users[key].coins });
+  sendJSON(res, 200, { ok: true, coins: users[key].coins, prevBalance: prevCoins, newBalance: users[key].coins });
+}
+// V94: Admin Deduct Coins — balance se zyada kabhi nahi kat-ta (negative balance nahi), reason lazmi.
+function handleAdminDeductCoins(data, res) {
+  const session = requireAdminToken(null, data, res);
+  if (!session) return;
+  const target = cleanName(data.target);
+  const amount = Math.floor(Number(data.amount));
+  const reason = typeof data.reason === "string" ? data.reason.trim().slice(0, 200) : "";
+  const idemKey = typeof data.idempotencyKey === "string" ? data.idempotencyKey.trim().slice(0, 80) : "";
+  if (!target) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
+  if (!reason) return sendJSON(res, 400, { ok: false, error: "Please enter a reason for deducting coins." });
+  if (!Number.isFinite(amount) || amount < 1 || amount > 10000000) return sendJSON(res, 400, { ok: false, error: "Amount must be between 1 and 10,000,000 coins." });
+  const users = loadUsers();
+  const key = findUserByEmailOrName(users, target);
+  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name or email." });
+  if (idemKey) {
+    const dup = txCache.find(function(t){ return t && t.key === idemKey && t.type === "admin_deduct" && t.user && t.user.toLowerCase() === key.toLowerCase(); });
+    if (dup) { normalizeUser(users[key], users); return sendJSON(res, 200, { ok: true, coins: users[key].coins, prevBalance: dup.prevBalance, newBalance: dup.newBalance, deduped: true }); }
+  }
+  normalizeUser(users[key], users);
+  const prevCoins = (typeof users[key].coins === "number" ? users[key].coins : 0);
+  if (amount > prevCoins) return sendJSON(res, 400, { ok: false, error: "Insufficient balance — user has only " + prevCoins + " coins.", coins: prevCoins });
+  users[key].coins = prevCoins - amount;
+  if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Could not save — please try again." });
+  try { logTx(key, "admin_deduct", -amount, "Admin deducted " + amount + " coins — " + reason, { prevBalance: prevCoins, newBalance: users[key].coins, key: idemKey }); } catch (e) {}
+  logModeration("coins_deduct", session.email, key, "user", reason, { amount: amount, prevBalance: prevCoins, newBalance: users[key].coins });
+  sendJSON(res, 200, { ok: true, coins: users[key].coins, prevBalance: prevCoins, newBalance: users[key].coins });
+}
+
+// ===== V94: Coins, Wallet, Gifts, VIP & Levels Management — admin endpoints =====
+// Atomicity note: Node single-threaded hai — har handler load-mutate-save synchronous karta hai,
+// is liye ek request ke andar balance update + tx record atomic hai (koi alag lock system nahi).
+function handleAdminWallet(req, res) {
+  if (!requireAdminToken(req, null, res)) return;
+  const q = req.url.includes("?") ? req.url.split("?")[1] : "";
+  const params = new URLSearchParams(q);
+  const search = (params.get("q") || "").trim().toLowerCase();
+  let page = parseInt(params.get("page") || "1", 10); if (!Number.isFinite(page) || page < 1) page = 1;
+  const users = loadUsers();
+  const all = Object.values(users);
+  const totalCoins = all.reduce(function(s, u){ return s + ((u && typeof u.coins === "number") ? u.coins : 0); }, 0);
+  const totalBeans = all.reduce(function(s, u){ return s + ((u && typeof u.beans === "number") ? u.beans : 0); }, 0);
+  let totalAdded = 0, totalDeducted = 0;
+  txCache.forEach(function(t){
+    if (!t || typeof t.amount !== "number") return;
+    if (t.amount > 0 && (t.type === "admin_grant" || t.type === "daily_reward" || t.type === "claim" || t.type === "referral")) totalAdded += t.amount;
+    if (t.amount < 0 && (t.type === "admin_deduct" || t.type === "boost")) totalDeducted += Math.abs(t.amount);
+  });
+  const giftsValue = (giftLogCache || []).reduce(function(s, g){ return s + ((g && typeof g.cost === "number") ? g.cost : 0); }, 0);
+  let list = Object.keys(users).map(function(k){
+    const u = users[k];
+    normalizeUser(u, users);
+    return { name: k, displayName: (u.displayName && u.displayName.trim()) ? u.displayName : k, id: u.id, avatar: u.avatar || "", coins: u.coins || 0, beans: u.beans || 0, level: levelFor(u.xp || 0), vip: vipStatus(u).status };
+  });
+  if (search) list = list.filter(function(x){ return x.name.toLowerCase().indexOf(search) !== -1 || x.displayName.toLowerCase().indexOf(search) !== -1 || String(x.id).toLowerCase().indexOf(search) !== -1; });
+  list.sort(function(a, b){ return (b.coins || 0) - (a.coins || 0); });
+  const total = list.length, pages = Math.max(1, Math.ceil(total / 50));
+  if (page > pages) page = pages;
+  sendJSON(res, 200, { ok: true, stats: { totalCoins: totalCoins, totalBeans: totalBeans, totalAdded: totalAdded, totalDeducted: totalDeducted, giftsValue: giftsValue, totalUsers: all.length }, wallets: list.slice((page - 1) * 50, page * 50), total: total, page: page, pages: pages });
+}
+function handleAdminTransactions(req, res) {
+  if (!requireAdminToken(req, null, res)) return;
+  const q = req.url.includes("?") ? req.url.split("?")[1] : "";
+  const params = new URLSearchParams(q);
+  const type = (params.get("type") || "all").trim();
+  const search = (params.get("q") || "").trim().toLowerCase();
+  const txid = (params.get("txid") || "").trim();
+  const from = (params.get("from") || "").trim();
+  const to = (params.get("to") || "").trim();
+  let limit = parseInt(params.get("limit") || "50", 10); if (!Number.isFinite(limit) || limit < 1) limit = 50; if (limit > 200) limit = 200;
+  let offset = parseInt(params.get("offset") || "0", 10); if (!Number.isFinite(offset) || offset < 0) offset = 0;
+  const users = loadUsers();
+  const idMap = {};
+  Object.keys(users).forEach(function(k){ idMap[k.toLowerCase()] = users[k].id; });
+  let list = txCache.slice().reverse();
+  if (type && type !== "all") list = list.filter(function(t){ return t && t.type === type; });
+  if (search) list = list.filter(function(t){ return t && t.user && (t.user.toLowerCase().indexOf(search) !== -1 || String(idMap[t.user.toLowerCase()] || "").toLowerCase().indexOf(search) !== -1); });
+  if (txid) list = list.filter(function(t){ return t && t.id && t.id.toLowerCase().indexOf(txid.toLowerCase()) !== -1; });
+  if (from) { const f = new Date(from + "T00:00:00Z").getTime(); if (Number.isFinite(f)) list = list.filter(function(t){ return t && (t.time || 0) >= f; }); }
+  if (to) { const tt = new Date(to + "T23:59:59Z").getTime(); if (Number.isFinite(tt)) list = list.filter(function(t){ return t && (t.time || 0) <= tt; }); }
+  const total = list.length;
+  const page = list.slice(offset, offset + limit).map(function(t){
+    return { id: t.id || "", user: t.user || "", userId: idMap[(t.user || "").toLowerCase()] || "", type: t.type || "", amount: t.amount || 0, prevBalance: (t.prevBalance === undefined ? null : t.prevBalance), newBalance: (t.newBalance === undefined ? null : t.newBalance), status: t.status || "completed", text: t.text || "", time: t.time || 0 };
+  });
+  sendJSON(res, 200, { ok: true, transactions: page, total: total });
+}
+function handleAdminTxAnalytics(req, res) {
+  if (!requireAdminToken(req, null, res)) return;
+  function bucket(t){
+    if (!t || typeof t.amount !== "number") return null;
+    if (t.amount > 0 && (t.type === "admin_grant" || t.type === "daily_reward" || t.type === "claim" || t.type === "referral")) return "added";
+    if (t.amount < 0 && t.type === "gift_sent") return "gifts";
+    if (t.amount < 0 && (t.type === "admin_deduct" || t.type === "boost")) return "deducted";
+    return null;
+  }
+  const now = new Date();
+  const dayMs = 24 * 3600 * 1000;
+  function dayStart(d){ const x = new Date(d); x.setUTCHours(0, 0, 0, 0); return x.getTime(); }
+  const daily = [];
+  for (let i = 29; i >= 0; i--) {
+    const d0 = dayStart(now.getTime() - i * dayMs);
+    const b = { date: new Date(d0).toISOString().slice(0, 10), added: 0, deducted: 0, gifts: 0 };
+    txCache.forEach(function(t){ if (!t || (t.time || 0) < d0 || (t.time || 0) >= d0 + dayMs) return; const k = bucket(t); if (k) b[k] += Math.abs(t.amount); });
+    daily.push(b);
+  }
+  const weekly = [];
+  const dow = (now.getUTCDay() + 6) % 7; // Monday = 0
+  const thisMon = dayStart(now.getTime() - dow * dayMs);
+  for (let i = 11; i >= 0; i--) {
+    const w0 = thisMon - i * 7 * dayMs;
+    const b = { week: new Date(w0).toISOString().slice(0, 10), added: 0, deducted: 0, gifts: 0 };
+    txCache.forEach(function(t){ if (!t || (t.time || 0) < w0 || (t.time || 0) >= w0 + 7 * dayMs) return; const k = bucket(t); if (k) b[k] += Math.abs(t.amount); });
+    weekly.push(b);
+  }
+  const monthly = [];
+  for (let i = 11; i >= 0; i--) {
+    const m = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+    const m0 = m.getTime();
+    const m1 = new Date(Date.UTC(m.getUTCFullYear(), m.getUTCMonth() + 1, 1)).getTime();
+    const b = { month: m.toISOString().slice(0, 7), added: 0, deducted: 0, gifts: 0 };
+    txCache.forEach(function(t){ if (!t || (t.time || 0) < m0 || (t.time || 0) >= m1) return; const k = bucket(t); if (k) b[k] += Math.abs(t.amount); });
+    monthly.push(b);
+  }
+  function sumRange(arr){ const s = { added: 0, deducted: 0, gifts: 0 }; arr.forEach(function(b){ s.added += b.added; s.deducted += b.deducted; s.gifts += b.gifts; }); return s; }
+  sendJSON(res, 200, { ok: true, daily: daily, weekly: weekly, monthly: monthly, today: daily[daily.length - 1], thisWeek: sumRange(weekly.slice(-1)), thisMonth: monthly[monthly.length - 1] });
+}
+// V94: Public gift catalog — live room gift tray is se load hota hai (enabled gifts only).
+function handleGetGifts(req, res) {
+  const gifts = giftCatalogCache.filter(function(g){ return g && g.enabled; }).map(function(g){ return { id: g.id, name: g.name, price: g.price, icon: g.icon || "🎁", image: g.image || "" }; });
+  sendJSON(res, 200, { ok: true, gifts: gifts });
+}
+function handleAdminGifts(req, res) {
+  if (!requireAdminToken(req, null, res)) return;
+  const sent = {};
+  (giftLogCache || []).forEach(function(g){ if (!g || !g.gift) return; const k = String(g.gift).toLowerCase(); sent[k] = (sent[k] || 0) + 1; });
+  const gifts = giftCatalogCache.map(function(g){ return { id: g.id, name: g.name, price: g.price, enabled: !!g.enabled, icon: g.icon || "🎁", image: g.image || "", sent: sent[String(g.id).toLowerCase()] || 0 }; });
+  const totalSent = (giftLogCache || []).length;
+  sendJSON(res, 200, { ok: true, gifts: gifts, totalSent: totalSent });
+}
+function handleAdminGift(data, res) {
+  const session = requireAdminToken(null, data, res);
+  if (!session) return;
+  const id = typeof data.id === "string" ? data.id.trim().toLowerCase() : "";
+  const name = typeof data.name === "string" ? data.name.trim().slice(0, 30) : "";
+  const price = Math.floor(Number(data.price));
+  const enabled = data.enabled !== false;
+  const icon = typeof data.icon === "string" ? data.icon.trim().slice(0, 8) : "🎁";
+  const image = typeof data.image === "string" ? data.image.trim() : "";
+  if (!name) return sendJSON(res, 400, { ok: false, error: "Please enter a gift name." });
+  if (!Number.isFinite(price) || price < 1 || price > 1000000) return sendJSON(res, 400, { ok: false, error: "Price must be between 1 and 1,000,000 coins." });
+  if (image && (!image.startsWith("data:image/") || image.length > 200000)) return sendJSON(res, 400, { ok: false, error: "Gift image must be an image under 200KB." });
+  const existing = id ? catalogGift(id) : null;
+  if (existing) {
+    existing.name = name; existing.price = price; existing.enabled = enabled; existing.icon = icon || existing.icon; existing.image = image;
+    if (!saveGiftCatalog(giftCatalogCache)) return sendJSON(res, 500, { ok: false, error: "Could not save — please try again." });
+    logModeration("gift_update", session.email, id, "gift", "", { name: name, price: price, enabled: enabled });
+    return sendJSON(res, 200, { ok: true, gift: existing });
+  }
+  if (!id || !/^[a-z0-9][a-z0-9-]{1,19}$/.test(id)) return sendJSON(res, 400, { ok: false, error: "Gift ID must be 2–20 lowercase letters, numbers or dashes." });
+  const gift = { id: id, name: name, price: price, enabled: enabled, icon: icon || "🎁", image: image };
+  giftCatalogCache.push(gift);
+  if (!saveGiftCatalog(giftCatalogCache)) { giftCatalogCache.pop(); return sendJSON(res, 500, { ok: false, error: "Could not save — please try again." }); }
+  logModeration("gift_create", session.email, id, "gift", "", { name: name, price: price, enabled: enabled });
+  sendJSON(res, 200, { ok: true, gift: gift });
+}
+function handleAdminGiftHistory(req, res) {
+  if (!requireAdminToken(req, null, res)) return;
+  const q = req.url.includes("?") ? req.url.split("?")[1] : "";
+  const params = new URLSearchParams(q);
+  const search = (params.get("q") || "").trim().toLowerCase();
+  let limit = parseInt(params.get("limit") || "50", 10); if (!Number.isFinite(limit) || limit < 1) limit = 50; if (limit > 200) limit = 200;
+  let offset = parseInt(params.get("offset") || "0", 10); if (!Number.isFinite(offset) || offset < 0) offset = 0;
+  let list = (giftLogCache || []).slice().reverse();
+  if (search) list = list.filter(function(g){ return g && ((g.from || "").toLowerCase().indexOf(search) !== -1 || (g.to || "").toLowerCase().indexOf(search) !== -1 || (g.gift || "").toLowerCase().indexOf(search) !== -1); });
+  const total = list.length;
+  const page = list.slice(offset, offset + limit).map(function(g){
+    const cat = catalogGift(g.gift || "");
+    return { from: g.from || "", to: g.to || "", gift: g.gift || "", giftName: cat ? cat.name : (g.gift || ""), cost: g.cost || 0, time: g.time || 0 };
+  });
+  sendJSON(res, 200, { ok: true, history: page, total: total });
+}
+function handleAdminVipPlans(req, res) {
+  if (!requireAdminToken(req, null, res)) return;
+  sendJSON(res, 200, { ok: true, plans: vipPlansCache });
+}
+function handleAdminVipPlan(data, res) {
+  const session = requireAdminToken(null, data, res);
+  if (!session) return;
+  const id = typeof data.id === "string" ? data.id.trim().toLowerCase() : "";
+  const name = typeof data.name === "string" ? data.name.trim().slice(0, 40) : "";
+  const priceCoins = Math.floor(Number(data.priceCoins));
+  const durationDays = Math.floor(Number(data.durationDays));
+  const badge = typeof data.badge === "string" ? data.badge.trim().slice(0, 12) : "VIP";
+  const enabled = data.enabled !== false;
+  let benefits = [];
+  if (Array.isArray(data.benefits)) benefits = data.benefits.filter(function(b){ return typeof b === "string" && b.trim(); }).slice(0, 10).map(function(b){ return b.trim().slice(0, 60); });
+  if (!name) return sendJSON(res, 400, { ok: false, error: "Please enter a plan name." });
+  if (!Number.isFinite(priceCoins) || priceCoins < 0 || priceCoins > 10000000) return sendJSON(res, 400, { ok: false, error: "Price must be between 0 and 10,000,000 coins." });
+  if (!Number.isFinite(durationDays) || durationDays < 1 || durationDays > 365) return sendJSON(res, 400, { ok: false, error: "Duration must be between 1 and 365 days." });
+  const existing = id ? vipPlansCache.find(function(p){ return p && String(p.id).toLowerCase() === id; }) : null;
+  if (existing) {
+    existing.name = name; existing.priceCoins = priceCoins; existing.durationDays = durationDays; existing.benefits = benefits; existing.badge = badge || existing.badge; existing.enabled = enabled;
+    if (!saveVipPlans(vipPlansCache)) return sendJSON(res, 500, { ok: false, error: "Could not save — please try again." });
+    logModeration("vip_plan_update", session.email, id, "vip_plan", "", { name: name, priceCoins: priceCoins, durationDays: durationDays });
+    return sendJSON(res, 200, { ok: true, plan: existing });
+  }
+  if (!id || !/^[a-z0-9][a-z0-9-]{1,19}$/.test(id)) return sendJSON(res, 400, { ok: false, error: "Plan ID must be 2–20 lowercase letters, numbers or dashes." });
+  const plan = { id: id, name: name, priceCoins: priceCoins, durationDays: durationDays, benefits: benefits, badge: badge || "VIP", enabled: enabled };
+  vipPlansCache.push(plan);
+  if (!saveVipPlans(vipPlansCache)) { vipPlansCache.pop(); return sendJSON(res, 500, { ok: false, error: "Could not save — please try again." }); }
+  logModeration("vip_plan_create", session.email, id, "vip_plan", "", { name: name, priceCoins: priceCoins, durationDays: durationDays });
+  sendJSON(res, 200, { ok: true, plan: plan });
+}
+function handleAdminVipUsers(req, res) {
+  if (!requireAdminToken(req, null, res)) return;
+  const q = req.url.includes("?") ? req.url.split("?")[1] : "";
+  const params = new URLSearchParams(q);
+  const search = (params.get("q") || "").trim().toLowerCase();
+  const users = loadUsers();
+  let list = Object.keys(users).map(function(k){
+    const u = users[k];
+    normalizeUser(u, users);
+    const vs = vipStatus(u);
+    return { name: k, displayName: (u.displayName && u.displayName.trim()) ? u.displayName : k, id: u.id, avatar: u.avatar || "", level: levelFor(u.xp || 0), vip: vs.status, planId: vs.planId, planName: vs.planName, since: vs.since, expiresAt: vs.expiresAt, grantedBy: (u.vip && u.vip.grantedBy) || "" };
+  });
+  if (search) list = list.filter(function(x){ return x.name.toLowerCase().indexOf(search) !== -1 || x.displayName.toLowerCase().indexOf(search) !== -1 || String(x.id).toLowerCase().indexOf(search) !== -1; });
+  const counts = { active: list.filter(function(x){ return x.vip === "active"; }).length, expired: list.filter(function(x){ return x.vip === "expired"; }).length, total: list.length };
+  list.sort(function(a, b){ return (a.vip === "active" ? 0 : 1) - (b.vip === "active" ? 0 : 1); });
+  sendJSON(res, 200, { ok: true, users: list.slice(0, 200), counts: counts });
+}
+function handleAdminVipGrant(data, res) {
+  const session = requireAdminToken(null, data, res);
+  if (!session) return;
+  const target = cleanName(data.target);
+  const planId = typeof data.planId === "string" ? data.planId.trim().toLowerCase() : "";
+  const reason = typeof data.reason === "string" ? data.reason.trim().slice(0, 200) : "";
+  if (!target) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
+  if (!reason) return sendJSON(res, 400, { ok: false, error: "Please enter a reason for granting VIP." });
+  if (!planId) return sendJSON(res, 400, { ok: false, error: "Please choose a VIP plan." });
+  const plan = vipPlansCache.find(function(p){ return p && String(p.id).toLowerCase() === planId; });
+  if (!plan) return sendJSON(res, 400, { ok: false, error: "VIP plan not found." });
+  if (!plan.enabled) return sendJSON(res, 400, { ok: false, error: "This VIP plan is disabled." });
+  const users = loadUsers();
+  const key = findUserByEmailOrName(users, target);
+  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name or email." });
+  normalizeUser(users[key], users);
+  const now = Date.now();
+  users[key].vip = { planId: plan.id, planName: plan.name, since: new Date(now).toISOString(), expiresAt: new Date(now + plan.durationDays * 24 * 3600 * 1000).toISOString(), grantedBy: session.email };
+  if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Could not save — please try again." });
+  logModeration("vip_grant", session.email, key, "user", reason, { planId: plan.id, planName: plan.name, durationDays: plan.durationDays, expiresAt: users[key].vip.expiresAt });
+  sendJSON(res, 200, { ok: true, vip: users[key].vip });
+}
+function handleAdminVipRevoke(data, res) {
+  const session = requireAdminToken(null, data, res);
+  if (!session) return;
+  const target = cleanName(data.target);
+  const reason = typeof data.reason === "string" ? data.reason.trim().slice(0, 200) : "";
+  if (!target) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
+  if (!reason) return sendJSON(res, 400, { ok: false, error: "Please enter a reason for revoking VIP." });
+  const users = loadUsers();
+  const key = findUserByEmailOrName(users, target);
+  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name or email." });
+  normalizeUser(users[key], users);
+  const prev = users[key].vip;
+  if (!prev || typeof prev !== "object") return sendJSON(res, 400, { ok: false, error: "This user has no VIP membership." });
+  users[key].vip = null;
+  if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Could not save — please try again." });
+  logModeration("vip_revoke", session.email, key, "user", reason, { planId: prev.planId || "", planName: prev.planName || "" });
+  sendJSON(res, 200, { ok: true });
+}
+function handleAdminLevels(req, res) {
+  if (!requireAdminToken(req, null, res)) return;
+  const users = loadUsers();
+  const buckets = { "1-5": 0, "6-10": 0, "11-20": 0, "21-50": 0, "51+": 0 };
+  let totalXp = 0;
+  const rows = Object.keys(users).map(function(k){
+    const u = users[k];
+    normalizeUser(u, users);
+    const xp = u.xp || 0;
+    const level = levelFor(xp);
+    totalXp += xp;
+    if (level <= 5) buckets["1-5"]++;
+    else if (level <= 10) buckets["6-10"]++;
+    else if (level <= 20) buckets["11-20"]++;
+    else if (level <= 50) buckets["21-50"]++;
+    else buckets["51+"]++;
+    return { name: k, displayName: (u.displayName && u.displayName.trim()) ? u.displayName : k, id: u.id, avatar: u.avatar || "", level: level, xp: xp, xpIntoLevel: xp % 100, xpToNext: level >= 100 ? 0 : 100 - (xp % 100) };
+  });
+  rows.sort(function(a, b){ return (b.xp || 0) - (a.xp || 0); });
+  const requirements = [1, 2, 3, 5, 10, 20, 50, 100].map(function(l){ return { level: l, xpRequired: (l - 1) * 100 }; });
+  sendJSON(res, 200, { ok: true, buckets: buckets, requirements: requirements, top: rows.slice(0, 10), totalUsers: rows.length, totalXp: totalXp, xpPerLevel: 100, maxLevel: 100 });
+}
+function handleAdminRewards(req, res) {
+  if (!requireAdminToken(req, null, res)) return;
+  // V94: ye 6 tasks computeDailyTasks ke defs se milte hain (id/name/reward wahi) — test se verify hota hai.
+  const tasks = [
+    { id: "daily_coins", name: "Daily Free Coins", desc: "Claim your 500 free coins for today", need: 1, reward: DAILY_COINS, daily: true },
+    { id: "first_live", name: "Go Live Today", desc: "Host a live stream today", need: 1, reward: 100, daily: true },
+    { id: "send_gifts", name: "Send 3 Gifts", desc: "Send 3 gifts to any host today", need: 3, reward: 50, daily: true },
+    { id: "get_likes", name: "Get 10 Likes", desc: "Receive 10 likes on your lives in total", need: 10, reward: 100, daily: false },
+    { id: "get_fans", name: "Get 10 Fans", desc: "Reach 10 followers in total", need: 10, reward: 50, daily: false },
+    { id: "host_10", name: "Host 10 Lives", desc: "Host 10 live streams in total", need: 10, reward: 200, daily: false }
+  ];
+  const claims = loadDaily();
+  const today = todayStr();
+  const perTask = {};
+  tasks.forEach(function(t){ perTask[t.id] = { today: 0, total: 0 }; });
+  let claimsToday = 0;
+  const recent = [];
+  Object.keys(claims).forEach(function(k){
+    const parts = String(k).split("|");
+    if (parts.length < 3) return;
+    const taskId = parts[1];
+    const when = parts[2];
+    if (perTask[taskId]) perTask[taskId].total++;
+    if (when === today) { claimsToday++; if (perTask[taskId]) perTask[taskId].today++; }
+    recent.push({ user: parts[0], taskId: taskId, date: when, time: claims[k] || 0 });
+  });
+  recent.sort(function(a, b){ return (b.time || 0) - (a.time || 0); });
+  let totalPaid = 0;
+  txCache.forEach(function(t){ if (t && t.type === "daily_reward" && typeof t.amount === "number" && t.amount > 0) totalPaid += t.amount; });
+  sendJSON(res, 200, { ok: true, tasks: tasks, claimsToday: claimsToday, perTask: perTask, totalPaid: totalPaid, recent: recent.slice(0, 20) });
 }
 
 // ===== v77: Admin Panel — sirf app admin (owner + promoted admins). Har endpoint pehle admin check karta hai. =====
@@ -1998,10 +2370,11 @@ function handleClaimCoins(data, res) {
   if (u.lastClaim === todayStr()) {
     return sendJSON(res, 200, { ok: false, error: "You already claimed today's free coins — come back tomorrow.", coins: u.coins });
   }
+  const prevClaim = u.coins;
   u.coins += DAILY_COINS;
   u.lastClaim = todayStr();
   if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Claim could not be saved — please try again." });
-  logTx(key, "claim", DAILY_COINS, "Daily free coins"); // v73: wallet activity
+  logTx(key, "claim", DAILY_COINS, "Daily free coins", { prevBalance: prevClaim, newBalance: u.coins }); // v73: wallet activity; V94: prev/new
   sendJSON(res, 200, { ok: true, coins: u.coins, claimed: DAILY_COINS });
 }
 
@@ -2014,8 +2387,10 @@ function handleGift(data, res) {
   if (!from) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
   if (!to) return sendJSON(res, 400, { ok: false, error: "Please enter who to send the gift to." });
   if (from.toLowerCase() === to.toLowerCase()) return sendJSON(res, 400, { ok: false, error: "You cannot send a gift to yourself." });
-  if (!Object.prototype.hasOwnProperty.call(GIFTS, gift)) return sendJSON(res, 400, { ok: false, error: "Gift not found." });
-  const cost = GIFTS[gift];
+  const catGift = catalogGift(gift); // V94: price + enabled catalog se (constant se nahi)
+  if (!catGift) return sendJSON(res, 400, { ok: false, error: "Gift not found." });
+  if (!catGift.enabled) return sendJSON(res, 400, { ok: false, error: "This gift is disabled." });
+  const cost = (typeof catGift.price === "number" && catGift.price > 0) ? Math.floor(catGift.price) : GIFTS[gift];
   const users = loadUsers();
   const fromKey = findUserKey(users, from);
   const toKey = findUserKey(users, to);
@@ -2026,14 +2401,16 @@ function handleGift(data, res) {
   if (users[fromKey].coins < cost) {
     return sendJSON(res, 400, { ok: false, error: "Not enough coins — get 500 free coins daily from Profile.", coins: users[fromKey].coins });
   }
+  const prevGiftFrom = users[fromKey].coins;
+  const prevGiftTo = users[toKey].coins;
   users[fromKey].coins -= cost;
   users[toKey].beans += cost;
   users[toKey].giftsReceived += 1;
   users[toKey].xp = (users[toKey].xp || 0) + Math.max(1, Math.floor(cost / 10)); // v14: gift milna = XP
   users[fromKey].xp = (users[fromKey].xp || 0) + 1; // v14: gift bhejna = +1 XP
   if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Gift could not be saved — please try again." });
-  logTx(fromKey, "gift_sent", -cost, "Gift " + gift + " to " + toKey); // v73: wallet activity
-  logTx(toKey, "gift_received", cost, "Gift " + gift + " from " + fromKey); // v73: wallet activity
+  logTx(fromKey, "gift_sent", -cost, "Gift " + gift + " to " + toKey, { prevBalance: prevGiftFrom, newBalance: users[fromKey].coins }); // v73: wallet activity; V94: prev/new
+  logTx(toKey, "gift_received", cost, "Gift " + gift + " from " + fromKey, { prevBalance: prevGiftTo, newBalance: users[toKey].coins }); // v73: wallet activity; V94: prev/new (receiver ke coins nahi badalte)
   giftTokens.push({ from: from, to: to, gift: gift, cost: cost, time: Date.now() });
   if (giftTokens.length > 200) giftTokens.splice(0, giftTokens.length - 200);
   giftLogCache.push({ from: from, to: to, gift: gift, cost: cost, time: Date.now() }); // v66: gift history — Gifts sent tab
@@ -2164,9 +2541,10 @@ function handleLiveEnded(data, res) {
       const refKey = findUserKey(users, users[key].referredBy);
       if (refKey) {
         normalizeUser(users[refKey], users);
-        users[refKey].coins = (users[refKey].coins || 0) + 500;
+        const prevRefCoins = (users[refKey].coins || 0);
+        users[refKey].coins = prevRefCoins + 500;
         users[key].refRewarded = true;
-        logTx(refKey, "referral", 500, "Referral reward — " + key + " hosted their first live");
+        logTx(refKey, "referral", 500, "Referral reward — " + key + " hosted their first live", { prevBalance: prevRefCoins, newBalance: users[refKey].coins }); // V94: prev/new
       }
     }
   } catch (e) {}
@@ -2271,7 +2649,7 @@ function handleHeartbeat(data, res) {
 function handleRequest(req, res) {
   const url = req.url.split("?")[0];
 
-  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/profile" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim" || url === "/api/admin/ban" || url === "/api/admin/report-action" || url === "/api/auth/check-identifier" || url === "/api/auth/send-otp" || url === "/api/auth/verify-otp" || url === "/api/auth/signup" || url === "/api/auth/login" || url === "/api/auth/forgot-send-otp" || url === "/api/auth/reset-password" || url === "/api/auth/google" || url === "/api/auth/google-complete" || url === "/api/auth/link-email" || url === "/api/admin/setup" || url === "/api/admin/login" || url === "/api/admin/logout" || url === "/api/admin/reset-user-password" || url === "/api/admin/add-coins" || url === "/api/admin/end-live" || url === "/api/admin/kick-participant" || url === "/api/admin/mute-participant" || url === "/api/admin/report-review")) {
+  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/profile" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim" || url === "/api/admin/ban" || url === "/api/admin/report-action" || url === "/api/auth/check-identifier" || url === "/api/auth/send-otp" || url === "/api/auth/verify-otp" || url === "/api/auth/signup" || url === "/api/auth/login" || url === "/api/auth/forgot-send-otp" || url === "/api/auth/reset-password" || url === "/api/auth/google" || url === "/api/auth/google-complete" || url === "/api/auth/link-email" || url === "/api/admin/setup" || url === "/api/admin/login" || url === "/api/admin/logout" || url === "/api/admin/reset-user-password" || url === "/api/admin/add-coins" || url === "/api/admin/deduct-coins" || url === "/api/admin/gift" || url === "/api/admin/vip-plan" || url === "/api/admin/vip-grant" || url === "/api/admin/vip-revoke" || url === "/api/admin/end-live" || url === "/api/admin/kick-participant" || url === "/api/admin/mute-participant" || url === "/api/admin/report-review")) {
     readBody(req).then((data) => {
       if (url === "/api/register") handleRegister(data, res);
       else if (url === "/api/login") handleLogin(data, res);
@@ -2315,6 +2693,11 @@ function handleRequest(req, res) {
       else if (url === "/api/admin/logout") handleAdminLogout(data, res); // V76-new: admin logout
       else if (url === "/api/admin/reset-user-password") handleAdminResetUserPassword(data, res); // V76-new: admin user password reset
       else if (url === "/api/admin/add-coins") handleAdminAddCoins(data, res); // V79: owner kisi user ke wallet mein coins add karein
+      else if (url === "/api/admin/deduct-coins") handleAdminDeductCoins(data, res); // V94: owner coins deduct karein (reason lazmi, negative nahi)
+      else if (url === "/api/admin/gift") handleAdminGift(data, res); // V94: gift create/edit (catalog)
+      else if (url === "/api/admin/vip-plan") handleAdminVipPlan(data, res); // V94: VIP plan create/edit
+      else if (url === "/api/admin/vip-grant") handleAdminVipGrant(data, res); // V94: VIP grant karein
+      else if (url === "/api/admin/vip-revoke") handleAdminVipRevoke(data, res); // V94: VIP revoke karein
       else if (url === "/api/admin/end-live") handleAdminEndLive(data, res); // V93: admin live khatam kare
       else if (url === "/api/admin/kick-participant") handleAdminKickParticipant(data, res); // V93: admin guest/viewer nikale
       else if (url === "/api/admin/mute-participant") handleAdminMuteParticipant(data, res); // V93: admin guest mute/unmute kare
@@ -2344,6 +2727,7 @@ function handleRequest(req, res) {
   if (req.method === "GET" && url === "/api/referral") { handleGetReferral(req, res); return; } // v73: Invite Friends
   if (req.method === "GET" && url === "/api/leaderboard") { handleGetLeaderboard(req, res); return; } // v73: Ranking (hosts/gifters/fans, weekly/monthly)
   if (req.method === "GET" && url === "/api/reports") { handleGetReports(req, res); return; }
+  if (req.method === "GET" && url === "/api/gifts") { handleGetGifts(req, res); return; } // V94: public gift catalog (live room tray)
   if (req.method === "GET" && url.startsWith("/api/admin/verify")) { handleAdminVerify(req, res); return; } // V88: admin token verify (panel guard)
   if (req.method === "GET" && url.startsWith("/api/admin/stats")) { handleAdminStats(req, res); return; } // v77: Admin Panel
   if (req.method === "GET" && url.startsWith("/api/admin/users")) { handleAdminUsers(req, res); return; } // v77: Admin Panel
@@ -2351,6 +2735,15 @@ function handleRequest(req, res) {
   if (req.method === "GET" && url.startsWith("/api/admin/live-rooms")) { handleAdminLiveRooms(req, res); return; } // V93: admin live rooms
   if (req.method === "GET" && url.startsWith("/api/admin/moderation")) { handleAdminModeration(req, res); return; } // V93: moderation audit log
   if (req.method === "GET" && url.startsWith("/api/admin/banned")) { handleAdminBanned(req, res); return; } // V93: banned users list
+  if (req.method === "GET" && url.startsWith("/api/admin/wallet")) { handleAdminWallet(req, res); return; } // V94: coins & wallet stats + list
+  if (req.method === "GET" && url.startsWith("/api/admin/transactions")) { handleAdminTransactions(req, res); return; } // V94: transaction history
+  if (req.method === "GET" && url.startsWith("/api/admin/tx-analytics")) { handleAdminTxAnalytics(req, res); return; } // V94: daily/weekly/monthly analytics
+  if (req.method === "GET" && url.startsWith("/api/admin/gifts")) { handleAdminGifts(req, res); return; } // V94: gift catalog (admin)
+  if (req.method === "GET" && url.startsWith("/api/admin/gift-history")) { handleAdminGiftHistory(req, res); return; } // V94: gift sending history
+  if (req.method === "GET" && url.startsWith("/api/admin/vip-plans")) { handleAdminVipPlans(req, res); return; } // V94: VIP plans
+  if (req.method === "GET" && url.startsWith("/api/admin/vip-users")) { handleAdminVipUsers(req, res); return; } // V94: VIP users
+  if (req.method === "GET" && url.startsWith("/api/admin/levels")) { handleAdminLevels(req, res); return; } // V94: level distribution
+  if (req.method === "GET" && url.startsWith("/api/admin/rewards")) { handleAdminRewards(req, res); return; } // V94: daily tasks + claim stats
 
   if (req.method !== "GET") {
     res.writeHead(405);
@@ -2836,8 +3229,10 @@ io.on("connection", (sock) => {
       sock.emit("boost failed", { room: roomId, error: "Not enough coins — you need 100 coins. Get 500 free coins daily from Profile.", coins: users[hostKey].coins });
       return;
     }
+    const prevBoostCoins = users[hostKey].coins;
     users[hostKey].coins -= BOOST_COST;
     if (!saveUsers(users)) { sock.emit("boost failed", { room: roomId, error: "Coins could not be saved — please try again." }); return; }
+    logTx(hostKey, "boost", -BOOST_COST, "Room boost — " + roomId, { prevBalance: prevBoostCoins, newBalance: users[hostKey].coins }); // V94: boost bhi tx mein (pehle log nahi hota tha)
     const room = liveRooms[roomId];
     room.boostedUntil = Math.max(room.boostedUntil || 0, Date.now()) + BOOST_DURATION; // pehle se Boost hai to 10 minute aur barh jayenge
     io.to(roomId).emit("room boost", { room: roomId, boostedUntil: room.boostedUntil });

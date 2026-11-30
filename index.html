@@ -1358,6 +1358,27 @@
       #screen-admin .admin-detail .admin-table { min-width: 0; }
       #screen-admin .admin-danger-btn { background: #dc2626; color: #fff; border: 1px solid transparent; border-radius: 10px; padding: .55rem 1.1rem; font: inherit; font-size: .9rem; font-weight: 800; cursor: pointer; }
       #screen-admin .admin-danger-btn:hover { background: #b91c1c; }
+      /* ============ V94: Coins, Wallet, Gifts, VIP, Levels, Transactions — same premium dark scope. ============ */
+      #screen-admin .admin-side-nav { overflow-y: auto; min-height: 0; scrollbar-width: thin; }
+      #screen-admin .admin-side-nav .admin-tab #adminLiveCount { margin-left: auto; }
+      #screen-admin .admin-gold-btn { background: rgba(251,191,36,.12); border: 1px solid rgba(251,191,36,.5); color: #fbbf24; border-radius: 10px; padding: .55rem 1rem; font: inherit; font-size: .88rem; font-weight: 800; cursor: pointer; }
+      #screen-admin .admin-gold-btn:hover { background: rgba(251,191,36,.22); }
+      #screen-admin .admin-form { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09); border-radius: 16px; padding: 1rem 1.1rem; box-shadow: 0 10px 28px rgba(0,0,0,.25); }
+      #screen-admin .admin-form h4 { color: #fff; font-size: 1rem; margin: 0 0 .8rem; }
+      #screen-admin .admin-form label { display: block; font-size: .78rem; font-weight: 800; color: #a5a3c0; text-transform: uppercase; letter-spacing: .05em; margin: .7rem 0 .3rem; }
+      #screen-admin .admin-form input, #screen-admin .admin-form select, #screen-admin .admin-form textarea { width: 100%; box-sizing: border-box; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); color: #fff; border-radius: 10px; padding: .6rem .75rem; font: inherit; font-size: .9rem; }
+      #screen-admin .admin-form input:focus, #screen-admin .admin-form select:focus, #screen-admin .admin-form textarea:focus { outline: none; border-color: #d4a017; box-shadow: 0 0 0 3px rgba(212,160,23,.18); }
+      #screen-admin .admin-form .admin-form-row { display: flex; gap: .7rem; margin-top: 1rem; flex-wrap: wrap; }
+      #screen-admin .admin-form .admin-form-row button { padding: .55rem 1.1rem; border-radius: 10px; font: inherit; font-size: .88rem; font-weight: 800; cursor: pointer; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.06); color: #fff; }
+      #screen-admin .admin-form .admin-form-row button.primary { background: linear-gradient(135deg, #7c3aed, #db2777); border-color: transparent; color: #fff; }
+      #screen-admin .au-status.st-vip { background: rgba(251,191,36,.16); color: #fbbf24; border: 1px solid rgba(251,191,36,.45); }
+      #screen-admin .au-status.st-expired { background: rgba(245,158,11,.16); color: #fbbf24; border: 1px solid rgba(245,158,11,.4); }
+      #screen-admin .admin-gift-ico { width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.4rem; background: rgba(124,58,237,.16); border: 1px solid rgba(124,58,237,.35); overflow: hidden; vertical-align: middle; margin-right: .5rem; }
+      #screen-admin .admin-gift-ico img { width: 100%; height: 100%; object-fit: cover; }
+      #screen-admin .admin-gift-ico svg { width: 24px; height: 24px; }
+      #screen-admin .admin-chart-card .admin-bar-row { margin-bottom: .45rem; }
+      #screen-admin #adminTxChart .admin-bar-row .bar-val { width: auto; flex: 0 0 12.5rem; font-size: .82rem; white-space: nowrap; } /* V94: tx chart shows 3 values (+added · −deducted · 🎁 gifts) — needs a wide slot */
+      #screen-admin .admin-stats .admin-stat small { display: block; font-size: .72rem; color: #a5a3c0; font-weight: 700; margin-top: .15rem; }
       #screen-admin .admin-desktop .bal-line { color: #a5a3c0; }
       .pf-dm-thread { display: flex; flex-direction: column; gap: .5rem; max-height: 55dvh; overflow-y: auto; padding: .2rem 0; }
       .pf-dm-msg { max-width: 78%; padding: .55rem .8rem; border-radius: 14px; font-size: .9rem; line-height: 1.4; }
@@ -2129,6 +2150,11 @@
                 <button type="button" class="admin-tab" data-atab="reports"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg><span>Reports <span id="adminReportsCount"></span></span></button>
                 <button type="button" class="admin-tab" data-atab="moderation"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg><span>Moderation History</span></button>
                 <button type="button" class="admin-tab" data-atab="banned"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="4.9" y1="4.9" x2="19.1" y2="19.1"/></svg><span>Banned</span></button>
+                <button type="button" class="admin-tab" data-atab="wallet"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10"/><path d="M15.5 9.3c-.8-1-1.9-1.5-3.5-1.5-1.7 0-3 .9-3 2.2 0 2.9 6.5 1.6 6.5 4.4 0 1.3-1.4 2.3-3.5 2.3-1.6 0-2.7-.6-3.5-1.6"/></svg><span>Coins &amp; Wallet</span></button>
+                <button type="button" class="admin-tab" data-atab="gifts"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg><span>Gifts</span></button>
+                <button type="button" class="admin-tab" data-atab="vip"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 17.5l-1-9L8 13l4-7.5L16 13l5.5-4.5-1 9h-17z"/><rect x="3.5" y="18.5" width="17" height="2.2" rx="1"/></svg><span>VIP Membership</span></button>
+                <button type="button" class="admin-tab" data-atab="levels"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.9 6.2 6.6.8-4.9 4.6 1.3 6.6L12 17l-5.9 3.2 1.3-6.6L2.5 9l6.6-.8z"/></svg><span>Levels &amp; Rewards</span></button>
+                <button type="button" class="admin-tab" data-atab="transactions"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg><span>Transactions</span></button>
               </nav>
               <div class="admin-side-foot">
                 <button type="button" id="adminCollapseBtn">‹ Hide sidebar</button>
@@ -2185,6 +2211,63 @@
                 <div id="adminBannedPane" style="display:none">
                   <h3 class="admin-sec-title">Banned Users</h3>
                   <div id="adminBannedList" style="margin-top:.8rem"><p class="bal-line">Loading…</p></div>
+                </div>
+                <div id="adminWalletPane" style="display:none">
+                  <h3 class="admin-sec-title">Coins &amp; Wallet</h3>
+                  <div class="admin-stats" id="adminWalletStats" style="margin-top:.8rem"></div>
+                  <div class="admin-controls">
+                    <input id="adminWalletSearch" type="text" maxlength="40" placeholder="Search by name or ID…" />
+                  </div>
+                  <div id="adminWalletList" style="margin-top:.8rem"><p class="bal-line">Loading…</p></div>
+                  <div class="admin-pager" id="adminWalletPager" style="display:none"><button type="button" id="adminWalletPrev">‹ Prev</button><span id="adminWalletPageLabel"></span><button type="button" id="adminWalletNext">Next ›</button></div>
+                </div>
+                <div id="adminGiftsPane" style="display:none">
+                  <h3 class="admin-sec-title">Gifts Management</h3>
+                  <p class="admin-note">Gifts are static images/emojis — animations are not supported. Price changes never rewrite past gift records.</p>
+                  <div class="admin-controls"><button type="button" id="adminGiftAddBtn" class="admin-gold-btn">+ Add Gift</button></div>
+                  <div id="adminGiftForm" style="display:none;margin-top:.8rem"></div>
+                  <div id="adminGiftsList" style="margin-top:.8rem"><p class="bal-line">Loading…</p></div>
+                  <h3 class="admin-sec-title" style="margin-top:1.2rem">Gift Sending History</h3>
+                  <div class="admin-controls"><input id="adminGiftHistSearch" type="text" maxlength="40" placeholder="Search by sender, receiver or gift…" /></div>
+                  <div id="adminGiftHistList" style="margin-top:.8rem"><p class="bal-line">Loading…</p></div>
+                  <div class="admin-pager" id="adminGiftHistPager" style="display:none"><button type="button" id="adminGiftHistPrev">‹ Prev</button><span id="adminGiftHistPageLabel"></span><button type="button" id="adminGiftHistNext">Next ›</button></div>
+                </div>
+                <div id="adminVipPane" style="display:none">
+                  <h3 class="admin-sec-title">VIP Membership</h3>
+                  <p class="admin-note">VIP is granted by the admin only — there is no real-money purchase or payment gateway. Plan prices are in coins, for a future shop flow. VIP badges are not shown in the live app yet (admin panel only).</p>
+                  <div class="admin-controls"><button type="button" id="adminVipPlanAddBtn" class="admin-gold-btn">+ Add VIP Plan</button><button type="button" id="adminVipGrantBtn" class="admin-gold-btn">Grant VIP</button></div>
+                  <div id="adminVipPlanForm" style="display:none;margin-top:.8rem"></div>
+                  <div id="adminVipPlansList" style="margin-top:.8rem"><p class="bal-line">Loading…</p></div>
+                  <h3 class="admin-sec-title" style="margin-top:1.2rem">VIP Users</h3>
+                  <div class="admin-controls"><input id="adminVipSearch" type="text" maxlength="40" placeholder="Search VIP users…" /></div>
+                  <div id="adminVipUsersList" style="margin-top:.8rem"><p class="bal-line">Loading…</p></div>
+                  <h3 class="admin-sec-title" style="margin-top:1.2rem">VIP History</h3>
+                  <div id="adminVipHistList" style="margin-top:.8rem"><p class="bal-line">Loading…</p></div>
+                </div>
+                <div id="adminLevelsPane" style="display:none">
+                  <h3 class="admin-sec-title">User Levels &amp; Rewards</h3>
+                  <p class="admin-note">Levels are computed from XP: 100 XP = 1 level, max Lv.100. The formula is fixed and cannot be edited. Level-up history is not stored.</p>
+                  <div class="admin-stats" id="adminLevelBuckets" style="margin-top:.8rem"></div>
+                  <div class="admin-charts" style="margin-top:.8rem">
+                    <div class="admin-chart-card"><h3>Level requirements</h3><div id="adminLevelReqs"><p class="bal-line">Loading…</p></div></div>
+                    <div class="admin-chart-card"><h3>Top users by XP</h3><div id="adminLevelTop"><p class="bal-line">Loading…</p></div></div>
+                  </div>
+                  <h3 class="admin-sec-title" style="margin-top:1.2rem">Daily Tasks &amp; Rewards</h3>
+                  <div id="adminRewardsList" style="margin-top:.8rem"><p class="bal-line">Loading…</p></div>
+                </div>
+                <div id="adminTxPane" style="display:none">
+                  <h3 class="admin-sec-title">Transaction History</h3>
+                  <div class="admin-stats" id="adminTxStats" style="margin-top:.8rem"></div>
+                  <div class="admin-chart-card" style="margin-top:.8rem"><h3>Daily activity (last 30 days)</h3><div id="adminTxChart"><p class="bal-line">Loading…</p></div></div>
+                  <div class="admin-controls">
+                    <select id="adminTxType" aria-label="Filter by type"><option value="all">All types</option><option value="admin_grant">Coin additions</option><option value="admin_deduct">Coin deductions</option><option value="gift_sent">Gift sent</option><option value="gift_received">Gift received</option><option value="daily_reward">Daily rewards</option><option value="claim">Daily claims</option><option value="boost">Boost</option><option value="referral">Referral</option></select>
+                    <input id="adminTxSearch" type="text" maxlength="40" placeholder="Search by user or ID…" />
+                    <input id="adminTxId" type="text" maxlength="40" placeholder="Transaction ID…" />
+                    <input id="adminTxFrom" type="date" aria-label="From date" />
+                    <input id="adminTxTo" type="date" aria-label="To date" />
+                  </div>
+                  <div id="adminTxList" style="margin-top:.8rem"><p class="bal-line">Loading…</p></div>
+                  <div class="admin-pager" id="adminTxPager" style="display:none"><button type="button" id="adminTxPrev">‹ Prev</button><span id="adminTxPageLabel"></span><button type="button" id="adminTxNext">Next ›</button></div>
                 </div>
               </div>
             </div>
@@ -4724,9 +4807,17 @@
       
 
       /* ================= Gifts ================= */
+      var liveGiftCatalog = null; // V94: /api/gifts se (enabled gifts) — admin ki price/enable changes live room mein asal hoti hain
+      function giftSvgForCatalog(c){
+        if (c.image) return '<img src="' + c.image + '" alt="" style="width:100%;height:100%;object-fit:cover" />';
+        if (c.icon) return '<span style="font-size:1.7rem;line-height:1">' + c.icon + '</span>';
+        var d = null; GIFT_DEFS.forEach(function(x){ if (x.key === c.id) d = x; });
+        return d ? d.svg : "🎁";
+      }
       function renderGifts(){
         var grid = $("giftGrid"); grid.innerHTML = "";
-        GIFT_DEFS.forEach(function(g){
+        var list = (liveGiftCatalog && liveGiftCatalog.length) ? liveGiftCatalog.map(function(c){ return { key: c.id, name: c.name, cost: c.price, svg: giftSvgForCatalog(c) }; }) : GIFT_DEFS.slice();
+        list.forEach(function(g){
           var b = document.createElement("button");
           b.type = "button"; b.className = "gift";
           b.innerHTML = g.svg + '<span class="gname">' + g.name + '</span>' +
@@ -4734,6 +4825,11 @@
           b.addEventListener("click", function(){ sendGift(g); });
           grid.appendChild(b);
         });
+      }
+      function loadLiveGifts(){ // V94: catalog fetch karein; fail ho to GIFT_DEFS fallback rehta hai
+        fetch("/api/gifts").then(function(r){ return r.json(); }).then(function(d){
+          if (d && d.ok && Array.isArray(d.gifts) && d.gifts.length) { liveGiftCatalog = d.gifts; renderGifts(); }
+        }).catch(function(){});
       }
       /* v12: Gift bhejna — server se payment, phir room ke sab log dekhte hain.
          Demo room ya file mode mein purana demo tareeqa chalta hai. */
@@ -4793,6 +4889,7 @@
         toast(v.muted ? "Sound off." : "Sound on.");
       });
       $("giftBtn").addEventListener("click", function(){
+        loadLiveGifts(); // V94: tray kholte waqt taaza prices lein
         setCoins(coins);
         $("giftTray").classList.toggle("open");
       });
@@ -5983,6 +6080,224 @@
           $("adminModList").innerHTML = adminModTable(logs);
         }).catch(function(){ $("adminModList").innerHTML = "<p class='bal-line admin-err'>Could not load moderation history.</p>"; });
       }
+      /* ===== V94: Coins, Wallet, Gifts, VIP, Levels, Transactions (client half) ===== */
+      var adminWalletState = { q: "", page: 1, pages: 1 };
+      var lastAdminWallet = [];
+      var adminGiftHistState = { q: "", page: 1, pages: 1 };
+      var lastAdminGifts = [];
+      var adminVipState = { q: "" };
+      var lastAdminVipPlans = [], lastAdminVipUsers = [];
+      var adminTxState = { type: "all", q: "", txid: "", from: "", to: "", page: 1, pages: 1 };
+      var adminGiftFormImage = ""; // V94: gift form mein upload ki gayi image (data URL)
+      function adminTxTypeLabel(t){
+        var m = { admin_grant: "Coins added", admin_deduct: "Coins deducted", gift_sent: "Gift sent", gift_received: "Gift received", daily_reward: "Daily reward", claim: "Daily claim", boost: "Boost", referral: "Referral" };
+        return m[t] || t;
+      }
+      function adminTxAmtClass(t, a){ return (typeof a === "number" && a < 0) ? "color:#fca5a5" : "color:#4ade80"; }
+      function loadAdminWallet(){
+        var q = "/api/admin/wallet?q=" + encodeURIComponent(adminWalletState.q) + "&page=" + adminWalletState.page;
+        $("adminWalletList").innerHTML = "<p class='bal-line'>Loading…</p>";
+        adminFetch(q).then(function(d){
+          if (!d || !d.ok) { $("adminWalletList").innerHTML = "<p class='bal-line admin-err'>Admin only.</p>"; return; }
+          var s = d.stats || {};
+          var st = $("adminWalletStats");
+          if (st) st.innerHTML =
+            '<div class="admin-stat st-coins"><span class="st-ico">◉</span><b>' + fmtFull(s.totalCoins || 0) + '</b><span>Total coins in circulation</span></div>' +
+            '<div class="admin-stat st-gifts"><span class="st-ico">✦</span><b>' + fmtFull(s.totalBeans || 0) + '</b><span>Total beans</span></div>' +
+            '<div class="admin-stat st-users"><span class="st-ico">＋</span><b>' + fmtFull(s.totalAdded || 0) + '</b><span>Coins added</span></div>' +
+            '<div class="admin-stat st-banned"><span class="st-ico">－</span><b>' + fmtFull(s.totalDeducted || 0) + '</b><span>Coins deducted</span></div>' +
+            '<div class="admin-stat st-live"><span class="st-ico">🎁</span><b>' + fmtFull(s.giftsValue || 0) + '</b><span>Gift value sent</span></div>' +
+            '<div class="admin-stat st-reports"><span class="st-ico">👥</span><b>' + fmtFull(s.totalUsers || 0) + '</b><span>Total users</span></div>';
+          var list = d.wallets || [];
+          lastAdminWallet = list;
+          adminWalletState.page = d.page || 1; adminWalletState.pages = d.pages || 1;
+          var pager = $("adminWalletPager");
+          if (pager) { pager.style.display = (d.total || 0) ? "" : "none"; $("adminWalletPageLabel").textContent = "Page " + adminWalletState.page + " of " + adminWalletState.pages + " (" + (d.total || 0) + " users)"; $("adminWalletPrev").disabled = adminWalletState.page <= 1; $("adminWalletNext").disabled = adminWalletState.page >= adminWalletState.pages; }
+          if (!list.length) { $("adminWalletList").innerHTML = adminEmptyHTML("No wallets found."); return; }
+          $("adminWalletList").innerHTML = '<table class="admin-table"><thead><tr><th>User</th><th>Coins</th><th>Beans</th><th>Level</th><th>VIP</th><th>Actions</th></tr></thead><tbody>' + list.map(function(w){
+            var av = w.avatar ? '<img src="' + adminEsc(w.avatar) + '" alt="">' : adminEsc(String(w.name || "?").charAt(0).toUpperCase());
+            return '<tr><td><span class="au-av">' + av + '</span><b>' + adminEsc(w.displayName || w.name) + '</b><br><span style="color:var(--ink-soft);font-size:.82rem">ID ' + adminEsc(w.id) + '</span></td><td><b>' + fmtFull(w.coins || 0) + '</b></td><td>' + fmtFull(w.beans || 0) + '</td><td>Lv.' + (w.level || 1) + '</td><td>' + (w.vip === "active" ? '<span class="au-status st-vip">VIP</span>' : (w.vip === "expired" ? '<span class="au-status st-expired">VIP expired</span>' : '<span style="color:var(--ink-soft)">—</span>')) + '</td><td><div class="au-actions"><button type="button" data-admin-wallet-add="' + adminEsc(w.name) + '">Add Coins</button><button type="button" data-admin-wallet-deduct="' + adminEsc(w.name) + '">Deduct</button><button type="button" data-admin-wallet-tx="' + adminEsc(w.name) + '">Transactions</button></div></td></tr>';
+          }).join("") + '</tbody></table>';
+        }).catch(function(){ $("adminWalletList").innerHTML = "<p class='bal-line admin-err'>Could not load wallets.</p>"; });
+      }
+      function loadAdminGifts(){
+        $("adminGiftsList").innerHTML = "<p class='bal-line'>Loading…</p>";
+        adminFetch("/api/admin/gifts").then(function(d){
+          if (!d || !d.ok) { $("adminGiftsList").innerHTML = "<p class='bal-line admin-err'>Admin only.</p>"; return; }
+          var list = d.gifts || [];
+          lastAdminGifts = list;
+          if (!list.length) { $("adminGiftsList").innerHTML = adminEmptyHTML("No gifts yet."); return; }
+          $("adminGiftsList").innerHTML = '<p class="admin-note">Total gifts sent: <b style="color:#fff">' + fmtFull(d.totalSent || 0) + '</b></p><table class="admin-table"><thead><tr><th>Gift</th><th>Price</th><th>Status</th><th>Total sent</th><th>Actions</th></tr></thead><tbody>' + list.map(function(g){
+            var ico = g.image ? '<span class="admin-gift-ico"><img src="' + adminEsc(g.image) + '" alt=""></span>' : '<span class="admin-gift-ico">' + adminEsc(g.icon || "🎁") + '</span>';
+            return '<tr><td>' + ico + '<b>' + adminEsc(g.name) + '</b><br><span style="color:var(--ink-soft);font-size:.82rem">ID ' + adminEsc(g.id) + '</span></td><td><b>' + fmtFull(g.price || 0) + '</b> coins</td><td>' + (g.enabled ? '<span class="au-status active">Enabled</span>' : '<span class="au-status banned">Disabled</span>') + '</td><td>' + fmtFull(g.sent || 0) + '</td><td><div class="au-actions"><button type="button" data-admin-gift-edit="' + adminEsc(g.id) + '">Edit</button><button type="button" data-admin-gift-toggle="' + adminEsc(g.id) + '" data-enabled="' + (g.enabled ? "1" : "0") + '">' + (g.enabled ? "Disable" : "Enable") + '</button></div></td></tr>';
+          }).join("") + '</tbody></table>';
+        }).catch(function(){ $("adminGiftsList").innerHTML = "<p class='bal-line admin-err'>Could not load gifts.</p>"; });
+      }
+      function renderAdminGiftForm(gift){
+        var isEdit = !!gift;
+        adminGiftFormImage = gift ? (gift.image || "") : "";
+        $("adminGiftForm").style.display = "";
+        $("adminGiftForm").innerHTML = '<div class="admin-form"><h4>' + (isEdit ? "Edit Gift" : "Add Gift") + '</h4>' +
+          '<label>Gift ID (lowercase letters, numbers, dashes — cannot change after creation)</label><input id="agfId" type="text" maxlength="20" placeholder="e.g. dragon" value="' + adminEsc(gift ? gift.id : "") + '"' + (isEdit ? " disabled" : "") + ' />' +
+          '<label>Gift name</label><input id="agfName" type="text" maxlength="30" placeholder="e.g. Dragon" value="' + adminEsc(gift ? gift.name : "") + '" />' +
+          '<label>Price (coins)</label><input id="agfPrice" type="number" min="1" max="1000000" placeholder="e.g. 100" value="' + (gift ? gift.price : "") + '" />' +
+          '<label>Icon (emoji)</label><input id="agfIcon" type="text" maxlength="8" placeholder="e.g. 🐉" value="' + adminEsc(gift ? (gift.icon || "") : "") + '" />' +
+          '<label>Gift image (optional, under 200KB)</label><input id="agfImageFile" type="file" accept="image/*" /><div id="agfImagePrev" style="margin-top:.4rem">' + (adminGiftFormImage ? '<img src="' + adminEsc(adminGiftFormImage) + '" alt="" style="width:48px;height:48px;border-radius:10px;object-fit:cover" />' : "") + '</div>' +
+          '<label><input id="agfEnabled" type="checkbox" style="width:auto"' + (gift ? (gift.enabled ? " checked" : "") : " checked") + ' /> Enabled</label>' +
+          '<p class="admin-note">Animations are not supported — gifts are static images/emojis.</p>' +
+          '<div class="admin-form-row"><button type="button" class="primary" data-admin-gift-save="' + (isEdit ? adminEsc(gift.id) : "") + '">Save Gift</button><button type="button" data-admin-gift-cancel>Cancel</button></div></div>';
+        var fileInput = $("agfImageFile");
+        if (fileInput) fileInput.addEventListener("change", function(){
+          var f = fileInput.files && fileInput.files[0];
+          if (!f) return;
+          if (typeof FileReader === "undefined") { toast("Image upload is not supported in this browser."); return; }
+          var rd = new FileReader();
+          rd.onload = function(){ var v = String(rd.result || ""); if (v.length > 200000) { toast("Image must be under 200KB."); fileInput.value = ""; return; } adminGiftFormImage = v; var pv = $("agfImagePrev"); if (pv) pv.innerHTML = '<img src="' + adminEsc(v) + '" alt="" style="width:48px;height:48px;border-radius:10px;object-fit:cover" />'; };
+          rd.readAsDataURL(f);
+        });
+        $("adminGiftForm").scrollIntoView();
+      }
+      function loadAdminGiftHistory(){
+        var q = "/api/admin/gift-history?q=" + encodeURIComponent(adminGiftHistState.q) + "&limit=50&offset=" + ((adminGiftHistState.page - 1) * 50);
+        $("adminGiftHistList").innerHTML = "<p class='bal-line'>Loading…</p>";
+        adminFetch(q).then(function(d){
+          if (!d || !d.ok) { $("adminGiftHistList").innerHTML = "<p class='bal-line admin-err'>Admin only.</p>"; return; }
+          var list = d.history || [];
+          adminGiftHistState.pages = Math.max(1, Math.ceil((d.total || 0) / 50));
+          var pager = $("adminGiftHistPager");
+          if (pager) { pager.style.display = (d.total || 0) ? "" : "none"; $("adminGiftHistPageLabel").textContent = "Page " + adminGiftHistState.page + " of " + adminGiftHistState.pages + " (" + (d.total || 0) + " total)"; $("adminGiftHistPrev").disabled = adminGiftHistState.page <= 1; $("adminGiftHistNext").disabled = adminGiftHistState.page >= adminGiftHistState.pages; }
+          if (!list.length) { $("adminGiftHistList").innerHTML = adminEmptyHTML("No gifts sent yet."); return; }
+          $("adminGiftHistList").innerHTML = '<table class="admin-table"><thead><tr><th>From</th><th>To</th><th>Gift</th><th>Cost</th><th>Time</th></tr></thead><tbody>' + list.map(function(h){
+            return '<tr><td><b>' + adminEsc(h.from) + '</b></td><td><b>' + adminEsc(h.to) + '</b></td><td>' + adminEsc(h.giftName || h.gift) + ' <span style="color:var(--ink-soft);font-size:.82rem">(' + adminEsc(h.gift) + ')</span></td><td><b>' + fmtFull(h.cost || 0) + '</b></td><td>' + adminEsc(adminFmtWhen(h.time)) + '</td></tr>';
+          }).join("") + '</tbody></table>';
+        }).catch(function(){ $("adminGiftHistList").innerHTML = "<p class='bal-line admin-err'>Could not load gift history.</p>"; });
+      }
+      function loadAdminVip(){
+        $("adminVipPlansList").innerHTML = "<p class='bal-line'>Loading…</p>";
+        $("adminVipUsersList").innerHTML = "<p class='bal-line'>Loading…</p>";
+        $("adminVipHistList").innerHTML = "<p class='bal-line'>Loading…</p>";
+        adminFetch("/api/admin/vip-plans").then(function(d){
+          if (!d || !d.ok) { $("adminVipPlansList").innerHTML = "<p class='bal-line admin-err'>Admin only.</p>"; return; }
+          var plans = d.plans || [];
+          lastAdminVipPlans = plans;
+          if (!plans.length) { $("adminVipPlansList").innerHTML = adminEmptyHTML("No VIP plans yet."); return; }
+          $("adminVipPlansList").innerHTML = '<table class="admin-table"><thead><tr><th>Plan</th><th>Price</th><th>Duration</th><th>Benefits</th><th>Status</th><th>Actions</th></tr></thead><tbody>' + plans.map(function(p){
+            return '<tr><td><b>' + adminEsc(p.badge || "") + ' ' + adminEsc(p.name) + '</b><br><span style="color:var(--ink-soft);font-size:.82rem">ID ' + adminEsc(p.id) + '</span></td><td><b>' + fmtFull(p.priceCoins || 0) + '</b> coins</td><td>' + (p.durationDays || 0) + ' days</td><td>' + adminEsc((p.benefits || []).join(", ") || "—") + '</td><td>' + (p.enabled ? '<span class="au-status active">Enabled</span>' : '<span class="au-status banned">Disabled</span>') + '</td><td><div class="au-actions"><button type="button" data-admin-vip-plan-edit="' + adminEsc(p.id) + '">Edit</button><button type="button" data-admin-vip-plan-toggle="' + adminEsc(p.id) + '" data-enabled="' + (p.enabled ? "1" : "0") + '">' + (p.enabled ? "Disable" : "Enable") + '</button></div></td></tr>';
+          }).join("") + '</tbody></table>';
+        }).catch(function(){ $("adminVipPlansList").innerHTML = "<p class='bal-line admin-err'>Could not load VIP plans.</p>"; });
+        adminFetch("/api/admin/vip-users?q=" + encodeURIComponent(adminVipState.q)).then(function(d){
+          if (!d || !d.ok) { $("adminVipUsersList").innerHTML = "<p class='bal-line admin-err'>Admin only.</p>"; return; }
+          var list = d.users || [];
+          lastAdminVipUsers = list;
+          var c = d.counts || {};
+          var vipList = list.filter(function(u){ return u.vip === "active" || u.vip === "expired"; });
+          if (!vipList.length) { $("adminVipUsersList").innerHTML = adminEmptyHTML("No VIP members yet. (" + (c.active || 0) + " active, " + (c.expired || 0) + " expired)"); return; }
+          $("adminVipUsersList").innerHTML = '<p class="admin-note"><b style="color:#fff">' + (c.active || 0) + ' active</b> · ' + (c.expired || 0) + ' expired</p><table class="admin-table"><thead><tr><th>User</th><th>Plan</th><th>Since</th><th>Expires</th><th>Status</th><th>Actions</th></tr></thead><tbody>' + vipList.map(function(u){
+            var av = u.avatar ? '<img src="' + adminEsc(u.avatar) + '" alt="">' : adminEsc(String(u.name || "?").charAt(0).toUpperCase());
+            return '<tr><td><span class="au-av">' + av + '</span><b>' + adminEsc(u.displayName || u.name) + '</b><br><span style="color:var(--ink-soft);font-size:.82rem">ID ' + adminEsc(u.id) + '</span></td><td>' + adminEsc(u.planName || "—") + '</td><td>' + adminEsc(adminFmtWhen(u.since)) + '</td><td>' + adminEsc(u.expiresAt ? adminFmtWhen(u.expiresAt) : "—") + '</td><td>' + (u.vip === "active" ? '<span class="au-status st-vip">Active</span>' : '<span class="au-status st-expired">Expired</span>') + '</td><td><div class="au-actions">' + (u.vip === "active" ? '<button type="button" class="danger" data-admin-vip-revoke="' + adminEsc(u.name) + '">Revoke</button>' : '<span style="color:var(--ink-soft);font-size:.82rem">—</span>') + '</div></td></tr>';
+          }).join("") + '</tbody></table>';
+        }).catch(function(){ $("adminVipUsersList").innerHTML = "<p class='bal-line admin-err'>Could not load VIP users.</p>"; });
+        Promise.all([adminFetch("/api/admin/moderation?action=vip_grant&limit=20"), adminFetch("/api/admin/moderation?action=vip_revoke&limit=20")]).then(function(rs){
+          var logs = [];
+          rs.forEach(function(d){ if (d && d.ok && Array.isArray(d.logs)) logs = logs.concat(d.logs); });
+          logs.sort(function(a, b){ return new Date(b.time || 0) - new Date(a.time || 0); });
+          $("adminVipHistList").innerHTML = logs.length ? adminModTable(logs.slice(0, 20)) : adminEmptyHTML("No VIP grants or revokes yet.");
+        }).catch(function(){ $("adminVipHistList").innerHTML = "<p class='bal-line admin-err'>Could not load VIP history.</p>"; });
+      }
+      function renderAdminVipPlanForm(plan){
+        var isEdit = !!plan;
+        $("adminVipPlanForm").style.display = "";
+        $("adminVipPlanForm").innerHTML = '<div class="admin-form"><h4>' + (isEdit ? "Edit VIP Plan" : "Add VIP Plan") + '</h4>' +
+          '<label>Plan ID (lowercase letters, numbers, dashes — cannot change after creation)</label><input id="avpId" type="text" maxlength="20" placeholder="e.g. vip-platinum" value="' + adminEsc(plan ? plan.id : "") + '"' + (isEdit ? " disabled" : "") + ' />' +
+          '<label>Plan name</label><input id="avpName" type="text" maxlength="40" placeholder="e.g. VIP Platinum" value="' + adminEsc(plan ? plan.name : "") + '" />' +
+          '<label>Price (coins — informational, no real-money purchase)</label><input id="avpPrice" type="number" min="0" max="10000000" placeholder="e.g. 30000" value="' + (plan ? plan.priceCoins : "") + '" />' +
+          '<label>Duration (days)</label><input id="avpDays" type="number" min="1" max="365" placeholder="e.g. 30" value="' + (plan ? plan.durationDays : "") + '" />' +
+          '<label>Badge (text/emoji)</label><input id="avpBadge" type="text" maxlength="12" placeholder="e.g. 💎 VIP" value="' + adminEsc(plan ? (plan.badge || "") : "") + '" />' +
+          '<label>Benefits (one per line)</label><textarea id="avpBenefits" rows="3" placeholder="Gold VIP badge&#10;Priority in live rooms">' + adminEsc(plan ? (plan.benefits || []).join("\n") : "") + '</textarea>' +
+          '<label><input id="avpEnabled" type="checkbox" style="width:auto"' + (plan ? (plan.enabled ? " checked" : "") : " checked") + ' /> Enabled</label>' +
+          '<div class="admin-form-row"><button type="button" class="primary" data-admin-vip-plan-save="' + (isEdit ? adminEsc(plan.id) : "") + '">Save Plan</button><button type="button" data-admin-vip-plan-cancel>Cancel</button></div></div>';
+        $("adminVipPlanForm").scrollIntoView();
+      }
+      function renderAdminVipGrantForm(){
+        var opts = lastAdminVipPlans.filter(function(p){ return p.enabled; }).map(function(p){ return '<option value="' + adminEsc(p.id) + '">' + adminEsc(p.name) + ' — ' + (p.durationDays || 0) + ' days</option>'; }).join("");
+        $("adminVipPlanForm").style.display = "";
+        $("adminVipPlanForm").innerHTML = '<div class="admin-form"><h4>Grant VIP</h4>' +
+          '<label>User (name or email)</label><input id="avgUser" type="text" maxlength="80" placeholder="e.g. saad" />' +
+          '<label>VIP plan</label><select id="avgPlan">' + opts + '</select>' +
+          '<label>Reason</label><input id="avgReason" type="text" maxlength="200" placeholder="e.g. Top supporter" />' +
+          '<div class="admin-form-row"><button type="button" class="primary" data-admin-vip-grant-save>Grant VIP</button><button type="button" data-admin-vip-plan-cancel>Cancel</button></div></div>';
+        $("adminVipPlanForm").scrollIntoView();
+      }
+      function loadAdminLevels(){
+        $("adminLevelBuckets").innerHTML = "";
+        $("adminLevelReqs").innerHTML = "<p class='bal-line'>Loading…</p>";
+        $("adminLevelTop").innerHTML = "<p class='bal-line'>Loading…</p>";
+        adminFetch("/api/admin/levels").then(function(d){
+          if (!d || !d.ok) { $("adminLevelReqs").innerHTML = "<p class='bal-line admin-err'>Admin only.</p>"; return; }
+          var b = d.buckets || {};
+          var labels = { "1-5": "Level 1–5", "6-10": "Level 6–10", "11-20": "Level 11–20", "21-50": "Level 21–50", "51+": "Level 51+" };
+          $("adminLevelBuckets").innerHTML = Object.keys(labels).map(function(k){
+            return '<div class="admin-stat st-users"><span class="st-ico">★</span><b>' + fmtFull(b[k] || 0) + '</b><span>' + labels[k] + '</span></div>';
+          }).join("") + '<div class="admin-stat st-coins"><span class="st-ico">✦</span><b>' + fmtFull(d.totalUsers || 0) + '</b><span>Total users</span></div>';
+          $("adminLevelReqs").innerHTML = '<table class="admin-table" style="min-width:0"><thead><tr><th>Level</th><th>XP required</th></tr></thead><tbody>' + (d.requirements || []).map(function(r){
+            return '<tr><td><b>Lv.' + r.level + '</b></td><td>' + fmtFull(r.xpRequired) + ' XP</td></tr>';
+          }).join("") + '</tbody></table><p class="admin-note">100 XP per level · max Lv.100 · formula is fixed.</p>';
+          var top = d.top || [];
+          $("adminLevelTop").innerHTML = top.length ? '<table class="admin-table" style="min-width:0"><thead><tr><th>User</th><th>Level</th><th>XP</th><th>Progress</th></tr></thead><tbody>' + top.map(function(u){
+            return '<tr><td><b>' + adminEsc(u.displayName || u.name) + '</b><br><span style="color:var(--ink-soft);font-size:.82rem">ID ' + adminEsc(u.id) + '</span></td><td><b>Lv.' + u.level + '</b></td><td>' + fmtFull(u.xp || 0) + '</td><td>' + (u.xpIntoLevel || 0) + ' / 100 XP' + (u.xpToNext ? ' · ' + u.xpToNext + ' to next' : ' · max') + '</td></tr>';
+          }).join("") + '</tbody></table>' : adminEmptyHTML("No users yet.");
+        }).catch(function(){ $("adminLevelReqs").innerHTML = "<p class='bal-line admin-err'>Could not load levels.</p>"; });
+      }
+      function loadAdminRewards(){
+        $("adminRewardsList").innerHTML = "<p class='bal-line'>Loading…</p>";
+        adminFetch("/api/admin/rewards").then(function(d){
+          if (!d || !d.ok) { $("adminRewardsList").innerHTML = "<p class='bal-line admin-err'>Admin only.</p>"; return; }
+          var tasks = d.tasks || [];
+          var per = d.perTask || {};
+          var html = '<p class="admin-note">Claims today: <b style="color:#fff">' + fmtFull(d.claimsToday || 0) + '</b> · Total rewards paid: <b style="color:#fff">' + fmtFull(d.totalPaid || 0) + ' coins</b></p>';
+          html += '<table class="admin-table"><thead><tr><th>Reward</th><th>Requirement</th><th>Reward</th><th>Claims today</th><th>Total claims</th></tr></thead><tbody>' + tasks.map(function(t){
+            var p = per[t.id] || {};
+            return '<tr><td><b>' + adminEsc(t.name) + '</b><br><span style="color:var(--ink-soft);font-size:.82rem">' + adminEsc(t.desc || "") + '</span></td><td>' + (t.daily ? "Daily: " : "Once: ") + 'need ' + t.need + '</td><td><b>' + fmtFull(t.reward || 0) + '</b> coins</td><td>' + fmtFull(p.today || 0) + '</td><td>' + fmtFull(p.total || 0) + '</td></tr>';
+          }).join("") + '</tbody></table>';
+          var recent = d.recent || [];
+          html += '<h4 style="margin-top:1rem">Recent claims</h4>' + (recent.length ? '<table class="admin-table"><thead><tr><th>User</th><th>Task</th><th>Date</th></tr></thead><tbody>' + recent.map(function(r){
+            return '<tr><td><b>' + adminEsc(r.user) + '</b></td><td>' + adminEsc(r.taskId) + '</td><td>' + adminEsc(r.date || "") + '</td></tr>';
+          }).join("") + '</tbody></table>' : '<p class="admin-note">No claims yet.</p>');
+          $("adminRewardsList").innerHTML = html;
+        }).catch(function(){ $("adminRewardsList").innerHTML = "<p class='bal-line admin-err'>Could not load rewards.</p>"; });
+      }
+      function loadAdminTransactions(){
+        var q = "/api/admin/transactions?type=" + encodeURIComponent(adminTxState.type) + "&q=" + encodeURIComponent(adminTxState.q) + "&txid=" + encodeURIComponent(adminTxState.txid) + "&from=" + encodeURIComponent(adminTxState.from) + "&to=" + encodeURIComponent(adminTxState.to) + "&limit=50&offset=" + ((adminTxState.page - 1) * 50);
+        $("adminTxList").innerHTML = "<p class='bal-line'>Loading…</p>";
+        adminFetch(q).then(function(d){
+          if (!d || !d.ok) { $("adminTxList").innerHTML = "<p class='bal-line admin-err'>Admin only.</p>"; return; }
+          var list = d.transactions || [];
+          adminTxState.pages = Math.max(1, Math.ceil((d.total || 0) / 50));
+          var pager = $("adminTxPager");
+          if (pager) { pager.style.display = (d.total || 0) ? "" : "none"; $("adminTxPageLabel").textContent = "Page " + adminTxState.page + " of " + adminTxState.pages + " (" + (d.total || 0) + " total)"; $("adminTxPrev").disabled = adminTxState.page <= 1; $("adminTxNext").disabled = adminTxState.page >= adminTxState.pages; }
+          if (!list.length) { $("adminTxList").innerHTML = adminEmptyHTML("No transactions found."); return; }
+          $("adminTxList").innerHTML = '<table class="admin-table"><thead><tr><th>Transaction ID</th><th>User</th><th>Type</th><th>Amount</th><th>Prev → New</th><th>Status</th><th>Date</th></tr></thead><tbody>' + list.map(function(t){
+            return '<tr><td><span style="font-size:.82rem">' + adminEsc(t.id || "—") + '</span><br><span style="color:var(--ink-soft);font-size:.82rem">' + adminEsc(t.text || "") + '</span></td><td><b>' + adminEsc(t.user) + '</b><br><span style="color:var(--ink-soft);font-size:.82rem">ID ' + adminEsc(t.userId || "—") + '</span></td><td>' + adminEsc(adminTxTypeLabel(t.type)) + '</td><td style="' + adminTxAmtClass(t.type, t.amount) + '"><b>' + (t.amount > 0 ? "+" : "") + fmtFull(t.amount || 0) + '</b></td><td>' + (t.prevBalance == null ? "—" : fmtFull(t.prevBalance)) + ' → ' + (t.newBalance == null ? "—" : fmtFull(t.newBalance)) + '</td><td><span class="au-status active">' + adminEsc(t.status || "completed") + '</span></td><td>' + adminEsc(adminFmtWhen(t.time)) + '</td></tr>';
+          }).join("") + '</tbody></table>';
+        }).catch(function(){ $("adminTxList").innerHTML = "<p class='bal-line admin-err'>Could not load transactions.</p>"; });
+      }
+      function loadAdminTxAnalytics(){
+        $("adminTxStats").innerHTML = "";
+        $("adminTxChart").innerHTML = "<p class='bal-line'>Loading…</p>";
+        adminFetch("/api/admin/tx-analytics").then(function(d){
+          if (!d || !d.ok) { $("adminTxChart").innerHTML = "<p class='bal-line admin-err'>Admin only.</p>"; return; }
+          var td = d.today || {}, wk = d.thisWeek || {}, mo = d.thisMonth || {};
+          $("adminTxStats").innerHTML =
+            '<div class="admin-stat st-coins"><span class="st-ico">◉</span><b>+' + fmtFull(td.added || 0) + '</b><span>Added today</span><small>Deducted ' + fmtFull(td.deducted || 0) + ' · Gifts ' + fmtFull(td.gifts || 0) + '</small></div>' +
+            '<div class="admin-stat st-users"><span class="st-ico">＋</span><b>+' + fmtFull(wk.added || 0) + '</b><span>Added this week</span><small>Deducted ' + fmtFull(wk.deducted || 0) + ' · Gifts ' + fmtFull(wk.gifts || 0) + '</small></div>' +
+            '<div class="admin-stat st-gifts"><span class="st-ico">✦</span><b>+' + fmtFull(mo.added || 0) + '</b><span>Added this month</span><small>Deducted ' + fmtFull(mo.deducted || 0) + ' · Gifts ' + fmtFull(mo.gifts || 0) + '</small></div>';
+          var daily = d.daily || [];
+          var max = Math.max.apply(null, daily.map(function(x){ return x.added || 0; }).concat([1]));
+          $("adminTxChart").innerHTML = daily.length ? daily.map(function(x){
+            return '<div class="admin-bar-row"><span class="bar-label">' + adminEsc(String(x.date || "").slice(5)) + '</span><div class="bar-track"><div class="bar-fill" style="width:' + Math.round((x.added || 0) / max * 100) + '%"></div></div><span class="bar-val">+' + fmtFull(x.added || 0) + ' · −' + fmtFull(x.deducted || 0) + ' · 🎁 ' + fmtFull(x.gifts || 0) + '</span></div>';
+          }).join("") : "<p class='bal-line'>No transactions in the last 30 days.</p>";
+        }).catch(function(){ $("adminTxChart").innerHTML = "<p class='bal-line admin-err'>Could not load analytics.</p>"; });
+      }
       function loadAdminPanel(){
         if (window.innerWidth < 1100) $("adminDesktop").classList.add("sidebar-hidden"); // V91: chhoti screen par sidebar pehle se band (☰ se khulta hai)
         else $("adminDesktop").classList.remove("sidebar-hidden");
@@ -5996,12 +6311,22 @@
         $("adminReportsPane").style.display = tab === "reports" ? "" : "none";
         $("adminModerationPane").style.display = tab === "moderation" ? "" : "none";
         $("adminBannedPane").style.display = tab === "banned" ? "" : "none";
+        $("adminWalletPane").style.display = tab === "wallet" ? "" : "none";
+        $("adminGiftsPane").style.display = tab === "gifts" ? "" : "none";
+        $("adminVipPane").style.display = tab === "vip" ? "" : "none";
+        $("adminLevelsPane").style.display = tab === "levels" ? "" : "none";
+        $("adminTxPane").style.display = tab === "transactions" ? "" : "none";
         if (tab === "live-rooms") { adminRoomDetailId = null; loadAdminLiveRooms(); adminStartLiveTimers(); }
         else adminStopLiveTimers();
         if (tab === "users") loadAdminUsers();
         if (tab === "reports") { adminReportDetailId = null; loadAdminReports(); }
         if (tab === "moderation") loadAdminModeration();
         if (tab === "banned") { adminBannedDetailName = null; loadAdminBanned(); }
+        if (tab === "wallet") loadAdminWallet();
+        if (tab === "gifts") { loadAdminGifts(); loadAdminGiftHistory(); }
+        if (tab === "vip") loadAdminVip();
+        if (tab === "levels") { loadAdminLevels(); loadAdminRewards(); }
+        if (tab === "transactions") { loadAdminTransactions(); loadAdminTxAnalytics(); }
         if (tab === "dashboard") { loadAdminStats(); renderAdminCharts(); }
       }
       // Desktop sidebar nav + topbar + mobile notice buttons
@@ -6037,9 +6362,44 @@
       });
       $("adminModPrev").addEventListener("click", function(){ if (adminModState.page > 1) { adminModState.page--; loadAdminModeration(); } });
       $("adminModNext").addEventListener("click", function(){ adminModState.page++; loadAdminModeration(); });
+      /* V94: Coins & Wallet controls — search / pagination */
+      var _adminWalletSearchTimer = null;
+      $("adminWalletSearch").addEventListener("input", function(){
+        if (_adminWalletSearchTimer) clearTimeout(_adminWalletSearchTimer);
+        _adminWalletSearchTimer = setTimeout(function(){ adminWalletState.q = $("adminWalletSearch").value; adminWalletState.page = 1; loadAdminWallet(); }, 300);
+      });
+      $("adminWalletPrev").addEventListener("click", function(){ if (adminWalletState.page > 1) { adminWalletState.page--; loadAdminWallet(); } });
+      $("adminWalletNext").addEventListener("click", function(){ if (adminWalletState.page < adminWalletState.pages) { adminWalletState.page++; loadAdminWallet(); } });
+      /* V94: Gifts controls — add gift / gift history search / pagination */
+      $("adminGiftAddBtn").addEventListener("click", function(){ renderAdminGiftForm(null); });
+      var _adminGiftHistSearchTimer = null;
+      $("adminGiftHistSearch").addEventListener("input", function(){
+        if (_adminGiftHistSearchTimer) clearTimeout(_adminGiftHistSearchTimer);
+        _adminGiftHistSearchTimer = setTimeout(function(){ adminGiftHistState.q = $("adminGiftHistSearch").value; adminGiftHistState.page = 1; loadAdminGiftHistory(); }, 300);
+      });
+      $("adminGiftHistPrev").addEventListener("click", function(){ if (adminGiftHistState.page > 1) { adminGiftHistState.page--; loadAdminGiftHistory(); } });
+      $("adminGiftHistNext").addEventListener("click", function(){ if (adminGiftHistState.page < adminGiftHistState.pages) { adminGiftHistState.page++; loadAdminGiftHistory(); } });
+      /* V94: VIP controls — add plan / grant VIP / search */
+      $("adminVipPlanAddBtn").addEventListener("click", function(){ renderAdminVipPlanForm(null); });
+      $("adminVipGrantBtn").addEventListener("click", function(){ renderAdminVipGrantForm(); });
+      var _adminVipSearchTimer = null;
+      $("adminVipSearch").addEventListener("input", function(){
+        if (_adminVipSearchTimer) clearTimeout(_adminVipSearchTimer);
+        _adminVipSearchTimer = setTimeout(function(){ adminVipState.q = $("adminVipSearch").value; loadAdminVip(); }, 300);
+      });
+      /* V94: Transactions controls — filters / search / date / pagination */
+      $("adminTxType").addEventListener("change", function(){ adminTxState.type = $("adminTxType").value; adminTxState.page = 1; loadAdminTransactions(); });
+      var _adminTxSearchTimer = null;
+      function adminTxSearchChanged(){ if (_adminTxSearchTimer) clearTimeout(_adminTxSearchTimer); _adminTxSearchTimer = setTimeout(function(){ adminTxState.q = $("adminTxSearch").value; adminTxState.txid = $("adminTxId").value; adminTxState.from = $("adminTxFrom").value; adminTxState.to = $("adminTxTo").value; adminTxState.page = 1; loadAdminTransactions(); }, 300); }
+      $("adminTxSearch").addEventListener("input", adminTxSearchChanged);
+      $("adminTxId").addEventListener("input", adminTxSearchChanged);
+      $("adminTxFrom").addEventListener("change", adminTxSearchChanged);
+      $("adminTxTo").addEventListener("change", adminTxSearchChanged);
+      $("adminTxPrev").addEventListener("click", function(){ if (adminTxState.page > 1) { adminTxState.page--; loadAdminTransactions(); } });
+      $("adminTxNext").addEventListener("click", function(){ if (adminTxState.page < adminTxState.pages) { adminTxState.page++; loadAdminTransactions(); } });
       // Admin actions — event delegation (lists dobara banti hain).
       document.addEventListener("click", function(e){
-        var t = e.target && e.target.closest ? e.target.closest("[data-admin-ban],[data-admin-view],[data-admin-repban],[data-admin-resetpass],[data-admin-addcoins],[data-admin-room],[data-admin-room-row],[data-admin-roomback],[data-admin-mute],[data-admin-kick],[data-admin-end-live],[data-admin-repview],[data-admin-repreview],[data-admin-repback],[data-admin-repfilter],[data-admin-unban],[data-admin-banhist],[data-admin-banback]") : null;
+        var t = e.target && e.target.closest ? e.target.closest("[data-admin-ban],[data-admin-view],[data-admin-repban],[data-admin-resetpass],[data-admin-addcoins],[data-admin-room],[data-admin-room-row],[data-admin-roomback],[data-admin-mute],[data-admin-kick],[data-admin-end-live],[data-admin-repview],[data-admin-repreview],[data-admin-repback],[data-admin-repfilter],[data-admin-unban],[data-admin-banhist],[data-admin-banback],[data-admin-wallet-add],[data-admin-wallet-deduct],[data-admin-wallet-tx],[data-admin-gift-edit],[data-admin-gift-toggle],[data-admin-gift-save],[data-admin-gift-cancel],[data-admin-vip-plan-edit],[data-admin-vip-plan-toggle],[data-admin-vip-plan-save],[data-admin-vip-plan-cancel],[data-admin-vip-grant-save],[data-admin-vip-revoke]") : null;
         if (!t) return;
         if (t.hasAttribute("data-admin-view")) { openUserProfile({ name: t.getAttribute("data-admin-view") }); return; }
         /* V93: Live Rooms — open room detail / back */
@@ -6115,8 +6475,134 @@
           if (raw == null) return;
           var amount = Math.floor(Number(String(raw).replace(/[^0-9]/g, "")));
           if (!amount || amount < 1) { toast("Please enter a valid amount."); return; }
-          adminFetch("/api/admin/add-coins", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target: cn, amount: amount }) })
-            .then(function(d){ if (d && d.ok) { toast(amount.toLocaleString("en-US") + " coins added. New balance: " + Number(d.coins).toLocaleString("en-US")); loadAdminPanel(); } else toast(d && d.error ? d.error : "Could not save."); })
+          var acReason = prompt("Reason (optional — kis liye add kar rahe hain)?"); // V94: reason + idempotency
+          if (acReason == null) return;
+          adminFetch("/api/admin/add-coins", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target: cn, amount: amount, reason: String(acReason).trim(), idempotencyKey: "adm-" + Date.now().toString(36) + Math.floor(Math.random() * 100000).toString(36) }) })
+            .then(function(d){ if (d && d.ok) { toast(amount.toLocaleString("en-US") + " coins added. Balance: " + (d.prevBalance != null ? Number(d.prevBalance).toLocaleString("en-US") + " → " : "") + Number(d.coins).toLocaleString("en-US")); loadAdminPanel(); } else toast(d && d.error ? d.error : "Could not save."); })
+            .catch(function(){ toast("Could not save — check your connection."); });
+          return;
+        }
+        /* V94: Coins & Wallet — Add / Deduct / view user transactions */
+        if (t.hasAttribute("data-admin-wallet-add") || t.hasAttribute("data-admin-wallet-deduct")) {
+          var wIsDeduct = t.hasAttribute("data-admin-wallet-deduct");
+          var wName = t.getAttribute(wIsDeduct ? "data-admin-wallet-deduct" : "data-admin-wallet-add");
+          var wRaw = prompt((wIsDeduct ? "Kitne coins deduct karne hain " : "Kitne coins add karne hain ") + wName + " ko?");
+          if (wRaw == null) return;
+          var wAmount = Math.floor(Number(String(wRaw).replace(/[^0-9]/g, "")));
+          if (!wAmount || wAmount < 1) { toast("Please enter a valid amount."); return; }
+          var wReason = prompt(wIsDeduct ? "Reason (lazmi — kis liye deduct kar rahe hain)?" : "Reason (optional — kis liye add kar rahe hain)?");
+          if (wReason == null) return;
+          if (wIsDeduct && !String(wReason).trim()) { toast("Please enter a reason for deducting coins."); return; }
+          if (!confirm((wIsDeduct ? "Deduct " : "Add ") + wAmount.toLocaleString("en-US") + " coins " + (wIsDeduct ? "from " : "to ") + wName + "?")) return;
+          t.disabled = true; // duplicate-submit protection
+          var wKey = "adm-" + Date.now().toString(36) + Math.floor(Math.random() * 100000).toString(36);
+          adminFetch(wIsDeduct ? "/api/admin/deduct-coins" : "/api/admin/add-coins", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target: wName, amount: wAmount, reason: String(wReason).trim(), idempotencyKey: wKey }) })
+            .then(function(d){ if (d && d.ok) { toast((wIsDeduct ? "Deducted " : "Added ") + wAmount.toLocaleString("en-US") + " coins. Balance: " + (d.prevBalance != null ? Number(d.prevBalance).toLocaleString("en-US") + " → " : "") + Number(d.coins).toLocaleString("en-US") + (d.deduped ? " (already applied)" : "")); loadAdminWallet(); loadAdminStats(); } else toast(d && d.error ? d.error : "Could not save."); })
+            .catch(function(){ toast("Could not save — check your connection."); })
+            .finally(function(){ t.disabled = false; });
+          return;
+        }
+        if (t.hasAttribute("data-admin-wallet-tx")) {
+          var txName = t.getAttribute("data-admin-wallet-tx");
+          adminTxState.q = txName; adminTxState.type = "all"; adminTxState.txid = ""; adminTxState.from = ""; adminTxState.to = ""; adminTxState.page = 1;
+          $("adminTxSearch").value = txName; $("adminTxId").value = ""; $("adminTxFrom").value = ""; $("adminTxTo").value = "";
+          adminSwitchTab("transactions");
+          return;
+        }
+        /* V94: Gifts — edit form / enable toggle / save / cancel */
+        if (t.hasAttribute("data-admin-gift-edit")) {
+          var geId = t.getAttribute("data-admin-gift-edit");
+          var ge = null; lastAdminGifts.forEach(function(g){ if (String(g.id) === geId) ge = g; });
+          if (ge) renderAdminGiftForm(ge); else toast("Gift not found.");
+          return;
+        }
+        if (t.hasAttribute("data-admin-gift-toggle")) {
+          var gtId = t.getAttribute("data-admin-gift-toggle");
+          var gt = null; lastAdminGifts.forEach(function(g){ if (String(g.id) === gtId) gt = g; });
+          if (!gt) { toast("Gift not found."); return; }
+          if (!confirm((gt.enabled ? "Disable" : "Enable") + " gift \"" + gt.name + "\"?")) return;
+          adminFetch("/api/admin/gift", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: gt.id, name: gt.name, price: gt.price, enabled: !gt.enabled, icon: gt.icon || "", image: gt.image || "" }) })
+            .then(function(d){ if (d && d.ok) { toast("Gift " + (gt.enabled ? "disabled." : "enabled.")); loadAdminGifts(); } else toast(d && d.error ? d.error : "Could not save."); })
+            .catch(function(){ toast("Could not save — check your connection."); });
+          return;
+        }
+        if (t.hasAttribute("data-admin-gift-save")) {
+          var gsId = t.getAttribute("data-admin-gift-save");
+          var gsName = $("agfName").value.trim();
+          var gsPrice = Math.floor(Number($("agfPrice").value));
+          var gsIcon = $("agfIcon").value.trim();
+          var gsEnabled = $("agfEnabled").checked;
+          var gsNewId = gsId || $("agfId").value.trim().toLowerCase();
+          if (!gsName) { toast("Please enter a gift name."); return; }
+          if (!gsPrice || gsPrice < 1) { toast("Please enter a valid price."); return; }
+          if (!gsId && !/^[a-z0-9][a-z0-9-]{1,19}$/.test(gsNewId)) { toast("Gift ID must be 2–20 lowercase letters, numbers or dashes."); return; }
+          t.disabled = true;
+          adminFetch("/api/admin/gift", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: gsNewId, name: gsName, price: gsPrice, enabled: gsEnabled, icon: gsIcon, image: adminGiftFormImage || "" }) })
+            .then(function(d){ if (d && d.ok) { toast("Gift saved."); $("adminGiftForm").style.display = "none"; $("adminGiftForm").innerHTML = ""; loadAdminGifts(); } else toast(d && d.error ? d.error : "Could not save."); })
+            .catch(function(){ toast("Could not save — check your connection."); })
+            .finally(function(){ t.disabled = false; });
+          return;
+        }
+        if (t.hasAttribute("data-admin-gift-cancel")) { $("adminGiftForm").style.display = "none"; $("adminGiftForm").innerHTML = ""; return; }
+        /* V94: VIP — plan edit/toggle/save/cancel, grant form, revoke */
+        if (t.hasAttribute("data-admin-vip-plan-edit")) {
+          var vpId = t.getAttribute("data-admin-vip-plan-edit");
+          var vp = null; lastAdminVipPlans.forEach(function(p){ if (String(p.id) === vpId) vp = p; });
+          if (vp) renderAdminVipPlanForm(vp); else toast("Plan not found.");
+          return;
+        }
+        if (t.hasAttribute("data-admin-vip-plan-toggle")) {
+          var vptId = t.getAttribute("data-admin-vip-plan-toggle");
+          var vpt = null; lastAdminVipPlans.forEach(function(p){ if (String(p.id) === vptId) vpt = p; });
+          if (!vpt) { toast("Plan not found."); return; }
+          if (!confirm((vpt.enabled ? "Disable" : "Enable") + " VIP plan \"" + vpt.name + "\"?")) return;
+          adminFetch("/api/admin/vip-plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: vpt.id, name: vpt.name, priceCoins: vpt.priceCoins, durationDays: vpt.durationDays, benefits: vpt.benefits || [], badge: vpt.badge || "", enabled: !vpt.enabled }) })
+            .then(function(d){ if (d && d.ok) { toast("VIP plan " + (vpt.enabled ? "disabled." : "enabled.")); loadAdminVip(); } else toast(d && d.error ? d.error : "Could not save."); })
+            .catch(function(){ toast("Could not save — check your connection."); });
+          return;
+        }
+        if (t.hasAttribute("data-admin-vip-plan-save")) {
+          var vpsId = t.getAttribute("data-admin-vip-plan-save");
+          var vpsName = $("avpName").value.trim();
+          var vpsPrice = Math.floor(Number($("avpPrice").value));
+          var vpsDays = Math.floor(Number($("avpDays").value));
+          var vpsBadge = $("avpBadge").value.trim();
+          var vpsBenefits = $("avpBenefits").value.split("\n").map(function(s){ return s.trim(); }).filter(function(s){ return s; });
+          var vpsEnabled = $("avpEnabled").checked;
+          var vpsNewId = vpsId || $("avpId").value.trim().toLowerCase();
+          if (!vpsName) { toast("Please enter a plan name."); return; }
+          if (!vpsId && !/^[a-z0-9][a-z0-9-]{1,19}$/.test(vpsNewId)) { toast("Plan ID must be 2–20 lowercase letters, numbers or dashes."); return; }
+          t.disabled = true;
+          adminFetch("/api/admin/vip-plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: vpsNewId, name: vpsName, priceCoins: vpsPrice, durationDays: vpsDays, benefits: vpsBenefits, badge: vpsBadge, enabled: vpsEnabled }) })
+            .then(function(d){ if (d && d.ok) { toast("VIP plan saved."); $("adminVipPlanForm").style.display = "none"; $("adminVipPlanForm").innerHTML = ""; loadAdminVip(); } else toast(d && d.error ? d.error : "Could not save."); })
+            .catch(function(){ toast("Could not save — check your connection."); })
+            .finally(function(){ t.disabled = false; });
+          return;
+        }
+        if (t.hasAttribute("data-admin-vip-plan-cancel")) { $("adminVipPlanForm").style.display = "none"; $("adminVipPlanForm").innerHTML = ""; return; }
+        if (t.hasAttribute("data-admin-vip-grant-save")) {
+          var vgUser = $("avgUser").value.trim();
+          var vgPlan = $("avgPlan").value;
+          var vgReason = $("avgReason").value.trim();
+          if (!vgUser) { toast("Please enter a user name."); return; }
+          if (!vgPlan) { toast("No enabled VIP plan available."); return; }
+          if (!vgReason) { toast("Please enter a reason for granting VIP."); return; }
+          if (!confirm("Grant VIP (" + vgPlan + ") to " + vgUser + "?")) return;
+          t.disabled = true;
+          adminFetch("/api/admin/vip-grant", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target: vgUser, planId: vgPlan, reason: vgReason }) })
+            .then(function(d){ if (d && d.ok) { toast("VIP granted to " + vgUser + "."); $("adminVipPlanForm").style.display = "none"; $("adminVipPlanForm").innerHTML = ""; loadAdminVip(); } else toast(d && d.error ? d.error : "Could not save."); })
+            .catch(function(){ toast("Could not save — check your connection."); })
+            .finally(function(){ t.disabled = false; });
+          return;
+        }
+        if (t.hasAttribute("data-admin-vip-revoke")) {
+          var vrName = t.getAttribute("data-admin-vip-revoke");
+          if (!confirm("Revoke VIP from " + vrName + "?")) return;
+          var vrReason = prompt("Reason for revoking VIP:");
+          if (vrReason == null) return;
+          if (!String(vrReason).trim()) { toast("Please enter a reason."); return; }
+          adminFetch("/api/admin/vip-revoke", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target: vrName, reason: String(vrReason).trim() }) })
+            .then(function(d){ if (d && d.ok) { toast("VIP revoked from " + vrName + "."); loadAdminVip(); } else toast(d && d.error ? d.error : "Could not save."); })
             .catch(function(){ toast("Could not save — check your connection."); });
           return;
         }
@@ -8035,6 +8521,7 @@
       applyVideoQualityLabel(); // v15: Video Quality setting
       renderHome();
       renderGifts();
+      loadLiveGifts(); // V94: server catalog se taaza prices (fail ho to built-in list rehti hai)
       renderMusicGrid(); // v24
       renderGoLiveSeats(); // v25
       renderThemePick(); renderCovers(); // v26
