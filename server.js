@@ -1463,6 +1463,38 @@ function handleAuthGoogleComplete(data, res) {
 function loadAdmin() { try { const a = JSON.parse(fs.readFileSync(ADMIN_FILE, "utf8")); return a && typeof a === "object" ? a : null; } catch (e) { return null; } }
 function saveAdmin(a) { try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(ADMIN_FILE, JSON.stringify(a)); return true; } catch (e) { console.error("admin.json save nahi hua:", e.message); return false; } }
 const adminSessions = {}; // token -> { email, createdAt, expiresAt }
+// V89: Admin login rate limiting — brute-force rokne ke liye (free, in-memory, koi paid service nahi).
+// 5 ghalat koshishein (ek email + ek IP se) → 15 minute block (429). Kamyab login par counter clear.
+// Note: counters memory mein hain — server restart (deploy/sleep) par clear ho jate hain; password
+// phir bhi scrypt-hashed hai, is liye 5 guesses per 15 min per IP kaafi rok hai.
+const ADMIN_LOGIN_MAX_ATTEMPTS = 5;
+const ADMIN_LOGIN_BLOCK_MS = 15 * 60 * 1000;
+const adminLoginAttempts = {}; // key (email + "|" + IP) -> { fails, blockedUntil }
+function adminLoginKey(req, email) {
+  var ip = "";
+  try {
+    var fwd = req && req.headers && req.headers["x-forwarded-for"];
+    ip = (typeof fwd === "string" ? fwd.split(",")[0] : "").trim() || (req && req.socket && req.socket.remoteAddress) || "";
+  } catch (e) {}
+  return email + "|" + ip;
+}
+function adminLoginBlocked(req, email, res) {
+  var rec = adminLoginAttempts[adminLoginKey(req, email)];
+  if (rec && rec.blockedUntil && Date.now() < rec.blockedUntil) {
+    var mins = Math.ceil((rec.blockedUntil - Date.now()) / 60000);
+    sendJSON(res, 429, { ok: false, error: "Too many wrong attempts. Please try again in " + mins + " minute" + (mins === 1 ? "" : "s") + "." });
+    return true;
+  }
+  return false;
+}
+function adminLoginFail(req, email) {
+  var key = adminLoginKey(req, email);
+  var rec = adminLoginAttempts[key] || { fails: 0, blockedUntil: 0 };
+  rec.fails += 1;
+  if (rec.fails >= ADMIN_LOGIN_MAX_ATTEMPTS) rec.blockedUntil = Date.now() + ADMIN_LOGIN_BLOCK_MS;
+  adminLoginAttempts[key] = rec;
+}
+function adminLoginOk(req, email) { delete adminLoginAttempts[adminLoginKey(req, email)]; }
 function newAdminToken(email) {
   const token = crypto.randomBytes(32).toString("hex");
   adminSessions[token] = { email: email, createdAt: Date.now(), expiresAt: Date.now() + ADMIN_TOKEN_MS };
@@ -1488,25 +1520,29 @@ function requireAdminToken(req, data, res) {
   if (!s) { sendJSON(res, 401, { ok: false, error: "Admin login required. Please log in as the app owner." }); return null; }
   return s;
 }
-function handleAdminSetup(data, res) {
+function handleAdminSetup(req, data, res) {
   const email = cleanEmail(data.email);
   const password = typeof data.password === "string" ? data.password : "";
   const confirm = typeof data.confirmPassword === "string" ? data.confirmPassword : "";
-  if (email !== OWNER_EMAIL) return sendJSON(res, 403, { ok: false, error: "Only the pre-authorized owner email can set up the Admin Panel." });
-  if (loadAdmin()) return sendJSON(res, 400, { ok: false, error: "Admin account already exists — please log in." });
-  if (password.length < 8) return sendJSON(res, 400, { ok: false, error: "Admin password must be at least 8 characters." });
-  if (password !== confirm) return sendJSON(res, 400, { ok: false, error: "Passwords do not match." });
+  if (adminLoginBlocked(req, email, res)) return; // V89: rate limit
+  if (email !== OWNER_EMAIL) { adminLoginFail(req, email); return sendJSON(res, 403, { ok: false, error: "Only the pre-authorized owner email can set up the Admin Panel." }); }
+  if (loadAdmin()) { adminLoginFail(req, email); return sendJSON(res, 400, { ok: false, error: "Admin account already exists — please log in." }); }
+  if (password.length < 8) { adminLoginFail(req, email); return sendJSON(res, 400, { ok: false, error: "Admin password must be at least 8 characters." }); }
+  if (password !== confirm) { adminLoginFail(req, email); return sendJSON(res, 400, { ok: false, error: "Passwords do not match." }); }
   const admin = { email: email, passHash: hashPassword(password), createdAt: new Date().toISOString() };
   if (!saveAdmin(admin)) return sendJSON(res, 500, { ok: false, error: "Could not be saved — please try again." });
+  adminLoginOk(req, email);
   sendJSON(res, 200, { ok: true, token: newAdminToken(email) });
 }
-function handleAdminLogin(data, res) {
+function handleAdminLogin(req, data, res) {
   const email = cleanEmail(data.email);
   const password = typeof data.password === "string" ? data.password : "";
-  if (email !== OWNER_EMAIL) return sendJSON(res, 403, { ok: false, error: "Access denied. Only the app owner can log in here." });
+  if (adminLoginBlocked(req, email, res)) return; // V89: rate limit
+  if (email !== OWNER_EMAIL) { adminLoginFail(req, email); return sendJSON(res, 403, { ok: false, error: "Access denied. Only the app owner can log in here." }); }
   const admin = loadAdmin();
-  if (!admin) return sendJSON(res, 400, { ok: false, error: "Admin account is not set up yet. Please set up the admin password first." });
-  if (!verifyPassword(password, admin.passHash)) return sendJSON(res, 400, { ok: false, error: "Wrong password." });
+  if (!admin) { adminLoginFail(req, email); return sendJSON(res, 400, { ok: false, error: "Admin account is not set up yet. Please set up the admin password first." }); }
+  if (!verifyPassword(password, admin.passHash)) { adminLoginFail(req, email); return sendJSON(res, 400, { ok: false, error: "Wrong password." }); }
+  adminLoginOk(req, email);
   sendJSON(res, 200, { ok: true, token: newAdminToken(email) });
 }
 function handleAdminLogout(data, res) {
@@ -1965,8 +2001,8 @@ function handleRequest(req, res) {
       else if (url === "/api/auth/google") handleAuthGoogle(data, res); // V76-new: Google sign-in
       else if (url === "/api/auth/google-complete") handleAuthGoogleComplete(data, res); // V76-new: Google profile setup
       else if (url === "/api/auth/link-email") handleAuthLinkEmail(data, res); // V76-new: purane account mein email link (migration)
-      else if (url === "/api/admin/setup") handleAdminSetup(data, res); // V76-new: admin password setup (owner email, ek dafa)
-      else if (url === "/api/admin/login") handleAdminLogin(data, res); // V76-new: admin login (owner)
+      else if (url === "/api/admin/setup") handleAdminSetup(req, data, res); // V76-new: admin password setup (owner email, ek dafa) — V89: rate-limited
+      else if (url === "/api/admin/login") handleAdminLogin(req, data, res); // V76-new: admin login (owner) — V89: rate-limited
       else if (url === "/api/admin/logout") handleAdminLogout(data, res); // V76-new: admin logout
       else if (url === "/api/admin/reset-user-password") handleAdminResetUserPassword(data, res); // V76-new: admin user password reset
       else if (url === "/api/admin/add-coins") handleAdminAddCoins(data, res); // V79: owner kisi user ke wallet mein coins add karein
