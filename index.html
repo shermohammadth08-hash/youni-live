@@ -1089,6 +1089,51 @@
       .pf-edit-id-row span { flex: 1; font-weight: 700; }
       .pf-edit-id-row .btn-auth-secondary { flex: 0 0 auto; padding: .45rem .8rem; }
       #editIdWrap input { width: 100%; padding: .6rem .7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; margin-top: .4rem; }
+      /* V86: Edit Profile premium redesign — dark purple + pink + gold (sheet ke andar hi, baaki sheets ko chhooey baghair). */
+      #editProfileSheet.ep-sheet { background: linear-gradient(180deg, #241040 0%, #1a0b2e 55%, #140821 100%); color: #fff; border-top: 1px solid rgba(212,160,23,.55); border-radius: 24px 24px 0 0; padding: 1.3rem 1rem calc(1rem + env(safe-area-inset-bottom)); max-height: 88dvh; overflow-y: auto; overflow-x: hidden; }
+      #editProfileSheet.ep-sheet, #editProfileSheet.ep-sheet * { box-sizing: border-box; }
+      #editProfileSheet.ep-sheet::before { content: ""; position: absolute; top: .55rem; left: 50%; transform: translateX(-50%); width: 44px; height: 4px; border-radius: 99px; background: linear-gradient(90deg, #d4a017, #ec4899); }
+      #editProfileSheet .ep-title { font-size: 1.25rem; margin: 0 0 .25rem; padding-right: 2.75rem; background: linear-gradient(135deg, #fbbf24, #f59e0b 40%, #ec4899 85%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+      #editProfileSheet .ep-spark { color: #fbbf24; -webkit-text-fill-color: #fbbf24; }
+      #editProfileSheet .ep-sub { font-size: .82rem; color: #c4b5fd; margin: 0 0 .9rem; padding-right: 2.75rem; line-height: 1.5; }
+      #editProfileSheet .ep-preview { position: relative; margin: 0 0 2.2rem; }
+      #editProfileSheet .ep-cover { height: 110px; border-radius: 16px; background: linear-gradient(135deg, #7c3aed, #db2777 60%, #d4a017); background-size: cover; background-position: center; border: 1px solid rgba(255,255,255,.16); }
+      #editProfileSheet .ep-ava { position: absolute; left: 1rem; bottom: -28px; width: 64px; height: 64px; border-radius: 50%; border: 3px solid #d4a017; background: #7a4fd0; color: #fff; font-weight: 800; font-size: 1.5rem; display: grid; place-items: center; overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+      #editProfileSheet .ep-ava img { width: 100%; height: 100%; object-fit: cover; }
+      #editProfileSheet .ep-field { margin-bottom: 1rem; }
+      #editProfileSheet .ep-field label { display: block; color: #e9d5ff; font-size: .76rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; margin-bottom: .4rem; }
+      #editProfileSheet input[type="text"], #editProfileSheet textarea { width: 100%; max-width: 100%; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.18); color: #fff; border-radius: 14px; padding: .8rem .9rem; font: inherit; font-size: .95rem; min-height: 3rem; transition: border-color .18s ease, box-shadow .18s ease, background .18s ease; }
+      #editProfileSheet input[type="text"]::placeholder, #editProfileSheet textarea::placeholder { color: #a78bca; }
+      #editProfileSheet input[type="text"]:focus, #editProfileSheet textarea:focus { outline: none; border-color: #d4a017; background: rgba(255,255,255,.1); box-shadow: 0 0 0 3px rgba(212,160,23,.22); }
+      #editProfileSheet #editIdWrap input { padding: .8rem .9rem; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.18); color: #fff; margin-top: .4rem; }
+      #editProfileSheet .ep-input-wrap { position: relative; }
+      #editProfileSheet .ep-ic { position: absolute; left: .85rem; top: 50%; transform: translateY(-50%); color: #d4a017; display: grid; place-items: center; pointer-events: none; }
+      #editProfileSheet .ep-ic svg { width: 18px; height: 18px; display: block; }
+      #editProfileSheet .ep-input-wrap input { padding-left: 2.6rem; }
+      #editProfileSheet .ep-id-card { display: flex; align-items: center; gap: .6rem; background: rgba(255,255,255,.06); border: 1px solid rgba(212,160,23,.35); border-radius: 14px; padding: .65rem .7rem .65rem .95rem; }
+      #editProfileSheet .ep-id-text { flex: 1; min-width: 0; font-weight: 800; color: #fbbf24; font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #editProfileSheet .ep-id-btn { flex: 0 0 auto; background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #241040; border: none; border-radius: 999px; padding: .5rem .9rem; font: inherit; font-size: .85rem; font-weight: 800; cursor: pointer; transition: transform .15s ease, filter .15s ease; }
+      #editProfileSheet .ep-id-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+      #editProfileSheet .ep-id-btn:active { transform: scale(.98); }
+      #editProfileSheet .ep-note { font-size: .78rem; color: #d8b4fe; margin: .45rem 0 0; line-height: 1.5; }
+      #editProfileSheet #editIdNote::before { content: "⚠ "; color: #fbbf24; }
+      #editProfileSheet .ep-hint { font-size: .78rem; color: #a78bca; margin: .45rem 0 0; line-height: 1.5; }
+      #editProfileSheet .ep-bio-wrap { position: relative; }
+      #editProfileSheet .ep-bio-wrap textarea { min-height: 110px; resize: vertical; line-height: 1.55; padding-bottom: 1.9rem; }
+      #editProfileSheet .ep-count { position: absolute; right: .8rem; bottom: .6rem; font-size: .72rem; font-weight: 700; color: #a78bca; pointer-events: none; }
+      #editProfileSheet .ep-count.warn { color: #fbbf24; }
+      #editProfileSheet .ep-media-row { display: flex; gap: .6rem; margin: 0 0 1rem; }
+      #editProfileSheet .ep-media-btn { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: .45rem; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.18); color: #fff; border-radius: 14px; padding: .8rem .4rem; font: inherit; font-size: .88rem; font-weight: 800; cursor: pointer; transition: border-color .18s ease, background .18s ease, transform .15s ease; }
+      #editProfileSheet .ep-media-btn svg { width: 18px; height: 18px; flex: 0 0 auto; color: #fbbf24; }
+      #editProfileSheet .ep-media-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #editProfileSheet .ep-media-btn:hover { border-color: rgba(212,160,23,.6); background: rgba(255,255,255,.11); transform: translateY(-1px); }
+      #editProfileSheet .ep-media-btn:active { transform: scale(.98); }
+      #editProfileSheet .ep-actions { display: flex; gap: .6rem; }
+      #editProfileSheet .ep-save { flex: 2; min-width: 0; border: none; border-radius: 14px; padding: .9rem .6rem; min-height: 3.2rem; font: inherit; font-size: 1rem; font-weight: 800; color: #fff; cursor: pointer; background: linear-gradient(135deg, #7c3aed, #db2777 70%, #f59e0b); box-shadow: 0 8px 22px rgba(219,39,119,.35); transition: transform .15s ease, filter .15s ease, box-shadow .15s ease; }
+      #editProfileSheet .ep-save:hover { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 10px 26px rgba(219,39,119,.45); }
+      #editProfileSheet .ep-save:active { transform: scale(.98); }
+      #editProfileSheet .ep-cancel { flex: 1; min-width: 0; background: transparent; border: 1px solid rgba(255,255,255,.25); color: #e9d5ff; border-radius: 14px; padding: .9rem .6rem; min-height: 3.2rem; font: inherit; font-size: .95rem; font-weight: 800; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+      #editProfileSheet .ep-cancel:hover { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.4); }
       /* v77: Admin Panel — stats cards, tabs, user rows, action buttons. */
       .admin-stats { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-bottom: .8rem; }
       .admin-stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: .7rem .8rem; }
@@ -2435,36 +2480,49 @@
           <div id="notifList"><p class="bal-line">Loading…</p></div>
         </div>
 
-        <!-- ===== v73: Edit Profile sheet ===== -->
-        <div class="gift-tray user-sheet" id="editProfileSheet">
+        <!-- ===== v73: Edit Profile sheet — V86 premium redesign (IDs + API same as before) ===== -->
+        <div class="gift-tray user-sheet ep-sheet" id="editProfileSheet">
           <button class="tray-x" type="button" aria-label="Close">✕</button>
-          <h3>Edit Profile</h3>
-          <p class="bal-line">Your login name stays the same — only your display name, photo, cover and User ID change.</p>
-          <div class="field">
-            <label for="editDisplayNameInput">Display Name *</label>
-            <input id="editDisplayNameInput" type="text" maxlength="30" placeholder="Your display name" />
+          <h3 class="ep-title"><span class="ep-spark">✦</span> Edit Profile</h3>
+          <p class="ep-sub">Your login name stays the same — only your display name, photo, cover and User ID change.</p>
+          <div class="ep-preview">
+            <div class="ep-cover" id="editProfileCoverPreview"></div>
+            <div class="ep-ava" id="editProfileAvatarPreview">?</div>
           </div>
-          <div class="field">
-            <label>User ID</label>
-            <div class="pf-edit-id-row">
-              <span id="editProfileIdText">ID: ...</span>
-              <button class="btn-auth-secondary" id="editIdBtn" type="button">Edit ID</button>
+          <div class="field ep-field">
+            <label for="editDisplayNameInput">Display Name *</label>
+            <div class="ep-input-wrap">
+              <span class="ep-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+              <input id="editDisplayNameInput" type="text" maxlength="30" placeholder="Your display name" />
             </div>
-            <p class="bal-line" id="editIdNote">You can change your User ID only once.</p>
+          </div>
+          <div class="field ep-field">
+            <label>User ID</label>
+            <div class="ep-id-card">
+              <span class="ep-id-text" id="editProfileIdText">ID: ...</span>
+              <button class="ep-id-btn" id="editIdBtn" type="button">✎ Edit ID</button>
+            </div>
+            <p class="ep-note" id="editIdNote">You can change your User ID only once.</p>
             <div id="editIdWrap" style="display:none">
               <input id="editNewIdInput" type="text" maxlength="20" placeholder="New User ID (letters &amp; numbers)" />
-              <p class="bal-line">English letters and numbers only, 3–20 characters.</p>
+              <p class="ep-hint">English letters and numbers only, 3–20 characters.</p>
             </div>
           </div>
-          <div class="field">
-            <label for="editBioInput">Bio (max 150 characters)</label>
-            <textarea id="editBioInput" maxlength="150" rows="3" placeholder="Live, Laugh, and Be Happy... ❤️"></textarea>
+          <div class="field ep-field">
+            <label for="editBioInput">Bio</label>
+            <div class="ep-bio-wrap">
+              <textarea id="editBioInput" maxlength="150" rows="4" placeholder="Live, Laugh, and Be Happy... ❤️"></textarea>
+              <span class="ep-count" id="editBioCount">0 / 150</span>
+            </div>
           </div>
-          <div class="pf-edit-row">
-            <button class="btn-auth-secondary" id="editChangePhotoBtn" type="button">Change Photo</button>
-            <button class="btn-auth-secondary" id="editChangeCoverBtn" type="button">Change Cover</button>
+          <div class="ep-media-row">
+            <button class="ep-media-btn" id="editChangePhotoBtn" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Change Photo</span></button>
+            <button class="ep-media-btn" id="editChangeCoverBtn" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg><span>Change Cover</span></button>
           </div>
-          <button class="btn-live" id="editProfileSaveBtn" type="button" style="margin-top:.8rem">Save Changes</button>
+          <div class="ep-actions">
+            <button class="ep-cancel" id="editProfileCancelBtn" type="button">Cancel</button>
+            <button class="ep-save" id="editProfileSaveBtn" type="button">✦ Save Changes</button>
+          </div>
         </div>
 
         <!-- ===== v73: VIP sheet ===== -->
@@ -4737,7 +4795,7 @@
           var dataUrl = cv.toDataURL("image/jpeg", 0.85);
           fetch("/api/avatar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), image: dataUrl }) })
             .then(function(r){ return r.json(); }).then(function(d){
-              if (d && d.ok) { if (lastProfile) lastProfile.avatar = d.avatar; setAvatar($("profileAvatar"), d.avatar, myName().charAt(0)); toast("Photo updated."); }
+              if (d && d.ok) { if (lastProfile) lastProfile.avatar = d.avatar; refreshEditProfilePreview(); setAvatar($("profileAvatar"), d.avatar, myName().charAt(0)); toast("Photo updated."); }
               else toast(d && d.error ? d.error : "Could not save the photo.");
             }).catch(function(){ toast("Could not save the photo — check your connection."); });
         };
@@ -5327,7 +5385,7 @@
           var dataUrl = cv.toDataURL("image/jpeg", 0.85);
           fetch("/api/cover", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), image: dataUrl }) })
             .then(function(r){ return r.json(); }).then(function(d){
-              if (d && d.ok) { if (lastProfile) lastProfile.cover = d.cover; var _c = $("profileCover"); _c.style.backgroundImage = "url(" + d.cover + ")"; _c.classList.add("has-img"); toast("Cover photo updated."); }
+              if (d && d.ok) { if (lastProfile) lastProfile.cover = d.cover; refreshEditProfilePreview(); var _c = $("profileCover"); _c.style.backgroundImage = "url(" + d.cover + ")"; _c.classList.add("has-img"); toast("Cover photo updated."); }
               else toast(d && d.error ? d.error : "Could not save the cover photo.");
             }).catch(function(){ toast("Could not save the cover photo — check your connection."); });
         };
@@ -5336,6 +5394,23 @@
         this.value = "";
       });
 
+      /* V86: Edit Profile premium redesign — preview + bio counter (save/API same as before). */
+      function refreshEditProfilePreview(){
+        var d = lastProfile || {};
+        var cv = $("editProfileCoverPreview"), av = $("editProfileAvatarPreview");
+        if (cv) cv.style.backgroundImage = d.cover ? "url(" + d.cover + ")" : "";
+        if (av) {
+          if (d.avatar) av.innerHTML = '<img src="' + d.avatar + '" alt="">';
+          else av.textContent = ((d.displayName || d.name || "?").charAt(0) || "?").toUpperCase();
+        }
+      }
+      function updateEditBioCount(){
+        var t = $("editBioInput"), c = $("editBioCount");
+        if (!t || !c) return;
+        var n = t.value.length;
+        c.textContent = n + " / 150";
+        c.classList.toggle("warn", n >= 140);
+      }
       /* --- v76: Edit Profile — display name + bio + one-time User ID change --- */
       $("editProfileBtn").addEventListener("click", function(){
         if (v73NeedLogin()) return;
@@ -5353,6 +5428,7 @@
         $("editIdWrap").style.display = "none";
         $("editNewIdInput").value = "";
         $("editBioInput").value = (d.bio) ? d.bio : "";
+        refreshEditProfilePreview(); updateEditBioCount(); // V86: preview + counter sheet khulte hi bharein
         openSheet("editProfileSheet");
       });
       $("editIdBtn").addEventListener("click", function(){
@@ -5362,6 +5438,8 @@
       });
       $("editChangePhotoBtn").addEventListener("click", function(){ $("avatarInput").click(); });
       $("editChangeCoverBtn").addEventListener("click", function(){ $("coverInput").click(); });
+      $("editBioInput").addEventListener("input", updateEditBioCount); // V86: live 150-char counter
+      $("editProfileCancelBtn").addEventListener("click", function(){ closeSheets(); }); // V86: Cancel = sheet band karein
       $("editProfileSaveBtn").addEventListener("click", function(){
         if (v73NeedLogin()) return;
         var displayName = $("editDisplayNameInput").value.trim();
