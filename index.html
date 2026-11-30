@@ -5498,7 +5498,18 @@
         if (opts.body) {
           try { var b = JSON.parse(opts.body); b.adminToken = getAdminToken(); opts.body = JSON.stringify(b); } catch (e) {}
         }
-        return fetch(url, opts).then(function(r){ return r.json(); });
+        return fetch(url, opts).then(function(r){
+          if (r.status === 401) onAdminSessionExpired(); // V90: session dead (restart/logout) — "Admin only." ki jagah login screen par wapas
+          return r.json();
+        });
+      }
+      var adminSessionBounce = false; // V90: 401 bounce ek dafa hi (4 parallel calls ek saath fail ho sakti hain)
+      function onAdminSessionExpired(){
+        if (adminSessionBounce) return;
+        adminSessionBounce = true;
+        saveAdminToken("");
+        lockApp(); authShow("admin-login");
+        setAuthErr("adminLoginError", "Your admin session expired. Please log in again.");
       }
       function adminEsc(s){ return escHtml(String(s == null ? "" : s)); }
       function loadAdminStats(){
@@ -6953,16 +6964,18 @@
       function verifyAdminAccess() {
         var t = getAdminToken();
         if (!t) return Promise.resolve(false);
-        return adminFetch("/api/admin/verify").then(function(d){ return !!(d && d.ok); }).catch(function(){ return false; });
+        // V90: raw fetch (adminFetch nahi) — verify ka 401 bounce nahi karta, khud handle hota hai.
+        return fetch("/api/admin/verify?token=" + encodeURIComponent(t)).then(function(r){ return r.json(); }).then(function(d){ return !!(d && d.ok); }).catch(function(){ return false; });
       }
       function openAdminPanel() {
         verifyAdminAccess().then(function(ok){
-          if (ok) { authShow("admin"); loadAdminPanel(); }
+          if (ok) { adminSessionBounce = false; authShow("admin"); loadAdminPanel(); }
           else { saveAdminToken(""); authShow("admin-login"); setAuthErr("adminLoginError", "Access denied. Only the app owner can access the Admin Panel."); }
         });
       }
       // --- Admin Login (separate route — owner only) ---
       function openAdminLogin(){
+        adminSessionBounce = false;
         setAuthErr("adminLoginError", "");
         var ok = $("adminLoginOk"); if (ok) ok.textContent = "";
         $("adminEmail").value = ""; $("adminPass").value = ""; $("adminPass2").value = "";

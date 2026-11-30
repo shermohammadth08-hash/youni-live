@@ -1003,7 +1003,7 @@ function backupDatabase() {
     const stamp = today + "-" + new Date().toISOString().slice(11, 19).replace(/:/g, "");
     const dir = path.join(BACKUP_DIR, stamp);
     fs.mkdirSync(dir, { recursive: true });
-    ["users.json", "blocks.json", "reports.json", "gifts.json", "daily.json", "lives.json", "dms.json", "transactions.json", "tickets.json", "schedules.json", "otps.json", "admin.json"].forEach((f) => {
+    ["users.json", "blocks.json", "reports.json", "gifts.json", "daily.json", "lives.json", "dms.json", "transactions.json", "tickets.json", "schedules.json", "otps.json", "admin.json", "admin-sessions.json"].forEach((f) => { // V90: admin sessions bhi backup mein
       const src = path.join(DATA_DIR, f);
       if (fs.existsSync(src)) { try { fs.copyFileSync(src, path.join(dir, f)); } catch (e) {} }
     });
@@ -1462,7 +1462,24 @@ function handleAuthGoogleComplete(data, res) {
 // Admin login normal user login se bilkul alag hai — alag screen, alag session token, alag auth.
 function loadAdmin() { try { const a = JSON.parse(fs.readFileSync(ADMIN_FILE, "utf8")); return a && typeof a === "object" ? a : null; } catch (e) { return null; } }
 function saveAdmin(a) { try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(ADMIN_FILE, JSON.stringify(a)); return true; } catch (e) { console.error("admin.json save nahi hua:", e.message); return false; } }
-const adminSessions = {}; // token -> { email, createdAt, expiresAt }
+// V90: admin sessions disk par mehfooz (DATA_DIR/admin-sessions.json) — server restart
+// (deploy / Railway sleep-wake) par owner ka session nahi tootta. Pehle sirf memory mein tha:
+// restart par token dead ho jata tha aur panel ke saare tabs "Admin only." dikhate the.
+// 24h expiry waisi hi; logout aur expiry par file se bhi delete hota hai.
+const ADMIN_SESSIONS_FILE = path.join(DATA_DIR, "admin-sessions.json");
+function loadAdminSessions() {
+  try {
+    const s = JSON.parse(fs.readFileSync(ADMIN_SESSIONS_FILE, "utf8"));
+    if (!s || typeof s !== "object" || Array.isArray(s)) return {};
+    const now = Date.now();
+    let pruned = false;
+    Object.keys(s).forEach(function(k){ if (!s[k] || !s[k].expiresAt || s[k].expiresAt <= now) { delete s[k]; pruned = true; } });
+    if (pruned) { try { fs.writeFileSync(ADMIN_SESSIONS_FILE, JSON.stringify(s)); } catch (e) {} }
+    return s;
+  } catch (e) { return {}; }
+}
+function saveAdminSessions() { try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(ADMIN_SESSIONS_FILE, JSON.stringify(adminSessions)); return true; } catch (e) { console.error("admin-sessions.json save nahi hua:", e.message); return false; } }
+const adminSessions = loadAdminSessions(); // token -> { email, createdAt, expiresAt } (V90: disk se load — restart-proof)
 // V89: Admin login rate limiting — brute-force rokne ke liye (free, in-memory, koi paid service nahi).
 // 5 ghalat koshishein (ek email + ek IP se) → 15 minute block (429). Kamyab login par counter clear.
 // Note: counters memory mein hain — server restart (deploy/sleep) par clear ho jate hain; password
@@ -1498,13 +1515,14 @@ function adminLoginOk(req, email) { delete adminLoginAttempts[adminLoginKey(req,
 function newAdminToken(email) {
   const token = crypto.randomBytes(32).toString("hex");
   adminSessions[token] = { email: email, createdAt: Date.now(), expiresAt: Date.now() + ADMIN_TOKEN_MS };
+  saveAdminSessions();
   return token;
 }
 function validAdminToken(token) {
   if (!token || typeof token !== "string") return null;
   const s = adminSessions[token];
   if (!s) return null;
-  if (Date.now() > s.expiresAt) { delete adminSessions[token]; return null; }
+  if (Date.now() > s.expiresAt) { delete adminSessions[token]; saveAdminSessions(); return null; }
   return s;
 }
 function adminTokenFrom(req, data) {
@@ -1547,7 +1565,7 @@ function handleAdminLogin(req, data, res) {
 }
 function handleAdminLogout(data, res) {
   const token = adminTokenFrom(null, data);
-  if (token && adminSessions[token]) delete adminSessions[token];
+  if (token && adminSessions[token]) { delete adminSessions[token]; saveAdminSessions(); }
   sendJSON(res, 200, { ok: true });
 }
 // V88: admin token verify — panel khulne se pehle client token check karta hai (bina data bheje).
