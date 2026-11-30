@@ -1317,6 +1317,47 @@
       #screen-admin .admin-empty b { display: block; color: #fff; font-size: 1rem; margin-bottom: .25rem; }
       #screen-admin .admin-empty span { font-size: .85rem; }
       #screen-admin .admin-err { color: #fca5a5; background: rgba(220,38,38,.12); border: 1px solid rgba(220,38,38,.3); border-radius: 12px; padding: .8rem 1rem; text-align: center; }
+      /* ============ V93: Live Rooms + Moderation Management — same premium dark scope. ============ */
+      #screen-admin .admin-side-nav .admin-tab #adminLiveCount { margin-left: auto; font-size: .7rem; font-weight: 800; background: rgba(236,72,153,.2); color: #f9a8d4; padding: .1rem .45rem; border-radius: 99px; }
+      #screen-admin .admin-side-nav .admin-tab #adminLiveCount:empty { display: none; }
+      #screen-admin #adminLiveRoomsList, #screen-admin #adminModList { overflow-x: auto; }
+      #screen-admin .admin-controls { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: .9rem; }
+      #screen-admin .admin-controls input, #screen-admin .admin-controls select { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); color: #fff; border-radius: 12px; padding: .6rem .8rem; font: inherit; font-size: .9rem; }
+      #screen-admin .admin-controls input { flex: 1 1 220px; min-width: 180px; }
+      #screen-admin .admin-controls input::placeholder { color: #8a87a8; }
+      #screen-admin .admin-controls input:focus, #screen-admin .admin-controls select:focus { outline: none; border-color: #d4a017; box-shadow: 0 0 0 3px rgba(212,160,23,.18); }
+      #screen-admin .admin-controls select option { color: #111; }
+      #screen-admin .admin-pager { display: flex; align-items: center; justify-content: center; gap: .8rem; margin-top: .9rem; color: #c9c6e0; font-size: .9rem; font-weight: 700; }
+      #screen-admin .admin-pager button { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: #fff; border-radius: 10px; padding: .45rem .9rem; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+      #screen-admin .admin-pager button:hover:not(:disabled) { background: rgba(255,255,255,.12); border-color: rgba(212,160,23,.45); }
+      #screen-admin .admin-pager button:disabled { opacity: .4; cursor: default; }
+      #screen-admin .admin-filter-tabs { display: flex; gap: .45rem; flex-wrap: wrap; }
+      #screen-admin .admin-filter-tab { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: #c9c6e0; border-radius: 999px; padding: .4rem .85rem; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; transition: background .15s ease, border-color .15s ease, color .15s ease; }
+      #screen-admin .admin-filter-tab:hover { background: rgba(255,255,255,.11); color: #fff; }
+      #screen-admin .admin-filter-tab.on { background: linear-gradient(135deg, #7c3aed, #db2777); color: #fff; border-color: transparent; box-shadow: 0 6px 16px rgba(219,39,119,.35); }
+      #screen-admin .au-status.st-pending { background: rgba(245,158,11,.16); color: #fbbf24; border: 1px solid rgba(245,158,11,.4); }
+      #screen-admin .au-status.st-review { background: rgba(59,130,246,.16); color: #93c5fd; border: 1px solid rgba(59,130,246,.4); }
+      #screen-admin .au-status.st-resolved { background: rgba(34,197,94,.16); color: #4ade80; border: 1px solid rgba(34,197,94,.35); }
+      #screen-admin .au-status.st-dismissed { background: rgba(148,163,184,.16); color: #cbd5e1; border: 1px solid rgba(148,163,184,.35); }
+      #screen-admin .au-status.st-temp { background: rgba(245,158,11,.16); color: #fbbf24; border: 1px solid rgba(245,158,11,.4); }
+      #screen-admin .au-status.st-perm { background: rgba(220,38,38,.16); color: #fca5a5; border: 1px solid rgba(220,38,38,.4); }
+      #screen-admin .admin-detail { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09); border-radius: 16px; padding: 1.1rem 1.2rem; box-shadow: 0 10px 28px rgba(0,0,0,.25); }
+      #screen-admin .admin-detail h4 { color: #fff; font-size: 1rem; margin: 1.1rem 0 .5rem; display: flex; align-items: center; gap: .55rem; }
+      #screen-admin .admin-detail h4::before { content: ""; width: 4px; height: 1rem; border-radius: 99px; background: linear-gradient(180deg, #fbbf24, #ec4899); flex: 0 0 auto; }
+      #screen-admin .admin-detail h4:first-child { margin-top: 0; }
+      #screen-admin .admin-detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .6rem; margin-top: .6rem; }
+      #screen-admin .admin-detail-grid .admin-kv { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07); border-radius: 12px; padding: .6rem .75rem; }
+      #screen-admin .admin-detail-grid .admin-kv b { display: block; color: #fff; font-size: .95rem; margin-top: .15rem; word-break: break-word; }
+      #screen-admin .admin-detail-grid .admin-kv span { font-size: .72rem; color: #a5a3c0; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+      #screen-admin .admin-back-btn { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: #fff; border-radius: 10px; padding: .45rem .85rem; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; margin-bottom: .9rem; }
+      #screen-admin .admin-back-btn:hover { background: rgba(255,255,255,.12); border-color: rgba(212,160,23,.45); }
+      #screen-admin .admin-note { color: #a5a3c0; font-size: .82rem; margin-top: .5rem; }
+      #screen-admin .admin-host-link { cursor: pointer; color: #fff; }
+      #screen-admin .admin-host-link:hover { color: #fbbf24; text-decoration: underline; }
+      #screen-admin .admin-table tr[data-admin-room-row] { cursor: pointer; }
+      #screen-admin .admin-detail .admin-table { min-width: 0; }
+      #screen-admin .admin-danger-btn { background: #dc2626; color: #fff; border: 1px solid transparent; border-radius: 10px; padding: .55rem 1.1rem; font: inherit; font-size: .9rem; font-weight: 800; cursor: pointer; }
+      #screen-admin .admin-danger-btn:hover { background: #b91c1c; }
       #screen-admin .admin-desktop .bal-line { color: #a5a3c0; }
       .pf-dm-thread { display: flex; flex-direction: column; gap: .5rem; max-height: 55dvh; overflow-y: auto; padding: .2rem 0; }
       .pf-dm-msg { max-width: 78%; padding: .55rem .8rem; border-radius: 14px; font-size: .9rem; line-height: 1.4; }
@@ -2083,8 +2124,10 @@
               </div>
               <nav class="admin-side-nav" id="adminSideNav">
                 <button type="button" class="admin-tab on" data-atab="dashboard"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span></button>
+                <button type="button" class="admin-tab" data-atab="live-rooms"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10l7-3v10l-7-3z"/></svg><span>Live Rooms <span id="adminLiveCount"></span></span></button>
                 <button type="button" class="admin-tab" data-atab="users"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Users</span></button>
                 <button type="button" class="admin-tab" data-atab="reports"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg><span>Reports <span id="adminReportsCount"></span></span></button>
+                <button type="button" class="admin-tab" data-atab="moderation"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg><span>Moderation History</span></button>
                 <button type="button" class="admin-tab" data-atab="banned"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="4.9" y1="4.9" x2="19.1" y2="19.1"/></svg><span>Banned</span></button>
               </nav>
               <div class="admin-side-foot">
@@ -2111,13 +2154,33 @@
                     <div class="admin-chart-card"><h3>Reports by reason</h3><div id="adminChartReasons"><p class="bal-line">Loading…</p></div></div>
                   </div>
                 </div>
+                <div id="adminLiveRoomsPane" style="display:none">
+                  <h3 class="admin-sec-title">Live Rooms</h3>
+                  <div class="admin-controls">
+                    <input id="adminRoomSearch" type="text" maxlength="40" placeholder="Search by host, title or room ID…" />
+                    <select id="adminRoomFilter" aria-label="Filter by mode"><option value="all">All modes</option><option value="video">Video</option><option value="audio">Audio</option><option value="multi">Multi-Guest</option></select>
+                    <select id="adminRoomSort" aria-label="Sort rooms"><option value="viewers">Most viewers</option><option value="duration">Longest running</option><option value="newest">Newest first</option></select>
+                  </div>
+                  <div id="adminLiveRoomsList" style="margin-top:.8rem"><p class="bal-line">Loading…</p></div>
+                  <div class="admin-pager" id="adminRoomPager" style="display:none"><button type="button" id="adminRoomPrev">‹ Prev</button><span id="adminRoomPageLabel"></span><button type="button" id="adminRoomNext">Next ›</button></div>
+                </div>
                 <div id="adminUsersPane" style="display:none">
                   <h3 class="admin-sec-title">All Users</h3>
                   <div id="adminUsersList"><p class="bal-line">Loading…</p></div>
                 </div>
                 <div id="adminReportsPane" style="display:none">
                   <h3 class="admin-sec-title">Reports</h3>
+                  <div class="admin-filter-tabs" id="adminReportFilterTabs" style="margin-top:.8rem"></div>
                   <div id="adminReportsList" style="margin-top:.8rem"><p class="bal-line">Loading…</p></div>
+                </div>
+                <div id="adminModerationPane" style="display:none">
+                  <h3 class="admin-sec-title">Moderation History</h3>
+                  <div class="admin-controls">
+                    <select id="adminModFilter" aria-label="Filter by action"><option value="all">All actions</option><option value="room_terminate">Room terminated</option><option value="participant_remove">Participant removed</option><option value="mute">Mute</option><option value="unmute">Unmute</option><option value="report_review">Report review</option><option value="report_resolve">Report resolved</option><option value="report_dismiss">Report dismissed</option><option value="ban_temp">Temporary ban</option><option value="ban_perm">Permanent ban</option><option value="unban">Unban</option><option value="ban_expired">Ban expired</option></select>
+                    <input id="adminModSearch" type="text" maxlength="40" placeholder="Search by target…" />
+                  </div>
+                  <div id="adminModList" style="margin-top:.8rem"><p class="bal-line">Loading…</p></div>
+                  <div class="admin-pager" id="adminModPager" style="display:none"><button type="button" id="adminModPrev">‹ Prev</button><span id="adminModPageLabel"></span><button type="button" id="adminModNext">Next ›</button></div>
                 </div>
                 <div id="adminBannedPane" style="display:none">
                   <h3 class="admin-sec-title">Banned Users</h3>
@@ -5611,6 +5674,7 @@
             '<div class="admin-stat st-gifts"><span class="st-ico">' + ICO_GIFT + '</span><b>' + fmtFull(d.totalGifts) + '</b><span>Gifts sent</span></div>' +
             '<div class="admin-stat st-coins"><span class="st-ico">' + ICO_COIN + '</span><b>' + fmtFull(d.totalCoins) + '</b><span>Coins in app</span></div>';
           $("adminReportsCount").textContent = d.totalReports ? "(" + d.totalReports + ")" : "";
+          var _lc = $("adminLiveCount"); if (_lc) _lc.textContent = d.liveNow ? "(" + d.liveNow + ")" : ""; // V93: live rooms pill
           var _bell = $("adminBellCount"); if (_bell) _bell.textContent = d.totalReports ? d.totalReports : "";
         }).catch(function(){ $("adminStats").innerHTML = "<p class='bal-line admin-err'>Could not load stats.</p>"; });
       }
@@ -5634,6 +5698,7 @@
         return '<table class="admin-table"><thead><tr><th>User</th><th>ID</th><th>Level</th><th>Coins</th><th>Fans</th><th>Status</th><th>Actions</th></tr></thead><tbody>' + list.map(adminUserRow).join("") + '</tbody></table>';
       }
       var lastAdminUsers = [], lastAdminReports = [];
+      var adminReportFilter = "all", adminReportDetailId = null, adminBannedDetailName = null, lastAdminBanned = []; // V93: reports/banned detail state
       function renderAdminCharts(){
         var levelsEl = $("adminChartLevels"), reasonsEl = $("adminChartReasons");
         if (levelsEl) {
@@ -5666,11 +5731,34 @@
         }).catch(function(){ $("adminUsersList").innerHTML = "<p class='bal-line admin-err'>Could not load users.</p>"; });
       }
       function loadAdminBanned(){
-        adminFetch("/api/admin/users").then(function(d){
+        $("adminBannedList").innerHTML = "<p class='bal-line'>Loading…</p>";
+        adminFetch("/api/admin/banned").then(function(d){ // V93: banned list seedhi /api/admin/banned se (users se derive nahi)
           if (!d || !d.ok) { $("adminBannedList").innerHTML = "<p class='bal-line admin-err'>Admin only.</p>"; return; }
-          var list = (d.users || []).filter(function(u){ return u.banned; });
-          $("adminBannedList").innerHTML = adminUsersTable(list, "No banned users found.");
+          var list = d.banned || [];
+          lastAdminBanned = list;
+          if (adminBannedDetailName) { renderAdminBannedDetail(); return; }
+          if (!list.length) { $("adminBannedList").innerHTML = adminEmptyHTML("No banned users found."); return; }
+          $("adminBannedList").innerHTML = '<table class="admin-table"><thead><tr><th>User</th><th>Type</th><th>Reason</th><th>Banned on</th><th>Expires</th><th>Banned by</th><th>Actions</th></tr></thead><tbody>' + list.map(function(b){
+            var nm = b.displayName || b.name, av = b.avatar ? '<img src="' + adminEsc(b.avatar) + '" alt="">' : adminEsc(String(nm || "?").charAt(0).toUpperCase());
+            var typ = b.type || ((b.banExpiresAt) ? "temporary" : "permanent");
+            var exp = b.banExpiresAt ? new Date(b.banExpiresAt).toLocaleString() : "Never";
+            var on = b.bannedAt ? new Date(b.bannedAt).toLocaleString() : "—";
+            return '<tr><td><span class="au-av">' + av + '</span><b>' + adminEsc(nm) + '</b><br><span style="color:var(--ink-soft);font-size:.82rem">@' + adminEsc(b.name) + ' · ID ' + adminEsc(b.id) + '</span></td>' +
+              '<td><span class="au-status ' + (typ === "temporary" ? "st-temp" : "st-perm") + '">' + (typ === "temporary" ? "Temporary" : "Permanent") + '</span></td>' +
+              '<td>' + adminEsc(b.banReason || "—") + '</td><td>' + adminEsc(on) + '</td><td>' + adminEsc(exp) + '</td><td>' + adminEsc(b.bannedBy || "—") + '</td>' +
+              '<td><div class="au-actions"><button type="button" data-admin-unban="' + adminEsc(b.name) + '">Unban</button><button type="button" data-admin-banhist="' + adminEsc(b.name) + '">History</button></div></td></tr>';
+          }).join("") + '</tbody></table>';
         }).catch(function(){ $("adminBannedList").innerHTML = "<p class='bal-line admin-err'>Could not load banned users.</p>"; });
+      }
+      function renderAdminBannedDetail(){ // V93: ek banned user ki moderation history (inline, list se nahi hat-ti)
+        var nm = adminBannedDetailName;
+        $("adminBannedList").innerHTML = '<button type="button" class="admin-back-btn" data-admin-banback>← Back to Banned Users</button><div class="admin-detail"><h4>Moderation history — ' + adminEsc(nm) + '</h4><div id="adminBanHistBody"><p class="bal-line">Loading…</p></div></div>';
+        adminFetch("/api/admin/moderation?q=" + encodeURIComponent(nm) + "&limit=50").then(function(d){
+          var body = $("adminBanHistBody"); if (!body) return;
+          if (!d || !d.ok) { body.innerHTML = "<p class='bal-line admin-err'>Could not load history.</p>"; return; }
+          var logs = d.logs || [];
+          body.innerHTML = logs.length ? adminModTable(logs) : adminEmptyHTML("No moderation actions for this user yet.");
+        }).catch(function(){ var body = $("adminBanHistBody"); if (body) body.innerHTML = "<p class='bal-line admin-err'>Could not load history.</p>"; });
       }
       function loadAdminReports(){
         $("adminReportsList").innerHTML = "<p class='bal-line'>Loading…</p>";
@@ -5678,28 +5766,242 @@
           if (!d || !d.ok) { $("adminReportsList").innerHTML = "<p class='bal-line admin-err'>Admin only.</p>"; return; }
           var list = d.reports || [];
           lastAdminReports = list;
-          if (!list.length) { $("adminReportsList").innerHTML = adminEmptyHTML("No reports available."); renderAdminCharts(); return; }
-          $("adminReportsList").innerHTML = '<table class="admin-table"><thead><tr><th>Reported user</th><th>Reported by</th><th>Reason</th><th>Details</th><th>Time</th><th>Actions</th></tr></thead><tbody>' + list.map(function(r){
-            var when = r.time ? new Date(r.time).toLocaleString() : "";
-            return '<tr><td><b>' + adminEsc(r.target) + '</b></td><td>' + adminEsc(r.by) + '</td><td>' + adminEsc(r.reason) + (r.room ? '<br><span style="color:var(--ink-soft);font-size:.82rem">Room: ' + adminEsc(r.room) + '</span>' : '') + '</td><td class="rep-text">' + adminEsc(r.text || "") + '</td><td>' + adminEsc(when) + '</td><td><div class="au-actions"><button type="button" class="danger" data-admin-repban="' + adminEsc(r.id || "") + '">Ban user</button><button type="button" data-admin-repdismiss="' + adminEsc(r.id || "") + '">Dismiss</button></div></td></tr>';
-          }).join("") + '</tbody></table>';
+          if (adminReportDetailId) { renderAdminReportDetail(); return; }
+          renderAdminReports();
           renderAdminCharts();
         }).catch(function(){ $("adminReportsList").innerHTML = "<p class='bal-line admin-err'>Could not load reports.</p>"; });
+      }
+      function adminReportStatus(r){ return (r.status || "pending").toLowerCase().replace(/_/g, "-"); }
+      function adminReportStatusBadge(r){
+        var s = adminReportStatus(r);
+        var cls = s === "pending" ? "st-pending" : s === "under-review" ? "st-review" : s === "resolved" ? "st-resolved" : s === "dismissed" ? "st-dismissed" : "st-pending";
+        var label = s === "under-review" ? "Under Review" : s.charAt(0).toUpperCase() + s.slice(1);
+        return '<span class="au-status ' + cls + '">' + adminEsc(label) + '</span>';
+      }
+      function renderAdminReportFilterTabs(){ // V93: status filter tabs, counts lastAdminReports se
+        var el = $("adminReportFilterTabs"); if (!el) return;
+        var counts = { all: lastAdminReports.length, pending: 0, "under-review": 0, resolved: 0, dismissed: 0 };
+        lastAdminReports.forEach(function(r){ var s = adminReportStatus(r); if (counts[s] != null) counts[s]++; });
+        var defs = [["all", "All"], ["pending", "Pending"], ["under-review", "Under Review"], ["resolved", "Resolved"], ["dismissed", "Dismissed"]];
+        el.innerHTML = defs.map(function(df){
+          return '<button type="button" class="admin-filter-tab' + (adminReportFilter === df[0] ? " on" : "") + '" data-admin-repfilter="' + df[0] + '">' + df[1] + ' (' + counts[df[0]] + ')</button>';
+        }).join("");
+      }
+      function renderAdminReports(){
+        renderAdminReportFilterTabs();
+        var list = lastAdminReports.filter(function(r){ return adminReportFilter === "all" || adminReportStatus(r) === adminReportFilter; });
+        if (!list.length) { $("adminReportsList").innerHTML = adminEmptyHTML(adminReportFilter === "all" ? "No reports available." : "No " + adminReportFilter.replace("-", " ") + " reports."); return; }
+        $("adminReportsList").innerHTML = '<table class="admin-table"><thead><tr><th>Report ID</th><th>Reported user</th><th>Reported by</th><th>Room</th><th>Category</th><th>Details</th><th>Submitted</th><th>Status</th><th>Actions</th></tr></thead><tbody>' + list.map(function(r){
+          var when = r.time ? new Date(r.time).toLocaleString() : "";
+          var rid = r.id || "";
+          return '<tr><td>' + adminEsc(rid) + '</td><td><b>' + adminEsc(r.target) + '</b></td><td>' + adminEsc(r.by) + '</td><td>' + adminEsc(r.room || "—") + '</td><td>' + adminEsc(r.reason || "") + '</td><td class="rep-text">' + adminEsc(r.text || "") + '</td><td>' + adminEsc(when) + '</td><td>' + adminReportStatusBadge(r) + '</td><td><div class="au-actions"><button type="button" data-admin-repview="' + adminEsc(rid) + '">View</button><button type="button" data-admin-repreview="' + adminEsc(rid) + '" data-action="review">Review</button><button type="button" data-admin-repreview="' + adminEsc(rid) + '" data-action="resolve">Resolve</button><button type="button" data-admin-repreview="' + adminEsc(rid) + '" data-action="dismiss">Dismiss</button><button type="button" class="danger" data-admin-repban="' + adminEsc(rid) + '">Ban user</button></div></td></tr>';
+        }).join("") + '</tbody></table>';
+      }
+      function renderAdminReportDetail(){ // V93: report ki full detail inline (list se report kabhi gayab nahi hoti)
+        var r = null;
+        lastAdminReports.forEach(function(x){ if (String(x.id) === String(adminReportDetailId)) r = x; });
+        if (!r) { adminReportDetailId = null; renderAdminReports(); return; }
+        var when = r.time ? new Date(r.time).toLocaleString() : "—";
+        var revAt = r.reviewedAt ? new Date(r.reviewedAt).toLocaleString() : "—";
+        $("adminReportsList").innerHTML = '<button type="button" class="admin-back-btn" data-admin-repback>← Back to Reports</button><div class="admin-detail"><h4>Report ' + adminEsc(r.id || "") + '</h4>' +
+          '<div class="admin-detail-grid">' +
+          '<div class="admin-kv"><span>Reported user</span><b>' + adminEsc(r.target) + '</b></div>' +
+          '<div class="admin-kv"><span>Reported by</span><b>' + adminEsc(r.by) + '</b></div>' +
+          '<div class="admin-kv"><span>Room</span><b>' + adminEsc(r.room || "—") + '</b></div>' +
+          '<div class="admin-kv"><span>Category</span><b>' + adminEsc(r.reason || "—") + '</b></div>' +
+          '<div class="admin-kv"><span>Submitted</span><b>' + adminEsc(when) + '</b></div>' +
+          '<div class="admin-kv"><span>Status</span><b>' + adminReportStatusBadge(r) + '</b></div>' +
+          '<div class="admin-kv"><span>Reviewed by</span><b>' + adminEsc(r.reviewedBy || "—") + '</b></div>' +
+          '<div class="admin-kv"><span>Reviewed at</span><b>' + adminEsc(revAt) + '</b></div>' +
+          '</div>' +
+          '<h4>Full text</h4><p style="color:#fff;white-space:pre-wrap">' + adminEsc(r.text || "(no details)") + '</p>' +
+          (r.resolutionNote ? '<h4>Resolution note</h4><p style="color:#fff;white-space:pre-wrap">' + adminEsc(r.resolutionNote) + '</p>' : "") +
+          (r.actionTaken ? '<p class="admin-note">Action taken: ' + adminEsc(r.actionTaken) + '</p>' : "") +
+          '<div class="au-actions" style="margin-top:.9rem;display:flex;gap:.4rem;flex-wrap:wrap"><button type="button" data-admin-repreview="' + adminEsc(r.id || "") + '" data-action="review">Review</button><button type="button" data-admin-repreview="' + adminEsc(r.id || "") + '" data-action="resolve">Resolve</button><button type="button" data-admin-repreview="' + adminEsc(r.id || "") + '" data-action="dismiss">Dismiss</button><button type="button" class="danger" data-admin-repban="' + adminEsc(r.id || "") + '">Ban user</button></div></div>';
+      }
+      /* ===== V93: Live Rooms + Moderation History (client half — server endpoints contract ke mutabiq) ===== */
+      var lastAdminLiveRooms = [], lastAdminModLogs = [], adminModTotal = 0;
+      var adminRoomState = { q: "", mode: "all", sort: "viewers", page: 1 };
+      var adminModState = { action: "all", q: "", page: 1 };
+      var adminRoomDetailId = null, adminLiveRefreshTimer = null, adminLiveDurTimer = null;
+      function adminFmtDur(ms){ ms = Math.max(0, Math.floor(ms || 0) / 1000); var m = Math.floor(ms / 60), s = Math.floor(ms % 60); return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s; }
+      function adminFmtWhen(t){ return t ? new Date(t).toLocaleString() : "—"; }
+      function adminRoomModeLabel(m){ m = String(m || "").toLowerCase(); return m === "audio" ? "Audio" : m === "multi" ? "Multi-Guest" : "Video"; }
+      function adminRoomById(id){ var found = null; lastAdminLiveRooms.forEach(function(r){ if (String(r.roomId) === String(id)) found = r; }); return found; }
+      function adminUserBannedFlag(name){ var f = false; lastAdminUsers.forEach(function(u){ if (u.name === name && u.banned) f = true; }); return f; }
+      function loadAdminLiveRooms(){
+        $("adminLiveRoomsList").innerHTML = "<p class='bal-line'>Loading…</p>";
+        adminFetch("/api/admin/live-rooms").then(function(d){
+          if (!d || !d.ok) { $("adminLiveRoomsList").innerHTML = "<p class='bal-line admin-err'>Admin only.</p>"; return; }
+          lastAdminLiveRooms = d.rooms || [];
+          var _lc = $("adminLiveCount"); if (_lc) _lc.textContent = lastAdminLiveRooms.length ? "(" + lastAdminLiveRooms.length + ")" : "";
+          if (adminRoomDetailId) { renderAdminRoomDetail(); return; }
+          renderAdminLiveRooms();
+        }).catch(function(){ $("adminLiveRoomsList").innerHTML = "<p class='bal-line admin-err'>Could not load live rooms.</p>"; });
+      }
+      function adminFilteredRooms(){
+        var q = adminRoomState.q.trim().toLowerCase();
+        var list = lastAdminLiveRooms.filter(function(r){
+          if (adminRoomState.mode !== "all" && String(r.mode || "").toLowerCase() !== adminRoomState.mode) return false;
+          if (q && String(r.host || "").toLowerCase().indexOf(q) === -1 && String(r.title || "").toLowerCase().indexOf(q) === -1 && String(r.roomId || "").toLowerCase().indexOf(q) === -1) return false;
+          return true;
+        });
+        if (adminRoomState.sort === "viewers") list.sort(function(a, b){ return (b.viewerCount || 0) - (a.viewerCount || 0); });
+        else if (adminRoomState.sort === "duration") list.sort(function(a, b){ return (a.startedAt || 0) - (b.startedAt || 0); });
+        else list.sort(function(a, b){ return (b.startedAt || 0) - (a.startedAt || 0); });
+        return list;
+      }
+      function renderAdminLiveRooms(){
+        var list = adminFilteredRooms();
+        var pages = Math.max(1, Math.ceil(list.length / 10));
+        if (adminRoomState.page > pages) adminRoomState.page = pages;
+        var pager = $("adminRoomPager");
+        if (pager) {
+          pager.style.display = list.length ? "" : "none";
+          $("adminRoomPageLabel").textContent = "Page " + adminRoomState.page + " of " + pages;
+          $("adminRoomPrev").disabled = adminRoomState.page <= 1;
+          $("adminRoomNext").disabled = adminRoomState.page >= pages;
+        }
+        if (!list.length) { $("adminLiveRoomsList").innerHTML = adminEmptyHTML("No live rooms right now."); return; }
+        var page = list.slice((adminRoomState.page - 1) * 10, adminRoomState.page * 10);
+        $("adminLiveRoomsList").innerHTML = '<table class="admin-table"><thead><tr><th>Room</th><th>Host</th><th>Mode</th><th>Viewers</th><th>Duration</th><th>Started</th><th>Moderation</th><th>Actions</th></tr></thead><tbody>' + page.map(function(r){
+          var av = r.hostAvatar ? '<img src="' + adminEsc(r.hostAvatar) + '" alt="">' : adminEsc(String(r.host || "?").charAt(0).toUpperCase());
+          var muted = (r.seats || []).filter(function(s){ return s && (s.muted || s.hostMuted); }).length;
+          return '<tr data-admin-room-row="' + adminEsc(r.roomId) + '"><td><b>' + adminEsc(r.title || "(untitled)") + '</b><br><span style="color:var(--ink-soft);font-size:.82rem">' + adminEsc(r.roomId) + (r.boosted ? ' · ⚡ BOOSTED' : '') + '</span></td>' +
+            '<td><span class="au-av">' + av + '</span><b class="admin-host-link" data-admin-view="' + adminEsc(r.host) + '">' + adminEsc(r.host) + '</b>' + (adminUserBannedFlag(r.host) ? ' <span class="au-badge banned">BANNED</span>' : '') + '<br><span style="color:var(--ink-soft);font-size:.82rem">ID ' + adminEsc(r.hostId) + ' · Lv.' + (r.hostLevel || 1) + '</span></td>' +
+            '<td><span class="au-status ' + (String(r.mode || "").toLowerCase() === "audio" ? "st-review" : "active") + '">' + adminRoomModeLabel(r.mode) + '</span></td>' +
+            '<td>' + fmtFull(r.viewerCount || 0) + '</td>' +
+            '<td><span data-live-dur data-started="' + (r.startedAt || Date.now()) + '">' + adminFmtDur(Date.now() - (r.startedAt || Date.now())) + '</span></td>' +
+            '<td>' + adminEsc(adminFmtWhen(r.startedAt)) + '</td>' +
+            '<td>' + (r.reportsCount ? '<span class="au-status st-pending">⚑ ' + r.reportsCount + ' report' + (r.reportsCount > 1 ? 's' : '') + '</span>' : '<span style="color:var(--ink-soft)">0 reports</span>') + '<br><span style="font-size:.82rem;color:var(--ink-soft)">' + muted + ' muted</span></td>' +
+            '<td><div class="au-actions"><button type="button" data-admin-room="' + adminEsc(r.roomId) + '">Manage</button></div></td></tr>';
+        }).join("") + '</tbody></table>';
+        adminTickLiveDurations();
+      }
+      function adminTickLiveDurations(){
+        document.querySelectorAll("#adminLiveRoomsList [data-live-dur]").forEach(function(el){
+          el.textContent = adminFmtDur(Date.now() - Number(el.getAttribute("data-started") || Date.now()));
+        });
+      }
+      function adminStartLiveTimers(){ // V93: timers SIRF live-rooms tab khula ho tab chalte hain
+        adminStopLiveTimers();
+        adminLiveDurTimer = setInterval(adminTickLiveDurations, 1000);
+        adminLiveRefreshTimer = setInterval(function(){ if (adminRoomDetailId) return; loadAdminLiveRooms(); }, 15000);
+      }
+      function adminStopLiveTimers(){
+        if (adminLiveDurTimer) { clearInterval(adminLiveDurTimer); adminLiveDurTimer = null; }
+        if (adminLiveRefreshTimer) { clearInterval(adminLiveRefreshTimer); adminLiveRefreshTimer = null; }
+      }
+      function renderAdminRoomDetail(){ // V93: room detail — host card, guests, viewers, room moderation history, End Live
+        var r = adminRoomById(adminRoomDetailId);
+        if (!r) { adminRoomDetailId = null; renderAdminLiveRooms(); return; }
+        var seats = (r.seats || []).filter(function(s){ return s; });
+        var viewers = r.viewers || [];
+        var av = r.hostAvatar ? '<img src="' + adminEsc(r.hostAvatar) + '" alt="">' : adminEsc(String(r.host || "?").charAt(0).toUpperCase());
+        var hist = (r.mutedCount != null ? r.mutedCount : seats.filter(function(s){ return s.muted || s.hostMuted; }).length);
+        $("adminLiveRoomsList").innerHTML = '<button type="button" class="admin-back-btn" data-admin-roomback>← Back to Live Rooms</button><div class="admin-detail"><h4>' + adminEsc(r.title || "(untitled)") + '</h4>' +
+          '<div class="admin-detail-grid">' +
+          '<div class="admin-kv"><span>Room ID</span><b>' + adminEsc(r.roomId) + '</b></div>' +
+          '<div class="admin-kv"><span>Mode</span><b>' + adminRoomModeLabel(r.mode) + (r.cat ? ' · ' + adminEsc(r.cat) : '') + '</b></div>' +
+          '<div class="admin-kv"><span>Viewers</span><b>' + fmtFull(r.viewerCount || 0) + '</b></div>' +
+          '<div class="admin-kv"><span>Duration</span><b><span data-live-dur data-started="' + (r.startedAt || Date.now()) + '">' + adminFmtDur(Date.now() - (r.startedAt || Date.now())) + '</span></b></div>' +
+          '<div class="admin-kv"><span>Started</span><b>' + adminEsc(adminFmtWhen(r.startedAt)) + '</b></div>' +
+          '<div class="admin-kv"><span>Likes</span><b>' + fmtFull(r.likes || 0) + '</b></div>' +
+          '<div class="admin-kv"><span>Room level</span><b>Lv.' + (r.roomLevel || 1) + ' · ' + fmtFull(r.roomExp || 0) + ' EXP</b></div>' +
+          '<div class="admin-kv"><span>Boosted</span><b>' + (r.boosted ? 'Yes' + (r.boostedUntil ? ' until ' + adminFmtWhen(r.boostedUntil) : '') : 'No') + '</b></div>' +
+          '<div class="admin-kv"><span>Reports</span><b>' + (r.reportsCount || 0) + '</b></div>' +
+          '<div class="admin-kv"><span>Muted guests</span><b>' + hist + '</b></div>' +
+          '</div>' +
+          '<h4>Host</h4><p><span class="au-av">' + av + '</span> <b class="admin-host-link" data-admin-view="' + adminEsc(r.host) + '">' + adminEsc(r.host) + '</b> <span style="color:var(--ink-soft);font-size:.85rem">ID ' + adminEsc(r.hostId) + ' · Lv.' + (r.hostLevel || 1) + '</span> ' + (adminUserBannedFlag(r.host) ? '<span class="au-badge banned">BANNED</span>' : '<span class="au-status active">Active</span>') + ' <button type="button" data-admin-view="' + adminEsc(r.host) + '" style="margin-left:.5rem">View profile</button></p>' +
+          '<h4>Seated guests (' + seats.length + ')</h4>' + (seats.length ? '<table class="admin-table"><thead><tr><th>Guest</th><th>Seat</th><th>Status</th><th>Actions</th></tr></thead><tbody>' + seats.map(function(g){
+            var gmuted = !!(g.muted || g.hostMuted);
+            return '<tr><td><b>' + adminEsc(g.name) + '</b><br><span style="color:var(--ink-soft);font-size:.82rem">ID ' + adminEsc(g.userId || g.guestId || "") + '</span></td><td>Seat ' + (g.seat != null ? g.seat : "—") + '</td><td>' + (gmuted ? '<span class="au-status banned">Muted</span>' : '<span class="au-status active">Live</span>') + (g.camOff ? ' <span class="au-status st-dismissed">Cam off</span>' : '') + '</td><td><div class="au-actions"><button type="button" data-admin-mute="' + adminEsc(g.guestId || "") + '" data-room="' + adminEsc(r.roomId) + '" data-muted="' + (gmuted ? "1" : "0") + '">' + (gmuted ? "Unmute" : "Mute") + '</button><button type="button" class="danger" data-admin-kick="' + adminEsc(g.guestId || "") + '" data-room="' + adminEsc(r.roomId) + '" data-kind="guest">Remove</button></div></td></tr>';
+          }).join("") + '</tbody></table>' : '<p class="admin-note">No seated guests.</p>') +
+          '<h4>Viewers (' + viewers.length + ')</h4>' + (viewers.length ? '<table class="admin-table"><thead><tr><th>Viewer</th><th>Level</th><th>Actions</th></tr></thead><tbody>' + viewers.map(function(v){
+            return '<tr><td><b>' + adminEsc(v.name) + '</b></td><td>Lv.' + (v.level || 1) + ' · ' + fmtFull(v.xp || 0) + ' XP</td><td><div class="au-actions"><button type="button" class="danger" data-admin-kick="' + adminEsc(v.name) + '" data-room="' + adminEsc(r.roomId) + '" data-kind="viewer">Remove</button></div></td></tr>';
+          }).join("") + '</tbody></table>' : '<p class="admin-note">No viewers listed.</p>') +
+          '<p class="admin-note">Viewers can\'t be muted — only seated guests can be muted. Viewers can only be removed from the room.</p>' +
+          '<h4>Room moderation history</h4><div id="adminRoomModBody"><p class="bal-line">Loading…</p></div>' +
+          '<div style="margin-top:1.1rem"><button type="button" class="admin-danger-btn" data-admin-end-live="' + adminEsc(r.roomId) + '">End Live</button></div></div>';
+        adminTickLiveDurations();
+        adminFetch("/api/admin/moderation?q=" + encodeURIComponent(r.roomId) + "&limit=50").then(function(d){
+          var body = $("adminRoomModBody"); if (!body) return;
+          if (!d || !d.ok) { body.innerHTML = "<p class='bal-line admin-err'>Could not load room history.</p>"; return; }
+          var logs = d.logs || [];
+          body.innerHTML = logs.length ? adminModTable(logs) : adminEmptyHTML("No moderation actions for this room yet.");
+        }).catch(function(){ var body = $("adminRoomModBody"); if (body) body.innerHTML = "<p class='bal-line admin-err'>Could not load room history.</p>"; });
+      }
+      function adminModDetails(l){ // V93: moderation details — readable text (raw JSON nahi), taake panel professional lage
+        var d = l.details;
+        if (typeof d === "string") return d;
+        if (!d || typeof d !== "object") return "";
+        var parts = [];
+        if (d.host) parts.push("Host: " + d.host);
+        if (d.title) parts.push("“" + d.title + "”");
+        if (d.name) parts.push("Name: " + d.name);
+        if (d.kind) parts.push(d.kind === "guest" ? "Seated guest" : (d.kind === "viewer" ? "Viewer" : d.kind));
+        if (d.room) parts.push("Room: " + d.room);
+        if (typeof d.muted === "boolean") parts.push(d.muted ? "Muted" : "Unmuted");
+        if (typeof d.durationHours === "number") parts.push(d.durationHours > 0 ? ("Duration: " + d.durationHours + "h") : "Permanent");
+        if (d.banExpiresAt) parts.push("Expires: " + adminFmtWhen(d.banExpiresAt));
+        if (d.reportId) parts.push("Report: " + d.reportId);
+        if (d.actionTaken) parts.push("Action: " + d.actionTaken);
+        if (d.note) parts.push("Note: " + d.note);
+        Object.keys(d).forEach(function(k){
+          if (["host","title","name","kind","room","muted","durationHours","banExpiresAt","reportId","actionTaken","note"].indexOf(k) !== -1) return;
+          var v = d[k];
+          if (v == null || v === "") return;
+          parts.push(k + ": " + (typeof v === "object" ? JSON.stringify(v) : String(v)));
+        });
+        return parts.join(" · ");
+      }
+      function adminModTable(logs){ // V93: shared moderation log table (room detail + banned history + history pane)
+        return '<table class="admin-table"><thead><tr><th>Time</th><th>Action</th><th>Admin</th><th>Target</th><th>Reason</th><th>Details</th></tr></thead><tbody>' + logs.map(function(l){
+          var det = adminModDetails(l);
+          return '<tr><td>' + adminEsc(adminFmtWhen(l.time)) + '</td><td><b>' + adminEsc(l.action || "") + '</b></td><td>' + adminEsc(l.by || "—") + '</td><td>' + adminEsc(l.target || "—") + (l.targetType ? '<br><span style="color:var(--ink-soft);font-size:.82rem">' + adminEsc(l.targetType) + '</span>' : '') + '</td><td>' + adminEsc(l.reason || "—") + '</td><td class="rep-text">' + adminEsc(det || "") + '</td></tr>';
+        }).join("") + '</tbody></table>';
+      }
+      function loadAdminModeration(){
+        $("adminModList").innerHTML = "<p class='bal-line'>Loading…</p>";
+        var off = (adminModState.page - 1) * 20;
+        var q = "/api/admin/moderation?action=" + encodeURIComponent(adminModState.action) + "&q=" + encodeURIComponent(adminModState.q) + "&limit=20&offset=" + off;
+        adminFetch(q).then(function(d){
+          if (!d || !d.ok) { $("adminModList").innerHTML = "<p class='bal-line admin-err'>Admin only.</p>"; return; }
+          var logs = d.logs || [];
+          lastAdminModLogs = logs;
+          adminModTotal = (typeof d.total === "number") ? d.total : logs.length;
+          var pages = Math.max(1, Math.ceil(adminModTotal / 20));
+          if (adminModState.page > pages) adminModState.page = pages;
+          var pager = $("adminModPager");
+          if (pager) {
+            pager.style.display = adminModTotal ? "" : "none";
+            $("adminModPageLabel").textContent = "Page " + adminModState.page + " of " + pages + " (" + adminModTotal + " total)";
+            $("adminModPrev").disabled = adminModState.page <= 1;
+            $("adminModNext").disabled = adminModState.page >= pages;
+          }
+          if (!logs.length) { $("adminModList").innerHTML = adminEmptyHTML("No moderation actions yet."); return; }
+          $("adminModList").innerHTML = adminModTable(logs);
+        }).catch(function(){ $("adminModList").innerHTML = "<p class='bal-line admin-err'>Could not load moderation history.</p>"; });
       }
       function loadAdminPanel(){
         if (window.innerWidth < 1100) $("adminDesktop").classList.add("sidebar-hidden"); // V91: chhoti screen par sidebar pehle se band (☰ se khulta hai)
         else $("adminDesktop").classList.remove("sidebar-hidden");
-        loadAdminStats(); loadAdminUsers(); loadAdminReports(); loadAdminBanned();
+        loadAdminStats(); loadAdminUsers(); loadAdminReports(); loadAdminBanned(); loadAdminLiveRooms(); loadAdminModeration();
       }
       function adminSwitchTab(tab){
         document.querySelectorAll("#adminSideNav .admin-tab").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-atab") === tab); });
         $("adminDashPane").style.display = tab === "dashboard" ? "" : "none";
+        $("adminLiveRoomsPane").style.display = tab === "live-rooms" ? "" : "none";
         $("adminUsersPane").style.display = tab === "users" ? "" : "none";
         $("adminReportsPane").style.display = tab === "reports" ? "" : "none";
+        $("adminModerationPane").style.display = tab === "moderation" ? "" : "none";
         $("adminBannedPane").style.display = tab === "banned" ? "" : "none";
+        if (tab === "live-rooms") { adminRoomDetailId = null; loadAdminLiveRooms(); adminStartLiveTimers(); }
+        else adminStopLiveTimers();
         if (tab === "users") loadAdminUsers();
-        if (tab === "reports") loadAdminReports();
-        if (tab === "banned") loadAdminBanned();
+        if (tab === "reports") { adminReportDetailId = null; loadAdminReports(); }
+        if (tab === "moderation") loadAdminModeration();
+        if (tab === "banned") { adminBannedDetailName = null; loadAdminBanned(); }
         if (tab === "dashboard") { loadAdminStats(); renderAdminCharts(); }
       }
       // Desktop sidebar nav + topbar + mobile notice buttons
@@ -5716,11 +6018,97 @@
         if (_adminSearchTimer) clearTimeout(_adminSearchTimer);
         _adminSearchTimer = setTimeout(loadAdminUsers, 300);
       });
+      /* V93: Live Rooms controls — search / mode filter / sort / pagination */
+      var _adminRoomSearchTimer = null;
+      $("adminRoomSearch").addEventListener("input", function(){
+        if (_adminRoomSearchTimer) clearTimeout(_adminRoomSearchTimer);
+        _adminRoomSearchTimer = setTimeout(function(){ adminRoomState.q = $("adminRoomSearch").value; adminRoomState.page = 1; renderAdminLiveRooms(); }, 300);
+      });
+      $("adminRoomFilter").addEventListener("change", function(){ adminRoomState.mode = $("adminRoomFilter").value; adminRoomState.page = 1; renderAdminLiveRooms(); });
+      $("adminRoomSort").addEventListener("change", function(){ adminRoomState.sort = $("adminRoomSort").value; adminRoomState.page = 1; renderAdminLiveRooms(); });
+      $("adminRoomPrev").addEventListener("click", function(){ if (adminRoomState.page > 1) { adminRoomState.page--; renderAdminLiveRooms(); } });
+      $("adminRoomNext").addEventListener("click", function(){ adminRoomState.page++; renderAdminLiveRooms(); });
+      /* V93: Moderation History controls — action filter / search / pagination */
+      $("adminModFilter").addEventListener("change", function(){ adminModState.action = $("adminModFilter").value; adminModState.page = 1; loadAdminModeration(); });
+      var _adminModSearchTimer = null;
+      $("adminModSearch").addEventListener("input", function(){
+        if (_adminModSearchTimer) clearTimeout(_adminModSearchTimer);
+        _adminModSearchTimer = setTimeout(function(){ adminModState.q = $("adminModSearch").value; adminModState.page = 1; loadAdminModeration(); }, 300);
+      });
+      $("adminModPrev").addEventListener("click", function(){ if (adminModState.page > 1) { adminModState.page--; loadAdminModeration(); } });
+      $("adminModNext").addEventListener("click", function(){ adminModState.page++; loadAdminModeration(); });
       // Admin actions — event delegation (lists dobara banti hain).
       document.addEventListener("click", function(e){
-        var t = e.target && e.target.closest ? e.target.closest("[data-admin-ban],[data-admin-view],[data-admin-repban],[data-admin-repdismiss],[data-admin-resetpass],[data-admin-addcoins]") : null;
+        var t = e.target && e.target.closest ? e.target.closest("[data-admin-ban],[data-admin-view],[data-admin-repban],[data-admin-resetpass],[data-admin-addcoins],[data-admin-room],[data-admin-room-row],[data-admin-roomback],[data-admin-mute],[data-admin-kick],[data-admin-end-live],[data-admin-repview],[data-admin-repreview],[data-admin-repback],[data-admin-repfilter],[data-admin-unban],[data-admin-banhist],[data-admin-banback]") : null;
         if (!t) return;
         if (t.hasAttribute("data-admin-view")) { openUserProfile({ name: t.getAttribute("data-admin-view") }); return; }
+        /* V93: Live Rooms — open room detail / back */
+        if (t.hasAttribute("data-admin-room") || t.hasAttribute("data-admin-room-row")) {
+          adminRoomDetailId = t.getAttribute("data-admin-room") || t.getAttribute("data-admin-room-row");
+          loadAdminLiveRooms();
+          return;
+        }
+        if (t.hasAttribute("data-admin-roomback")) { adminRoomDetailId = null; loadAdminLiveRooms(); return; }
+        /* V93: Live Rooms — End Live (confirm + reason) */
+        if (t.hasAttribute("data-admin-end-live")) {
+          var erid = t.getAttribute("data-admin-end-live");
+          var eroom = adminRoomById(erid);
+          if (!confirm("End this live room" + (eroom ? " (" + (eroom.title || eroom.roomId) + ")" : "") + "? Everyone in the room will be disconnected.")) return;
+          var ereason = prompt("Reason for ending this live (optional):");
+          if (ereason == null) return;
+          adminFetch("/api/admin/end-live", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ roomId: erid, reason: ereason || "" }) })
+            .then(function(d){ if (d && d.ok) { toast("Live room ended."); adminRoomDetailId = null; loadAdminLiveRooms(); loadAdminStats(); } else toast(d && d.error ? d.error : "Could not end live."); })
+            .catch(function(){ toast("Could not end live — check your connection."); });
+          return;
+        }
+        /* V93: Live Rooms — Mute/Unmute a seated guest (confirm + reason) */
+        if (t.hasAttribute("data-admin-mute")) {
+          var mroom = t.getAttribute("data-room"), mtarget = t.getAttribute("data-admin-mute"), mcur = t.getAttribute("data-muted") === "1";
+          var mguest = null; (adminRoomById(mroom) || { seats: [] }).seats.forEach(function(s){ if (s && String(s.guestId) === String(mtarget)) mguest = s; });
+          if (!confirm((mcur ? "Unmute " : "Mute ") + (mguest ? mguest.name : mtarget) + " in this room?")) return;
+          var mreason = prompt("Reason (optional):");
+          if (mreason == null) return;
+          adminFetch("/api/admin/mute-participant", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ roomId: mroom, target: mtarget, muted: !mcur, reason: mreason || "" }) })
+            .then(function(d){ if (d && d.ok) { toast(mcur ? "Guest unmuted." : "Guest muted."); loadAdminLiveRooms(); } else toast(d && d.error ? d.error : "Could not save."); })
+            .catch(function(){ toast("Could not save — check your connection."); });
+          return;
+        }
+        /* V93: Live Rooms — Remove a guest or a viewer (confirm + reason) */
+        if (t.hasAttribute("data-admin-kick")) {
+          var kroom = t.getAttribute("data-room"), ktarget = t.getAttribute("data-admin-kick"), kkind = t.getAttribute("data-kind") || "viewer";
+          if (!confirm("Remove " + ktarget + " from this live room?")) return;
+          var kreason = prompt("Reason (optional):");
+          if (kreason == null) return;
+          adminFetch("/api/admin/kick-participant", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ roomId: kroom, target: ktarget, kind: kkind, reason: kreason || "" }) })
+            .then(function(d){ if (d && d.ok) { toast(ktarget + " removed from the room."); loadAdminLiveRooms(); } else toast(d && d.error ? d.error : "Could not remove."); })
+            .catch(function(){ toast("Could not remove — check your connection."); });
+          return;
+        }
+        /* V93: Reports — inline detail / back / status filter tabs */
+        if (t.hasAttribute("data-admin-repview")) { adminReportDetailId = t.getAttribute("data-admin-repview"); renderAdminReportDetail(); return; }
+        if (t.hasAttribute("data-admin-repback")) { adminReportDetailId = null; renderAdminReports(); return; }
+        if (t.hasAttribute("data-admin-repfilter")) { adminReportFilter = t.getAttribute("data-admin-repfilter"); renderAdminReports(); return; }
+        /* V93: Reports — Review / Resolve / Dismiss via /api/admin/report-review (note optional) */
+        if (t.hasAttribute("data-admin-repreview")) {
+          var rvid = t.getAttribute("data-admin-repreview"), rvact = t.getAttribute("data-action") || "review";
+          var rvnote = prompt("Add a note for this " + rvact + " (optional):");
+          if (rvnote == null) return;
+          adminFetch("/api/admin/report-review", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reportId: rvid, action: rvact, note: rvnote || "" }) })
+            .then(function(d){ if (d && d.ok) { toast("Report " + (rvact === "review" ? "marked under review." : rvact === "resolve" ? "resolved." : "dismissed.")); loadAdminReports(); loadAdminStats(); } else toast(d && d.error ? d.error : "Could not save."); })
+            .catch(function(){ toast("Could not save — check your connection."); });
+          return;
+        }
+        /* V93: Banned — Unban (confirm) / History (inline moderation log) / back */
+        if (t.hasAttribute("data-admin-unban")) {
+          var ubn = t.getAttribute("data-admin-unban");
+          if (!confirm("Unban " + ubn + "? They will be able to log in again.")) return;
+          adminFetch("/api/admin/ban", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target: ubn, banned: false }) })
+            .then(function(d){ if (d && d.ok) { toast(ubn + " unbanned."); loadAdminPanel(); } else toast(d && d.error ? d.error : "Could not save."); })
+            .catch(function(){ toast("Could not save — check your connection."); });
+          return;
+        }
+        if (t.hasAttribute("data-admin-banhist")) { adminBannedDetailName = t.getAttribute("data-admin-banhist"); renderAdminBannedDetail(); return; }
+        if (t.hasAttribute("data-admin-banback")) { adminBannedDetailName = null; loadAdminBanned(); return; }
         if (t.hasAttribute("data-admin-addcoins")) {
           var cn = t.getAttribute("data-admin-addcoins");
           var raw = prompt("Kitne coins add karne hain " + cn + " ko?");
@@ -5745,19 +6133,28 @@
         }
         if (t.hasAttribute("data-admin-ban")) {
           var name = t.getAttribute("data-admin-ban"), banned = t.getAttribute("data-banned") === "1";
-          if (banned || confirm("Ban " + name + "? They will not be able to log in.")) {
-            adminFetch("/api/admin/ban", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target: name, banned: !banned }) })
-              .then(function(d){ if (d && d.ok) { toast(banned ? (name + " unbanned.") : (name + " banned.")); loadAdminPanel(); } else toast(d && d.error ? d.error : "Could not save."); })
+          if (banned) {
+            adminFetch("/api/admin/ban", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target: name, banned: false }) })
+              .then(function(d){ if (d && d.ok) { toast(name + " unbanned."); loadAdminPanel(); } else toast(d && d.error ? d.error : "Could not save."); })
               .catch(function(){ toast("Could not save — check your connection."); });
+            return;
           }
+          if (!confirm("Ban " + name + "? They will not be able to log in.")) return;
+          var breason = prompt("Reason for banning " + name + " (optional):"); // V93: ban reason + temporary ban hours
+          if (breason == null) return;
+          var bhoursRaw = prompt("Temporary ban hours (0 = permanent):", "0");
+          if (bhoursRaw == null) return;
+          var bhours = Math.floor(Number(String(bhoursRaw).replace(/[^0-9]/g, ""))) || 0;
+          adminFetch("/api/admin/ban", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target: name, banned: true, reason: breason || "", durationHours: bhours }) })
+            .then(function(d){ if (d && d.ok) { toast(name + " banned" + (bhours ? " for " + bhours + " hour" + (bhours > 1 ? "s" : "") + "." : " (permanent).")); loadAdminPanel(); } else toast(d && d.error ? d.error : "Could not save."); })
+            .catch(function(){ toast("Could not save — check your connection."); });
           return;
         }
-        if (t.hasAttribute("data-admin-repban") || t.hasAttribute("data-admin-repdismiss")) {
-          var rid = t.getAttribute("data-admin-repban") || t.getAttribute("data-admin-repdismiss");
-          var act = t.hasAttribute("data-admin-repban") ? "ban" : "dismiss";
-          if (act === "ban" && !confirm("Ban the reported user and remove this report?")) return;
-          adminFetch("/api/admin/report-action", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reportId: rid, action: act }) })
-            .then(function(d){ if (d && d.ok) { toast(act === "ban" ? "User banned, report removed." : "Report dismissed."); loadAdminPanel(); } else toast(d && d.error ? d.error : "Could not save."); })
+        if (t.hasAttribute("data-admin-repban")) { // V93: report-action ban — report resolved hoti hai, list se gayab nahi hoti
+          var rid = t.getAttribute("data-admin-repban");
+          if (!confirm("Ban the reported user and resolve this report?")) return;
+          adminFetch("/api/admin/report-action", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reportId: rid, action: "ban" }) })
+            .then(function(d){ if (d && d.ok) { toast("User banned, report resolved."); loadAdminReports(); loadAdminStats(); } else toast(d && d.error ? d.error : "Could not save."); })
             .catch(function(){ toast("Could not save — check your connection."); });
           return;
         }

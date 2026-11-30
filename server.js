@@ -59,7 +59,12 @@ const VERIFY_TOKEN_MS = 15 * 60 * 1000; // OTP verify ke baad ka token 15 minute
 // V92: admin session ki koi expiry NAHI — ek dafa login to jab tak owner khud
 // logout na kare, session khatam nahi hota (refresh / deploy / Railway sleep-wake
 // par bhi nahi). Logout (panel se) token foran revoke kar deta hai — wahi ek tareeqa
-// hai session khatam karne ka. (ADMIN_TOKEN_MS hata diya gaya — V91 tak 24 ghante tha.)
+// hai session khatam karne ka. (24 ghante expiry wala constant hata diya gaya — V91 tak 24 ghante tha.)
+// V93: Complete Live & Moderation Management System — admin-only live-room
+// control (live-rooms list, end-live, kick/mute participant), moderation audit
+// log (moderation.json, append-only, cap 5000), report lifecycle statuses
+// (pending / under-review / resolved / dismissed), temporary + permanent bans
+// (expiry sweep), aur banned-users list. Har admin action moderation.json mein log hota hai.
 const MIN_SIGNUP_AGE = 13; // sign up ke liye kam se kam umar
 
 const PORT = 3000;
@@ -172,6 +177,10 @@ function normalizeUser(u, users) {
   if (typeof u.displayName !== "string") { u.displayName = ""; changed = true; } // v76: display name (login name se alag, kabhi bhi badal sakta hai)
   if (typeof u.idChanged !== "boolean") { u.idChanged = false; changed = true; } // v76: User ID sirf EK dafa change ho sakta hai
   if (typeof u.banned !== "boolean") { u.banned = false; changed = true; } // v77: admin ban — banned account login nahi kar sakta
+  if (typeof u.banReason !== "string") { u.banReason = ""; changed = true; } // V93: ban ki wajah
+  if (typeof u.bannedBy !== "string") { u.bannedBy = ""; changed = true; } // V93: kis admin ne ban kiya
+  if (typeof u.bannedAt !== "string") { u.bannedAt = ""; changed = true; } // V93: ban ki tareekh (ISO)
+  if (!(u.banExpiresAt === null || typeof u.banExpiresAt === "string")) { u.banExpiresAt = null; changed = true; } // V93: temp ban ki expiry (ISO) ya null = permanent
   if (typeof u.email !== "string") { u.email = ""; changed = true; } // V76-new: login/recovery email (purane users ke liye khaali — data nahi mit-ta)
   if (typeof u.emailVerified !== "boolean") { u.emailVerified = false; changed = true; } // V76-new
   if (typeof u.dob !== "string") { u.dob = ""; changed = true; } // V76-new: date of birth (YYYY-MM-DD)
@@ -258,7 +267,21 @@ function saveBlocks(blocks) {
 function loadReports() {
   try {
     const r = JSON.parse(fs.readFileSync(REPORTS_FILE, "utf8"));
-    return Array.isArray(r) ? r : [];
+    if (!Array.isArray(r)) return [];
+    // V93: report lifecycle — purani reports mein status/review fields nahi hote;
+    // pehli dafa parhte hi default dein aur save kar dein (koi data nahi mit-ta).
+    let migrated = false;
+    r.forEach(function(rep, i){
+      if (!rep || typeof rep !== "object") return;
+      if (!rep.status) { rep.status = "pending"; migrated = true; }
+      if (!rep.id) { rep.id = "rep_legacy_" + i; migrated = true; }
+      if (typeof rep.reviewedBy !== "string") { rep.reviewedBy = ""; migrated = true; }
+      if (typeof rep.reviewedAt !== "string") { rep.reviewedAt = ""; migrated = true; }
+      if (typeof rep.resolutionNote !== "string") { rep.resolutionNote = ""; migrated = true; }
+      if (typeof rep.actionTaken !== "string") { rep.actionTaken = ""; migrated = true; }
+    });
+    if (migrated) saveReports(r);
+    return r;
   } catch (e) {
     return [];
   }
@@ -273,6 +296,42 @@ function saveReports(reports) {
     console.error("reports.json save nahi hua:", e.message);
     return false;
   }
+}
+
+// V93: Moderation audit log — moderation.json (DATA_DIR), append-only, cap 5000.
+// Koi endpoint is log ki entries ko edit ya delete nahi karta.
+const MODERATION_FILE = path.join(DATA_DIR, "moderation.json");
+function loadModeration(){
+  try { const m = JSON.parse(fs.readFileSync(MODERATION_FILE, "utf8")); return Array.isArray(m) ? m : []; } catch (e) { return []; }
+}
+function saveModeration(list){
+  try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(MODERATION_FILE, JSON.stringify(list, null, 2)); return true; } catch (e) { console.error("moderation.json save nahi hua:", e.message); return false; }
+}
+function logModeration(action, by, target, targetType, reason, details){
+  try {
+    const logs = loadModeration();
+    logs.push({ id: "mod_" + Date.now().toString(36) + Math.floor(Math.random() * 100000).toString(36), action: action, by: by || "", target: target || "", targetType: targetType || "user", reason: typeof reason === "string" ? reason : "", details: details && typeof details === "object" ? details : {}, time: new Date().toISOString() });
+    if (logs.length > 5000) logs.splice(0, logs.length - 5000);
+    return saveModeration(logs);
+  } catch (e) { console.error("moderation log nahi hua:", e.message); return false; }
+}
+
+// V93: Temp ban expiry sweep — waqt khatam ho to ban khud-ba-khud khatam.
+// Backend enforcement hai (display nahi): login/heartbeat/admin list se pehle chalta hai.
+function sweepExpiredBans(users){
+  let changed = false;
+  const now = Date.now();
+  Object.keys(users || {}).forEach(function(k){
+    const u = users[k];
+    if (!u || !u.banned || !u.banExpiresAt) return;
+    const exp = new Date(u.banExpiresAt).getTime();
+    if (Number.isFinite(exp) && now > exp) {
+      u.banned = false; u.banReason = ""; u.bannedBy = ""; u.bannedAt = ""; u.banExpiresAt = null;
+      changed = true;
+      logModeration("ban_expired", "system", k, "user", "Temporary ban expired", {});
+    }
+  });
+  return changed;
 }
 
 // In-memory block cache — socket hot path ke liye (file har dafa nahi parhte).
@@ -911,6 +970,7 @@ function handleLogin(data, res) {
   const password = typeof data.password === "string" ? data.password : "";
   if (!name || !password) return sendJSON(res, 400, { ok: false, error: "Please enter your name and password." });
   const users = loadUsers();
+  if (sweepExpiredBans(users)) saveUsers(users); // V93: temp ban ki expiry — banned check se pehle
   const key = Object.keys(users).find((k) => k.toLowerCase() === name.toLowerCase());
   if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name — please sign up first." });
   if (!verifyPassword(password, users[key].pass)) { // V76-new: scrypt + legacy SHA-256 dono verify
@@ -1006,7 +1066,7 @@ function backupDatabase() {
     const stamp = today + "-" + new Date().toISOString().slice(11, 19).replace(/:/g, "");
     const dir = path.join(BACKUP_DIR, stamp);
     fs.mkdirSync(dir, { recursive: true });
-    ["users.json", "blocks.json", "reports.json", "gifts.json", "daily.json", "lives.json", "dms.json", "transactions.json", "tickets.json", "schedules.json", "otps.json", "admin.json", "admin-sessions.json"].forEach((f) => { // V90: admin sessions bhi backup mein
+    ["users.json", "blocks.json", "reports.json", "gifts.json", "daily.json", "lives.json", "dms.json", "transactions.json", "tickets.json", "schedules.json", "otps.json", "admin.json", "admin-sessions.json", "moderation.json"].forEach((f) => { // V93: moderation log bhi backup mein
       const src = path.join(DATA_DIR, f);
       if (fs.existsSync(src)) { try { fs.copyFileSync(src, path.join(dir, f)); } catch (e) {} }
     });
@@ -1333,6 +1393,7 @@ function handleAuthLogin(data, res) {
   const password = typeof data.password === "string" ? data.password : "";
   if (!identifier || !password) return sendJSON(res, 400, { ok: false, error: "Please enter your email/username and password." });
   const users = loadUsers();
+  if (sweepExpiredBans(users)) saveUsers(users); // V93: temp ban ki expiry — banned check se pehle
   const key = findUserByEmailOrName(users, identifier);
   if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this email or username — please sign up first." });
   if (!verifyPassword(password, users[key].pass)) return sendJSON(res, 400, { ok: false, error: "Wrong password." });
@@ -1369,6 +1430,7 @@ function handleAuthResetPassword(data, res) {
   if (pwErr) return sendJSON(res, 400, { ok: false, error: pwErr });
   if (newPassword !== confirm) return sendJSON(res, 400, { ok: false, error: "Passwords do not match." });
   const users = loadUsers();
+  if (sweepExpiredBans(users)) saveUsers(users); // V93: temp ban ki expiry
   const key = emailTakenBy(users, email);
   if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this email." });
   users[key].pass = hashPassword(newPassword);
@@ -1623,6 +1685,7 @@ function handleAdminStats(req, res) {
   if (!requireAdminToken(req, null, res)) return; // V76-new: sirf owner ka admin token
   const reports = loadReports();
   const users = loadUsers();
+  if (sweepExpiredBans(users)) saveUsers(users); // V93: temp ban ki expiry
   const all = Object.values(users);
   const banned = all.filter((u) => u && u.banned).length;
   const admins = Object.keys(users).filter((k) => k.toLowerCase() === APP_OWNER).length; // v77: sirf owner admin hai
@@ -1637,6 +1700,7 @@ function handleAdminUsers(req, res) {
   const search = (params.get("q") || "").trim().toLowerCase();
   if (!requireAdminToken(req, null, res)) return; // V76-new: sirf owner ka admin token
   const users = loadUsers();
+  if (sweepExpiredBans(users)) saveUsers(users); // V93: temp ban ki expiry
   let list = Object.keys(users).map(function(k){
     const u = users[k];
     normalizeUser(u, users);
@@ -1655,22 +1719,47 @@ function handleAdminReports(req, res) {
 }
 
 function handleAdminBan(data, res) {
-  if (!requireAdminToken(null, data, res)) return; // V76-new: sirf owner ka admin token
+  const session = requireAdminToken(null, data, res);
+  if (!session) return; // V76-new: sirf owner ka admin token
   const target = cleanName(data.target);
   const banned = data.banned === true;
+  const reason = typeof data.reason === "string" ? data.reason.trim().slice(0, 200) : "";
+  let dur = 0; // V93: durationHours > 0 = temp ban, 0/missing = permanent (purana shape)
+  if (data.durationHours !== undefined && data.durationHours !== null && data.durationHours !== "") {
+    dur = Number(data.durationHours);
+    if (!Number.isFinite(dur) || dur < 0) return sendJSON(res, 400, { ok: false, error: "Duration must be a number of hours (0 = permanent)." });
+  }
   if (!target) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
   const users = loadUsers();
   const key = findUserKey(users, target);
   if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name." });
   if (key.toLowerCase() === APP_OWNER) return sendJSON(res, 400, { ok: false, error: "The app owner cannot be banned." });
   normalizeUser(users[key], users);
-  users[key].banned = banned;
-  if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Could not save — please try again." });
-  sendJSON(res, 200, { ok: true, banned: banned });
+  if (banned) {
+    const temp = dur > 0;
+    users[key].banned = true;
+    users[key].banReason = reason;
+    users[key].bannedBy = session.email;
+    users[key].bannedAt = new Date().toISOString();
+    users[key].banExpiresAt = temp ? new Date(Date.now() + dur * 3600 * 1000).toISOString() : null;
+    if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Could not save — please try again." });
+    logModeration(temp ? "ban_temp" : "ban_perm", session.email, key, "user", reason, { durationHours: temp ? dur : 0, banExpiresAt: users[key].banExpiresAt });
+    sendJSON(res, 200, { ok: true, banned: true, banExpiresAt: users[key].banExpiresAt });
+  } else {
+    users[key].banned = false;
+    users[key].banReason = "";
+    users[key].bannedBy = "";
+    users[key].bannedAt = "";
+    users[key].banExpiresAt = null;
+    if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Could not save — please try again." });
+    logModeration("unban", session.email, key, "user", reason, {});
+    sendJSON(res, 200, { ok: true, banned: false, banExpiresAt: null });
+  }
 }
 
 function handleAdminReportAction(data, res) {
-  if (!requireAdminToken(null, data, res)) return; // V76-new: sirf owner ka admin token
+  const session = requireAdminToken(null, data, res);
+  if (!session) return; // V76-new: sirf owner ka admin token
   const reportId = typeof data.reportId === "string" ? data.reportId : "";
   const action = typeof data.action === "string" ? data.action : "";
   if (!reportId || (action !== "dismiss" && action !== "ban")) return sendJSON(res, 400, { ok: false, error: "Invalid request." });
@@ -1685,11 +1774,203 @@ function handleAdminReportAction(data, res) {
     if (key.toLowerCase() === APP_OWNER) return sendJSON(res, 400, { ok: false, error: "The app owner cannot be banned." });
     normalizeUser(users[key], users);
     users[key].banned = true;
-    saveUsers(users);
+    users[key].banReason = "Report " + rep.id;
+    users[key].bannedBy = session.email;
+    users[key].bannedAt = new Date().toISOString();
+    users[key].banExpiresAt = null;
+    if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Could not save — please try again." });
+    rep.status = "resolved";
+    rep.actionTaken = "ban";
+    rep.reviewedBy = session.email;
+    rep.reviewedAt = new Date().toISOString();
+    if (!saveReports(reports)) return sendJSON(res, 500, { ok: false, error: "Could not be saved — please try again." });
+    logModeration("report_resolve", session.email, rep.target, "user", rep.reason || "", { reportId: rep.id, note: "", actionTaken: "ban" });
+  } else {
+    // V93: dismiss ab report DELETE nahi karta — status "dismissed" hota hai, report rehti hai.
+    rep.status = "dismissed";
+    rep.actionTaken = "dismiss";
+    rep.reviewedBy = session.email;
+    rep.reviewedAt = new Date().toISOString();
+    if (!saveReports(reports)) return sendJSON(res, 500, { ok: false, error: "Could not be saved — please try again." });
+    logModeration("report_dismiss", session.email, rep.target, "user", rep.reason || "", { reportId: rep.id, note: "", actionTaken: "dismiss" });
   }
-  reports.splice(idx, 1);
-  saveReports(reports);
   sendJSON(res, 200, { ok: true, action: action });
+}
+
+// ===== V93: Complete Live & Moderation Management System =====
+// Sab endpoints sirf owner admin token se; har action moderation.json mein log hota hai.
+
+function handleAdminLiveRooms(req, res) {
+  if (!requireAdminToken(req, null, res)) return;
+  const reports = loadReports();
+  const rooms = Object.keys(liveRooms || {}).map(function(roomId){
+    const live = liveRooms[roomId];
+    const seats = seatsPayload(roomId);
+    return {
+      roomId: roomId,
+      title: live.title || "",
+      host: live.host || "",
+      hostId: idForUser(live.host),
+      hostAvatar: avatarFor(live.host),
+      hostLevel: levelForUser(live.host),
+      mode: live.mode || "video",
+      cat: live.cat || "",
+      startedAt: live.startedAt || 0,
+      durationMs: Date.now() - (live.startedAt || Date.now()),
+      viewerCount: roomViewerCount(roomId),
+      viewers: viewersListFor(roomId),
+      seats: seats,
+      likes: live.likes || 0,
+      roomExp: live.roomExp || 0,
+      roomLevel: live.roomLevel || 1,
+      boosted: (live.boostedUntil || 0) > Date.now(),
+      boostedUntil: live.boostedUntil || 0,
+      reportsCount: reports.filter(function(r){ return r && r.room === roomId; }).length,
+      mutedCount: seats.filter(function(s){ return s && s.hostMuted; }).length
+    };
+  });
+  sendJSON(res, 200, { ok: true, rooms: rooms });
+}
+
+function handleAdminEndLive(data, res) {
+  const session = requireAdminToken(null, data, res);
+  if (!session) return;
+  const roomId = typeof data.roomId === "string" ? data.roomId.trim() : "";
+  const reason = typeof data.reason === "string" ? data.reason.trim().slice(0, 200) : "";
+  if (!roomId) return sendJSON(res, 400, { ok: false, error: "Please enter a room." });
+  const live = liveRooms[roomId];
+  if (!live) return sendJSON(res, 400, { ok: false, error: "Live room not found." });
+  const host = live.host || "";
+  const title = live.title || "";
+  endLiveRoom(roomId);
+  logModeration("room_terminate", session.email, roomId, "room", reason, { host: host, title: title });
+  sendJSON(res, 200, { ok: true, room: roomId });
+}
+
+function handleAdminKickParticipant(data, res) {
+  const session = requireAdminToken(null, data, res);
+  if (!session) return;
+  const roomId = typeof data.roomId === "string" ? data.roomId.trim() : "";
+  const target = typeof data.target === "string" ? data.target.trim() : "";
+  const kind = typeof data.kind === "string" ? data.kind.trim() : "";
+  const reason = typeof data.reason === "string" ? data.reason.trim().slice(0, 200) : "";
+  if (!roomId) return sendJSON(res, 400, { ok: false, error: "Please enter a room." });
+  const live = liveRooms[roomId];
+  if (!live) return sendJSON(res, 400, { ok: false, error: "Live room not found." });
+  if (kind !== "guest" && kind !== "viewer") return sendJSON(res, 400, { ok: false, error: "Invalid kind." });
+  if (!target) return sendJSON(res, 400, { ok: false, error: "Please enter who to remove." });
+  if (kind === "guest") {
+    // target = guest socket id; "guest kick" socket handler jaisa hi kaam.
+    if (target === live.hostId) return sendJSON(res, 400, { ok: false, error: "The host cannot be removed." });
+    const seat = seatsFor(roomId).find(function(x){ return x && x.guestId === target; });
+    if (!seat) return sendJSON(res, 400, { ok: false, error: "Guest not found in this room." });
+    const name = seat.name;
+    removeJoinRequest(roomId, target);
+    if (freeGuestSeat(roomId, target)) { kickFromRoom(roomId, name); io.to(target).emit("guest removed", { room: roomId }); }
+    logModeration("participant_remove", session.email, name, "user", reason, { kind: "guest", name: name, room: roomId });
+    return sendJSON(res, 200, { ok: true });
+  }
+  // kind "viewer": target = user name; "kick viewer" socket handler jaisa hi kaam.
+  if (live.host && live.host.toLowerCase() === target.toLowerCase()) return sendJSON(res, 400, { ok: false, error: "The host cannot be removed." });
+  let found = false;
+  for (const [, x] of io.sockets.sockets) {
+    const sName = (x.data && x.data.userName) || "";
+    if (sName && sName.toLowerCase() === target.toLowerCase() && x.rooms.has(roomId)) found = true;
+  }
+  if (!found) return sendJSON(res, 400, { ok: false, error: "Viewer not found in this room." });
+  kickFromRoom(roomId, target);
+  for (const [, x] of io.sockets.sockets) {
+    const sName = (x.data && x.data.userName) || "";
+    if (sName && sName.toLowerCase() === target.toLowerCase() && x.rooms.has(roomId)) {
+      x.leave(roomId);
+      if (socketRoom[x.id] === roomId) delete socketRoom[x.id];
+      x.emit("you were kicked", { room: roomId, message: "The admin removed you from this live." });
+    }
+  }
+  logModeration("participant_remove", session.email, target, "user", reason, { kind: "viewer", name: target, room: roomId });
+  sendJSON(res, 200, { ok: true });
+}
+
+function handleAdminMuteParticipant(data, res) {
+  const session = requireAdminToken(null, data, res);
+  if (!session) return;
+  const roomId = typeof data.roomId === "string" ? data.roomId.trim() : "";
+  const target = typeof data.target === "string" ? data.target.trim() : "";
+  const muted = !!data.muted;
+  const reason = typeof data.reason === "string" ? data.reason.trim().slice(0, 200) : "";
+  if (!roomId) return sendJSON(res, 400, { ok: false, error: "Please enter a room." });
+  if (!liveRooms[roomId]) return sendJSON(res, 400, { ok: false, error: "Live room not found." });
+  if (!target) return sendJSON(res, 400, { ok: false, error: "Please enter who to mute." });
+  const seat = seatsFor(roomId).find(function(x){ return x && x.guestId === target; });
+  if (!seat) return sendJSON(res, 400, { ok: false, error: "Guest is not seated" });
+  seat.hostMuted = muted;
+  broadcastSeats(roomId);
+  io.to(target).emit("guest mute", { room: roomId, muted: seat.hostMuted });
+  logModeration(muted ? "mute" : "unmute", session.email, seat.name, "user", reason, { room: roomId, muted: seat.hostMuted });
+  sendJSON(res, 200, { ok: true, muted: seat.hostMuted });
+}
+
+function handleAdminModeration(req, res) {
+  if (!requireAdminToken(req, null, res)) return;
+  const q = req.url.includes("?") ? req.url.split("?")[1] : "";
+  const params = new URLSearchParams(q);
+  const action = (params.get("action") || "").trim();
+  const qq = (params.get("q") || "").trim().toLowerCase();
+  let limit = parseInt(params.get("limit") || "50", 10);
+  if (!Number.isFinite(limit) || limit < 1) limit = 50;
+  if (limit > 200) limit = 200;
+  let offset = parseInt(params.get("offset") || "0", 10);
+  if (!Number.isFinite(offset) || offset < 0) offset = 0;
+  let logs = loadModeration().slice().reverse();
+  if (action && action !== "all") logs = logs.filter(function(e){ return e && e.action === action; }); // V93: "all" = koi filter nahi (client default bhejta hai)
+  if (qq) logs = logs.filter(function(e){ return e && typeof e.target === "string" && e.target.toLowerCase().indexOf(qq) !== -1; });
+  const total = logs.length;
+  sendJSON(res, 200, { ok: true, logs: logs.slice(offset, offset + limit), total: total });
+}
+
+function handleAdminBanned(req, res) {
+  if (!requireAdminToken(req, null, res)) return;
+  const users = loadUsers();
+  if (sweepExpiredBans(users)) saveUsers(users); // V93: temp ban ki expiry — list se pehle
+  const banned = Object.keys(users).filter(function(k){ return users[k] && users[k].banned; }).map(function(k){
+    const u = users[k];
+    normalizeUser(u, users);
+    return { name: k, displayName: (u.displayName && u.displayName.trim()) ? u.displayName : k, id: u.id, avatar: u.avatar || "", level: levelFor(u.xp || 0), coins: u.coins || 0, banned: true, banReason: u.banReason || "", bannedBy: u.bannedBy || "", bannedAt: u.bannedAt || "", banExpiresAt: u.banExpiresAt || null, type: u.banExpiresAt ? "temporary" : "permanent" };
+  });
+  sendJSON(res, 200, { ok: true, banned: banned });
+}
+
+function handleAdminReportReview(data, res) {
+  const session = requireAdminToken(null, data, res);
+  if (!session) return;
+  const reportId = typeof data.reportId === "string" ? data.reportId : "";
+  const action = typeof data.action === "string" ? data.action : "";
+  const note = typeof data.note === "string" ? data.note.trim().slice(0, 200) : "";
+  if (!reportId || (action !== "review" && action !== "resolve" && action !== "dismiss")) return sendJSON(res, 400, { ok: false, error: "Invalid request." });
+  const reports = loadReports();
+  const idx = reports.findIndex(function(r){ return r && r.id === reportId; });
+  if (idx === -1) return sendJSON(res, 400, { ok: false, error: "Report not found." });
+  const rep = reports[idx];
+  const status = rep.status || "pending";
+  let next = "";
+  if (action === "review") {
+    if (status !== "pending") return sendJSON(res, 400, { ok: false, error: "Report is already " + status + "." });
+    next = "under-review";
+  } else if (action === "resolve") {
+    if (status !== "pending" && status !== "under-review") return sendJSON(res, 400, { ok: false, error: "Report is already " + status + "." });
+    next = "resolved";
+  } else {
+    if (status !== "pending" && status !== "under-review") return sendJSON(res, 400, { ok: false, error: "Report is already " + status + "." });
+    next = "dismissed";
+  }
+  rep.status = next;
+  rep.reviewedBy = session.email;
+  rep.reviewedAt = new Date().toISOString();
+  rep.resolutionNote = note;
+  if (!saveReports(reports)) return sendJSON(res, 500, { ok: false, error: "Could not be saved — please try again." });
+  const logAction = action === "review" ? "report_review" : action === "resolve" ? "report_resolve" : "report_dismiss";
+  logModeration(logAction, session.email, rep.target, "user", rep.reason || "", { reportId: rep.id, note: note, actionTaken: action });
+  sendJSON(res, 200, { ok: true, report: rep });
 }
 
 // v12: Coins — balance, beans aur rozana claim ki haalat.
@@ -1978,6 +2259,7 @@ function handleHeartbeat(data, res) {
   const name = cleanName(data.name);
   if (!name) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
   const users = loadUsers();
+  if (sweepExpiredBans(users)) saveUsers(users); // V93: temp ban ki expiry — banned check se pehle
   const key = findUserKey(users, name);
   if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name." });
   if (users[key].banned) { sendJSON(res, 200, { ok: false, banned: true }); return; } // v77: banned user ko heartbeat se logout
@@ -1989,7 +2271,7 @@ function handleHeartbeat(data, res) {
 function handleRequest(req, res) {
   const url = req.url.split("?")[0];
 
-  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/profile" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim" || url === "/api/admin/ban" || url === "/api/admin/report-action" || url === "/api/auth/check-identifier" || url === "/api/auth/send-otp" || url === "/api/auth/verify-otp" || url === "/api/auth/signup" || url === "/api/auth/login" || url === "/api/auth/forgot-send-otp" || url === "/api/auth/reset-password" || url === "/api/auth/google" || url === "/api/auth/google-complete" || url === "/api/auth/link-email" || url === "/api/admin/setup" || url === "/api/admin/login" || url === "/api/admin/logout" || url === "/api/admin/reset-user-password" || url === "/api/admin/add-coins")) {
+  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/profile" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim" || url === "/api/admin/ban" || url === "/api/admin/report-action" || url === "/api/auth/check-identifier" || url === "/api/auth/send-otp" || url === "/api/auth/verify-otp" || url === "/api/auth/signup" || url === "/api/auth/login" || url === "/api/auth/forgot-send-otp" || url === "/api/auth/reset-password" || url === "/api/auth/google" || url === "/api/auth/google-complete" || url === "/api/auth/link-email" || url === "/api/admin/setup" || url === "/api/admin/login" || url === "/api/admin/logout" || url === "/api/admin/reset-user-password" || url === "/api/admin/add-coins" || url === "/api/admin/end-live" || url === "/api/admin/kick-participant" || url === "/api/admin/mute-participant" || url === "/api/admin/report-review")) {
     readBody(req).then((data) => {
       if (url === "/api/register") handleRegister(data, res);
       else if (url === "/api/login") handleLogin(data, res);
@@ -2033,6 +2315,10 @@ function handleRequest(req, res) {
       else if (url === "/api/admin/logout") handleAdminLogout(data, res); // V76-new: admin logout
       else if (url === "/api/admin/reset-user-password") handleAdminResetUserPassword(data, res); // V76-new: admin user password reset
       else if (url === "/api/admin/add-coins") handleAdminAddCoins(data, res); // V79: owner kisi user ke wallet mein coins add karein
+      else if (url === "/api/admin/end-live") handleAdminEndLive(data, res); // V93: admin live khatam kare
+      else if (url === "/api/admin/kick-participant") handleAdminKickParticipant(data, res); // V93: admin guest/viewer nikale
+      else if (url === "/api/admin/mute-participant") handleAdminMuteParticipant(data, res); // V93: admin guest mute/unmute kare
+      else if (url === "/api/admin/report-review") handleAdminReportReview(data, res); // V93: report lifecycle (review/resolve/dismiss)
       else if (url === "/api/settings") handleSettings(data, res); // v73
       else handleReport(data, res);
     }).catch(() => sendJSON(res, 400, { ok: false, error: "Invalid data sent." }));
@@ -2062,6 +2348,9 @@ function handleRequest(req, res) {
   if (req.method === "GET" && url.startsWith("/api/admin/stats")) { handleAdminStats(req, res); return; } // v77: Admin Panel
   if (req.method === "GET" && url.startsWith("/api/admin/users")) { handleAdminUsers(req, res); return; } // v77: Admin Panel
   if (req.method === "GET" && url.startsWith("/api/admin/reports")) { handleAdminReports(req, res); return; } // v77: Admin Panel
+  if (req.method === "GET" && url.startsWith("/api/admin/live-rooms")) { handleAdminLiveRooms(req, res); return; } // V93: admin live rooms
+  if (req.method === "GET" && url.startsWith("/api/admin/moderation")) { handleAdminModeration(req, res); return; } // V93: moderation audit log
+  if (req.method === "GET" && url.startsWith("/api/admin/banned")) { handleAdminBanned(req, res); return; } // V93: banned users list
 
   if (req.method !== "GET") {
     res.writeHead(405);
@@ -2159,7 +2448,7 @@ function seatsFor(roomId){
   return guestSeats[roomId];
 }
 function seatsPayload(roomId){
-  return seatsFor(roomId).map(function(x){ return x ? { seat: x.seat, guestId: x.guestId, name: x.name, seq: x.seq, avatar: avatarFor(x.name), muted: !!(x.selfMuted || x.hostMuted), hostMuted: !!x.hostMuted, camOff: !!x.camOff } : null; }); // v31: mute state; v65: camera-off state (avatar dikhe)
+  return seatsFor(roomId).map(function(x){ return x ? { seat: x.seat, guestId: x.guestId, userId: idForUser(x.name), name: x.name, seq: x.seq, avatar: avatarFor(x.name), muted: !!(x.selfMuted || x.hostMuted), hostMuted: !!x.hostMuted, camOff: !!x.camOff } : null; }); // v31: mute state; v65: camera-off state (avatar dikhe); V93: userId — admin panel mein guest ki asal 9-digit ID dikhane ke liye (guestId socket id hai)
 }
 function broadcastSeats(roomId){
   io.to(roomId).emit("guest seats", { room: roomId, seats: seatsPayload(roomId) });
@@ -2237,9 +2526,9 @@ function roomViewerCount(roomId){ // v45: sirf naam wale viewers ginain — eye 
   }
   return n;
 }
-function broadcastViewers(roomId){ // v29
-  if (!liveRooms[roomId]) return;
-  var list = []; // v44: viewers ke naam bhi — host ki "Viewers in your live" list khud theek ho jaye
+function viewersListFor(roomId){ // V93: viewers list — broadcastViewers aur admin live-rooms dono use karte hain
+  var list = [];
+  if (!liveRooms[roomId]) return list;
   var users = loadUsers(); // v49: Bigo-style tray — avatar + level + XP bhi bhejein
   for (const [, s] of io.sockets.sockets) {
     if (s.rooms.has(roomId) && s.id !== liveRooms[roomId].hostId) {
@@ -2252,6 +2541,11 @@ function broadcastViewers(roomId){ // v29
       }
     }
   }
+  return list;
+}
+function broadcastViewers(roomId){ // v29
+  if (!liveRooms[roomId]) return;
+  var list = viewersListFor(roomId); // v44: viewers ke naam bhi — host ki "Viewers in your live" list khud theek ho jaye
   io.to(roomId).emit("viewers", { room: roomId, count: roomViewerCount(roomId), viewers: list });
 }
 function isRoomAdmin(sock, roomId){ // v32: room admin — host ne banaya ho
