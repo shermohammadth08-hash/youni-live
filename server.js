@@ -41,6 +41,8 @@ const { Server } = require("socket.io");
 // V81: OTP email — Resend (RESEND_API_KEY) pehle, phir Gmail SMTP (SMTP_*); koi provider nahi to saaf error.
 // V83: Brevo (BREVO_API_KEY) SAB SE PEHLE — kisi bhi email ko bhejta hai (300/day free, hamesha free, na card na domain);
 // Brevo fail ho to Resend fallback, phir SMTP. Brevo HTTP API use hota hai (Railway Free par SMTP band hai).
+// V84: OTP email ka design — ToolZone jaisa branded template (otpEmailHtml): dark navy header + gold Chai Live logo,
+// bada code, expiry + ignore lines, footer link. Brevo aur Resend dono wahi template use karte hain.
 // mein code screen par dikhaya jata hai (sirf dev ke liye — production mein provider set karein).
 let nodemailer = null;
 try { nodemailer = require("nodemailer"); } catch (e) { nodemailer = null; }
@@ -1059,12 +1061,37 @@ function saveOtps(o) { try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.wri
 // NOTE: onboarding@resend.dev sirf Resend account ki APNI email ko bhejta hai —
 // sab users ko OTP bhejne ke liye Resend mein verified domain chahiye (DNS records).
 // Agar domain verify nahi hai to Resend 403 deta hai aur code WAPIS NAHI bheja jata.
+// V84: ToolZone-style branded OTP email — dark navy header + gold Chai Live logo,
+// bada code, expiry + ignore lines, footer link. Brevo aur Resend DONO isi ko use karte hain
+// (ek hi design, do providers). Gmail-safe: table layout + inline styles, koi external image nahi.
+function otpEmailHtml(code, purpose) {
+  const action = purpose === "forgot"
+    ? "Use this code to reset your Chai Live password. It expires in 10 minutes."
+    : "Use this code to create your Chai Live account. It expires in 10 minutes.";
+  return "<div style=\"background:#f2f4f7;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;\">"
+    + "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;\">"
+    + "<tr><td style=\"background:#0d1b2e;padding:32px 24px 28px;text-align:center;\">"
+    + "<div style=\"width:56px;height:56px;margin:0 auto 12px;border:2px solid #d4a017;border-radius:14px;line-height:56px;font-size:30px;font-weight:800;color:#d4a017;\">C</div>"
+    + "<div style=\"font-size:24px;font-weight:800;color:#ffffff;letter-spacing:0.5px;\">Chai Live</div>"
+    + "</td></tr>"
+    + "<tr><td style=\"padding:32px 28px 12px;color:#1a1a1a;font-size:16px;line-height:1.6;\">"
+    + "<p style=\"margin:0 0 12px;\">Hello,</p>"
+    + "<p style=\"margin:0 0 20px;\">Your Chai Live verification code is:</p>"
+    + "<p style=\"margin:0 0 20px;text-align:center;font-size:36px;font-weight:800;letter-spacing:10px;color:#0d1b2e;\">" + code + "</p>"
+    + "<p style=\"margin:0 0 12px;\">" + action + "</p>"
+    + "<p style=\"margin:0;\">If you did not ask for this code, just ignore this email &mdash; your account is safe.</p>"
+    + "</td></tr>"
+    + "<tr><td style=\"padding:20px 28px 28px;text-align:center;color:#8a8f98;font-size:13px;\">"
+    + "Chai Live &mdash; <a href=\"https://chai-live.up.railway.app/\" style=\"color:#8a8f98;\">https://chai-live.up.railway.app/</a>"
+    + "</td></tr>"
+    + "</table></div>";
+}
 function sendOtpEmailViaResend(email, code, purpose) {
   const apiKey = process.env.RESEND_API_KEY || "";
   if (!apiKey) return null; // Resend set nahi — neeche SMTP dekhein
   const subject = purpose === "forgot" ? "Chai Live — Password reset code" : "Chai Live — Your verification code";
   const text = "Your Chai Live verification code is: " + code + "\n\nThis code expires in 10 minutes. If you did not request it, please ignore this email.";
-  const html = "<p>Your Chai Live verification code is:</p><p style=\"font-size:28px;font-weight:700;letter-spacing:4px\">" + code + "</p><p>This code expires in 10 minutes. If you did not request it, please ignore this email.</p>";
+  const html = otpEmailHtml(code, purpose);
   const base = (process.env.RESEND_API_URL || "https://api.resend.com").replace(/\/+$/, "");
   return fetch(base + "/emails", {
     method: "POST",
@@ -1098,7 +1125,7 @@ function sendOtpEmailViaBrevo(email, code, purpose) {
   if (!apiKey) return null; // Brevo set nahi — neeche Resend/SMTP dekhein
   const subject = purpose === "forgot" ? "Chai Live — Password reset code" : "Chai Live — Your verification code";
   const text = "Your Chai Live verification code is: " + code + "\n\nThis code expires in 10 minutes. If you did not request it, please ignore this email.";
-  const html = "<p>Your Chai Live verification code is:</p><p style=\"font-size:28px;font-weight:700;letter-spacing:4px\">" + code + "</p><p>This code expires in 10 minutes. If you did not request it, please ignore this email.</p>";
+  const html = otpEmailHtml(code, purpose);
   const base = (process.env.BREVO_API_URL || "https://api.brevo.com").replace(/\/+$/, "");
   return fetch(base + "/v3/smtp/email", {
     method: "POST",
