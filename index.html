@@ -1307,9 +1307,8 @@
               </div>
               <p class="otp-meta" id="otpTimer">Code expires in 10:00</p>
               <p class="auth-error" id="otpError"></p>
-              <div class="otp-dev" id="otpDevBox" style="display:none"></div>
               <button class="btn-primary btn-gradient" id="otpVerifyBtn" type="button">Verify OTP</button>
-              <button class="auth-link" id="otpResendBtn" type="button" disabled>◷ Resend OTP in 00:45</button>
+              <button class="auth-link" id="otpResendBtn" type="button" disabled>◷ Resend OTP in 01:00</button>
               <button class="auth-link" id="otpChangeEmailLink" type="button">Change Email</button>
             </div>
           </div>
@@ -1455,7 +1454,6 @@
                   <input type="text" inputmode="numeric" maxlength="1" />
                   <input type="text" inputmode="numeric" maxlength="1" />
                 </div>
-                <div class="otp-dev" id="linkOtpDevBox" style="display:none"></div>
                 <div class="field">
                   <label for="linkPass">Your current password (to confirm it's you)</label>
                   <input type="password" id="linkPass" maxlength="50" placeholder="Current password" />
@@ -6439,11 +6437,11 @@
       }
       otpWireBoxes("otpBoxes"); otpWireBoxes("linkOtpBoxes");
       function otpStartTimers(){
-        var remain = 600, resend = 45; // V77: picture ke mutabiq resend 45 second
+        var remain = 600, resend = 60; // V81: resend 60 second (user ki requirement)
         if (otpTimerInt) clearInterval(otpTimerInt);
         if (otpResendInt) clearInterval(otpResendInt);
         var timerEl = $("otpTimer"), resendBtn = $("otpResendBtn");
-        function fmt(s){ return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); } // V77: "00:45" jaisa picture mein hai
+        function fmt(s){ return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); } // V81: "01:00" resend timer
         if (timerEl) timerEl.textContent = "Code expires in " + fmt(remain);
         if (resendBtn) { resendBtn.disabled = true; resendBtn.textContent = "◷ Resend OTP in " + fmt(resend); }
         otpTimerInt = setInterval(function(){
@@ -6457,11 +6455,7 @@
           if (resendBtn) resendBtn.textContent = "◷ Resend OTP in " + fmt(resend);
         }, 1000);
       }
-      function otpShowDev(devCode){
-        var box = $("otpDevBox");
-        if (devCode && box) { box.style.display = ""; box.textContent = "Test mode — your code is: " + devCode + " (email sending is not set up yet)"; }
-        else if (box) { box.style.display = "none"; box.textContent = ""; }
-      }
+      // V81: demo code box hata diya — code kabhi screen par nahi dikhaya jata.
       // --- Welcome screen ---
       $("emailContinueBtn").addEventListener("click", function(){ setAuthEmailMode("signup"); setAuthTab("email"); authShow("auth-email"); $("authEmail").focus(); });
       $("termsLink").addEventListener("click", function(){ toast("Terms & Privacy Policy — coming soon."); });
@@ -6536,7 +6530,7 @@
       function sendOtpAndShow(purpose){
         authFlow.purpose = purpose;
         setAuthErr("otpError", "");
-        otpClear("otpBoxes"); otpShowDev("");
+        otpClear("otpBoxes");
         $("otpTitle").textContent = purpose === "forgot" ? "Enter OTP" : "Verify Your Email";
         $("otpChangeEmailLink").style.display = purpose === "forgot" ? "none" : "";
         $("otpSub").textContent = "We have sent a 6-digit code to " + authFlow.email + ".";
@@ -6544,8 +6538,7 @@
         otpStartTimers();
         authPost("/api/auth/send-otp", { email: authFlow.email, purpose: purpose }).then(function(d){
           if (d && d.ok) {
-            if (d.devCode) otpShowDev(d.devCode);
-            else toast("Code sent to " + authFlow.email);
+            toast("Code sent to " + authFlow.email);
           } else {
             setAuthErr("otpError", d && d.error ? d.error : "Could not send the code.");
           }
@@ -6557,7 +6550,7 @@
       $("otpResendBtn").addEventListener("click", function(){
         var btn = $("otpResendBtn"); btn.disabled = true;
         authPost("/api/auth/send-otp", { email: authFlow.email, purpose: authFlow.purpose }).then(function(d){
-          if (d && d.ok) { if (d.devCode) otpShowDev(d.devCode); else toast("New code sent."); otpStartTimers(); }
+          if (d && d.ok) { toast("New code sent."); otpStartTimers(); }
           else { setAuthErr("otpError", d && d.error ? d.error : "Could not resend the code."); btn.disabled = false; }
         }).catch(function(){ btn.disabled = false; setAuthErr("otpError", "Can't reach the server — please try again."); });
       });
@@ -6741,7 +6734,6 @@
             $("otpTitle").textContent = "Enter OTP";
             $("otpChangeEmailLink").style.display = "none";
             $("otpSub").textContent = "We have sent a code to " + email + ".";
-            if (d.devCode) otpShowDev(d.devCode); else otpShowDev("");
             authShow("auth-otp");
             otpStartTimers();
           } else setAuthErr("forgotError", d && d.error ? d.error : "Could not send the code.");
@@ -6767,9 +6759,6 @@
           if (d && d.ok) {
             authFlow.email = email;
             $("linkOtpWrap").style.display = "";
-            var box = $("linkOtpDevBox");
-            if (d.devCode && box) { box.style.display = ""; box.textContent = "Test mode — your code is: " + d.devCode; }
-            else if (box) { box.style.display = "none"; }
             toast("Code sent to " + email);
           } else setAuthErr("linkError", d && d.error ? d.error : "Could not send the code.");
         }).catch(function(){ btn.disabled = false; setAuthErr("linkError", "Can't reach the server — please try again."); });
