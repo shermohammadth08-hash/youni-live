@@ -38,8 +38,8 @@ const crypto = require("crypto");
 const selfsigned = require("selfsigned");
 const { Server } = require("socket.io");
 // V76-new: Complete Authentication + Single Admin Owner.
-// nodemailer optional hai — agar install nahi hai ya SMTP set nahi hai to OTP "test mode" mein
-// screen par dikhaya jata hai (asal email bhejne ke liye SMTP_* variables set karein).
+// V80: OTP email — Resend (RESEND_API_KEY) pehle, phir Gmail SMTP (SMTP_*), warna "test mode"
+// mein code screen par dikhaya jata hai (sirf dev ke liye — production mein provider set karein).
 let nodemailer = null;
 try { nodemailer = require("nodemailer"); } catch (e) { nodemailer = null; }
 // V76-new: Admin Panel ka owner — SIRF is email wala account admin hai. Railway variable OWNER_EMAIL se badal sakte hain.
@@ -1050,8 +1050,36 @@ function signupAge(data, dob) {
 }
 function loadOtps() { try { const o = JSON.parse(fs.readFileSync(OTPS_FILE, "utf8")); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
 function saveOtps(o) { try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(OTPS_FILE, JSON.stringify(o)); return true; } catch (e) { console.error("otps.json save nahi hua:", e.message); return false; } }
-// OTP email bhejein — SMTP set hai to asal email, warna test mode (code response mein wapas).
+// OTP email bhejein — V80: Resend (API key) pehle, phir Gmail SMTP, warna test mode (dev only).
+// Resend: Railway variable RESEND_API_KEY (API key kabhi frontend JavaScript mein nahi aati).
+// From: RESEND_FROM variable, warna "Chai Live <onboarding@resend.dev>".
+// NOTE: onboarding@resend.dev sirf Resend account ki APNI email ko bhejta hai —
+// sab users ko OTP bhejne ke liye Resend mein verified domain chahiye (DNS records).
+// Agar domain verify nahi hai to Resend 403 deta hai aur code WAPIS NAHI bheja jata.
+function sendOtpEmailViaResend(email, code, purpose) {
+  const apiKey = process.env.RESEND_API_KEY || "";
+  if (!apiKey) return null; // Resend set nahi — neeche SMTP / test mode dekhein
+  const subject = purpose === "forgot" ? "Chai Live — Password reset code" : "Chai Live — Your verification code";
+  const text = "Your Chai Live verification code is: " + code + "\n\nThis code expires in 10 minutes. If you did not request it, please ignore this email.";
+  const html = "<p>Your Chai Live verification code is:</p><p style=\"font-size:28px;font-weight:700;letter-spacing:4px\">" + code + "</p><p>This code expires in 10 minutes. If you did not request it, please ignore this email.</p>";
+  const base = (process.env.RESEND_API_URL || "https://api.resend.com").replace(/\/+$/, "");
+  return fetch(base + "/emails", {
+    method: "POST",
+    headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: process.env.RESEND_FROM || "Chai Live <onboarding@resend.dev>", to: [email], subject: subject, html: html, text: text })
+  }).then(function(r){
+    if (r.ok) return { sent: true };
+    return r.text().then(function(t){
+      let msg = "";
+      try { const j = JSON.parse(t); msg = (j && j.message) || ""; } catch (e) {}
+      console.error("Resend OTP email failed:", r.status, msg || String(t).slice(0, 200));
+      return { sent: false, error: "email_send_failed", status: r.status };
+    });
+  }).catch(function(e){ console.error("Resend OTP email failed:", e.message); return { sent: false, error: "email_send_failed" }; });
+}
 function sendOtpEmail(email, code, purpose) {
+  const viaResend = sendOtpEmailViaResend(email, code, purpose);
+  if (viaResend) return viaResend;
   const host = process.env.SMTP_HOST || "";
   const user = process.env.SMTP_USER || "";
   const pass = process.env.SMTP_PASS || "";
@@ -1085,7 +1113,7 @@ function requestOtp(email, purpose) {
     const waitSec = Math.ceil((OTP_RESEND_MS - (now - rec.lastSentAt)) / 1000);
     return { ok: false, error: "Please wait " + waitSec + " seconds before requesting a new code.", waitSec: waitSec };
   }
-  rec.code = String(Math.floor(100000 + Math.random() * 900000));
+  rec.code = String(crypto.randomInt(100000, 1000000)); // V80: secure 6-digit OTP (crypto, Math.random nahi)
   rec.expiresAt = now + OTP_EXPIRY_MS; rec.attempts = 0; rec.verified = false; rec.verifyToken = ""; rec.verifyExpiresAt = 0;
   rec.sends.push(now); rec.lastSentAt = now;
   otps[key] = rec;
@@ -1158,10 +1186,12 @@ function handleAuthSendOtp(data, res) {
   if (!r.ok) return sendJSON(res, 400, { ok: false, error: r.error, waitSec: r.waitSec || 0 });
   sendOtpEmail(email, r.code, purpose).then(function(result){
     if (result.sent) return sendJSON(res, 200, { ok: true, sent: true });
-    // Test mode (SMTP set nahi): code screen par dikhane ke liye wapas bhejein.
-    return sendJSON(res, 200, { ok: true, sent: false, devCode: result.devCode || r.code, devMode: true });
+    // Test mode (koi provider set nahi): code screen par dikhane ke liye wapas bhejein (dev only).
+    if (result.devCode) return sendJSON(res, 200, { ok: true, sent: false, devCode: result.devCode, devMode: true });
+    // Provider set hai lekin email nahi bheja gaya (jaise Resend 403) — code kabhi wapas nahi bhejte.
+    return sendJSON(res, 502, { ok: false, error: "Could not send the email. Please check the email address and try again." });
   }).catch(function(){
-    return sendJSON(res, 200, { ok: true, sent: false, devCode: r.code, devMode: true });
+    return sendJSON(res, 502, { ok: false, error: "Could not send the email. Please try again." });
   });
 }
 function handleAuthVerifyOtp(data, res) {
@@ -1232,9 +1262,10 @@ function handleAuthForgotSendOtp(data, res) {
   if (!r.ok) return sendJSON(res, 400, { ok: false, error: r.error, waitSec: r.waitSec || 0 });
   sendOtpEmail(email, r.code, "forgot").then(function(result){
     if (result.sent) return sendJSON(res, 200, { ok: true, sent: true });
-    return sendJSON(res, 200, { ok: true, sent: false, devCode: result.devCode || r.code, devMode: true });
+    if (result.devCode) return sendJSON(res, 200, { ok: true, sent: false, devCode: result.devCode, devMode: true });
+    return sendJSON(res, 502, { ok: false, error: "Could not send the email. Please check the email address and try again." });
   }).catch(function(){
-    return sendJSON(res, 200, { ok: true, sent: false, devCode: r.code, devMode: true });
+    return sendJSON(res, 502, { ok: false, error: "Could not send the email. Please try again." });
   });
 }
 function handleAuthResetPassword(data, res) {
