@@ -356,6 +356,215 @@ function vipStatus(u){ // V94: active = expiresAt future mein; expired = record 
   return { status: active ? "active" : "expired", planId: u.vip.planId || "", planName: u.vip.planName || "", since: u.vip.since || "", expiresAt: u.vip.expiresAt || "" };
 }
 
+
+// ===== V97: App Settings & Control Center — ASAL backend (koi fake data nahi) =====
+// Teen NAYE stores (DATA_DIR, backup mein bhi — neeche backup list dekhein):
+// app-settings.json (general/maintenance/version/features/support), legal.json
+// (4 docs + revisions), settings-log.json (append-only activity log, cap 5000).
+// Atomicity = Node single-threaded synchronous load-mutate-save per request (koi alag lock nahi).
+const APP_SETTINGS_FILE = path.join(DATA_DIR, "app-settings.json");
+const LEGAL_FILE = path.join(DATA_DIR, "legal.json");
+const SETTINGS_LOG_FILE = path.join(DATA_DIR, "settings-log.json");
+const FEATURE_KEYS = ["liveStreaming", "publicChat", "privateChat", "gifts", "vip", "profile", "follow", "notifications"];
+const LEGAL_TYPES = ["privacy", "terms", "guidelines", "safety"];
+const PRIVACY_SEED = "Chai Live stores your account name, a scrambled password, your coins, beans, gifts, followers and level on the app server so your account survives restarts. Your location (city and country) is saved ONLY when you turn Location on yourself, and it is hidden again when you turn it off. A private account hides your location and your followers / following lists from other users. Blocked users can't send you chat messages or join your live. Reports are used only to keep the app safe. Your live video is never recorded or saved on the server.";
+const TERMS_SEED = "By using Chai Live you agree to be kind and respectful in live rooms and chat. You must not share hateful, violent or sexual content, spam, or anyone else's private information. Gifts and coins are virtual items for fun — they have no cash value and cannot be withdrawn. Live video is never recorded by the app. Breaking these terms can lead to your account being blocked. Chai Live may update these terms at any time.";
+const GUIDELINES_SEED = "Chai Live is a friendly community. Be kind to hosts and guests. No hate speech, no harassment, no spam, no adult content, and no sharing of personal information (phone numbers, addresses, passwords). Respect the host's room rules. If you see something wrong, report it from the user's profile. Repeated violations lead to blocks.";
+function defaultAppSettings(){
+  const feats = {}; FEATURE_KEYS.forEach(function(k){ feats[k] = true; });
+  return {
+    general: { appName: "Chai Live", description: "", logoUrl: "", supportEmail: "", website: "", socials: { facebook: "", instagram: "", youtube: "", tiktok: "" } },
+    maintenance: { enabled: false, message: "Chai Live is under maintenance. Please try again soon.", startAt: null, endAt: null, tz: "" },
+    version: { latest: "v96", minimum: "v90", announcement: "", updateUrl: "", forceUpdate: false },
+    features: feats,
+    support: { supportEmail: "", helpCenterUrl: "", reportContact: "", socials: { facebook: "", instagram: "", youtube: "", tiktok: "" }, faq: [
+      { q: "How do I go live?", a: "Tap Go Live in the bottom bar, write a title, choose a mode (Multi-guest, LIVE or Audio) and tap Go Live. Your room appears in everyone's Home feed." },
+      { q: "How do I earn coins?", a: "You get 500 free coins every day from your Profile (Daily Task / Recharge). New accounts start with 5,000 coins." },
+      { q: "How do gifts and beans work?", a: "Send gifts in a live room with coins. The host earns beans equal to the gift value, plus XP." },
+      { q: "Why can't I hear a guest?", a: "Check that your mic is on and the guest's mic is on. If a guest is muted by the host, they cannot unmute themselves." },
+      { q: "How do I change my photo?", a: "Tap the camera button on your profile picture, or Edit Profile → Change Photo." },
+      { q: "How do I report someone?", a: "Open their profile → Report, or use Settings → Reports to see reports you sent." }
+    ] }
+  };
+}
+function loadAppSettings(){ try { const o = JSON.parse(fs.readFileSync(APP_SETTINGS_FILE, "utf8")); if (o && typeof o === "object") { const d = defaultAppSettings(); ["general", "maintenance", "version", "features", "support"].forEach(function(sec){ if (o[sec] && typeof o[sec] === "object") { Object.keys(d[sec]).forEach(function(k){ if (o[sec][k] !== undefined) d[sec][k] = o[sec][k]; }); } }); if (o.general && o.general.socials) d.general.socials = Object.assign(d.general.socials, o.general.socials); if (o.support && o.support.socials) d.support.socials = Object.assign(d.support.socials, o.support.socials); return d; } } catch (e) {} return defaultAppSettings(); }
+function saveAppSettings(obj){ try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(APP_SETTINGS_FILE, JSON.stringify(obj, null, 2)); return true; } catch (e) { console.error("app-settings.json save nahi hua:", e.message); return false; } }
+let appSettingsCache = loadAppSettings();
+if (!fs.existsSync(APP_SETTINGS_FILE)) saveAppSettings(appSettingsCache);
+function seedLegal(){
+  const now = new Date().toISOString();
+  function doc(text){ return { current: { text: text, version: 1, publishedAt: now, publishedBy: "system (seeded from the app's existing policy text)" }, revisions: [{ version: 1, text: text, publishedAt: now, publishedBy: "system (seeded from the app's existing policy text)" }] }; }
+  return { privacy: doc(PRIVACY_SEED), terms: doc(TERMS_SEED), guidelines: doc(GUIDELINES_SEED), safety: doc(GUIDELINES_SEED) };
+}
+function loadLegal(){ try { const o = JSON.parse(fs.readFileSync(LEGAL_FILE, "utf8")); if (o && typeof o === "object" && o.privacy && o.terms && o.guidelines && o.safety) return o; } catch (e) {} return seedLegal(); }
+function saveLegal(obj){ try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(LEGAL_FILE, JSON.stringify(obj, null, 2)); return true; } catch (e) { console.error("legal.json save nahi hua:", e.message); return false; } }
+let legalCache = loadLegal();
+if (!fs.existsSync(LEGAL_FILE)) saveLegal(legalCache);
+function loadSettingsLog(){ try { const l = JSON.parse(fs.readFileSync(SETTINGS_LOG_FILE, "utf8")); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+function saveSettingsLog(list){ try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(SETTINGS_LOG_FILE, JSON.stringify(list, null, 2)); return true; } catch (e) { console.error("settings-log.json save nahi hua:", e.message); return false; } }
+function logSettingChange(setting, prevValue, newValue, by, result){
+  try {
+    const logs = loadSettingsLog();
+    logs.push({ id: "setlog_" + Date.now().toString(36) + Math.floor(Math.random() * 100000).toString(36), setting: setting, prevValue: (prevValue === undefined ? null : prevValue), newValue: (newValue === undefined ? null : newValue), by: by || "", time: new Date().toISOString(), result: result });
+    if (logs.length > 5000) logs.splice(0, logs.length - 5000);
+    return saveSettingsLog(logs);
+  } catch (e) { console.error("settings log nahi hua:", e.message); return false; }
+}
+// --- V97 helpers ---
+function parseVersionNum(v){ if (typeof v !== "string") return null; const m = v.trim().match(/^v?(\d+)$/i); if (!m) return null; const n = parseInt(m[1], 10); return Number.isFinite(n) ? n : null; }
+function maintenanceActive(){ const m = appSettingsCache.maintenance || {}; if (!m.enabled) return false; const now = Date.now(); if (m.startAt) { const st = new Date(m.startAt).getTime(); if (!Number.isFinite(st) || now < st) return false; } if (m.endAt) { const en = new Date(m.endAt).getTime(); if (!Number.isFinite(en) || now > en) return false; } return true; }
+function maintenanceInfo(){ const m = appSettingsCache.maintenance || {}; return { enabled: !!m.enabled, message: m.message || "", startAt: m.startAt || null, endAt: m.endAt || null, activeNow: maintenanceActive() }; }
+function isOwnerKey(users, key){ if (!key) return false; if (String(key).toLowerCase() === APP_OWNER) return true; const u = users && users[key]; return !!(u && typeof u.email === "string" && u.email.toLowerCase() === OWNER_EMAIL); }
+function maintenanceBlockFor(users, key){ if (!maintenanceActive()) return null; if (isOwnerKey(users, key)) return null; return (appSettingsCache.maintenance && appSettingsCache.maintenance.message) || "Chai Live is under maintenance. Please try again soon."; }
+function featureOn(name){ return !!(appSettingsCache.features && appSettingsCache.features[name] !== false); }
+function isHttpsUrl(v){ return typeof v === "string" && /^https:\/\/[^\s/$.?#].[^\s]*$/i.test(v.trim()); }
+function isDataImage(v){ return typeof v === "string" && v.indexOf("data:image/") === 0 && v.length <= 200000; }
+function isValidIanaTz(tz){ if (!tz) return true; try { Intl.DateTimeFormat(undefined, { timeZone: tz }); return true; } catch (e) { return false; } }
+function sanitizeLegalHtml(text){
+  let t = String(text || "");
+  t = t.replace(/<script[\s\S]*?<\/script\s*>/gi, "");
+  t = t.replace(/<style[\s\S]*?<\/style\s*>/gi, "");
+  t = t.replace(/\son\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+  t = t.replace(/javascript\s*:/gi, "");
+  const allowed = { b: 1, i: 1, u: 1, p: 1, br: 1, ul: 1, ol: 1, li: 1, strong: 1, em: 1 };
+  t = t.replace(/<\/?([a-zA-Z][a-zA-Z0-9]*)[^>]*>/g, function(m, tag){ const k = tag.toLowerCase(); if (!allowed[k]) return ""; return (m.charAt(1) === "/" ? "</" + k + ">" : (k === "br" ? "<br>" : "<" + k + ">")); });
+  return t;
+}
+function validateSettingsSection(section, values){
+  if (!values || typeof values !== "object" || Array.isArray(values)) return "Invalid values.";
+  const v = values;
+  function badEmail(x){ return x !== "" && !isValidEmail(x); }
+  function badUrl(x){ return x !== "" && !isHttpsUrl(x); }
+  if (section === "general") {
+    if (v.appName !== undefined && (typeof v.appName !== "string" || v.appName.trim().length < 1 || v.appName.trim().length > 60)) return "App name must be 1–60 characters.";
+    if (v.description !== undefined && (typeof v.description !== "string" || v.description.length > 300)) return "Description must be 300 characters or less.";
+    if (v.logoUrl !== undefined && v.logoUrl !== "" && !(isDataImage(v.logoUrl) || isHttpsUrl(v.logoUrl))) return "Logo must be an image under 200KB or an https:// URL.";
+    if (v.supportEmail !== undefined && badEmail(v.supportEmail)) return "Support email is not a valid email address.";
+    if (v.website !== undefined && badUrl(v.website)) return "Website must be an https:// URL.";
+    if (v.socials !== undefined) { if (typeof v.socials !== "object" || Array.isArray(v.socials)) return "Social links are invalid."; const keys = Object.keys(v.socials); if (keys.some(function(k){ return ["facebook", "instagram", "youtube", "tiktok"].indexOf(k) === -1; })) return "Unknown social link."; if (keys.some(function(k){ return badUrl(v.socials[k]); })) return "Social links must be https:// URLs."; }
+  } else if (section === "maintenance") {
+    if (v.message !== undefined && (typeof v.message !== "string" || v.message.length > 500)) return "Maintenance message must be 500 characters or less.";
+    if (v.startAt !== undefined && v.startAt !== null && v.startAt !== "" && !Number.isFinite(new Date(v.startAt).getTime())) return "Start time is not a valid date.";
+    if (v.endAt !== undefined && v.endAt !== null && v.endAt !== "" && !Number.isFinite(new Date(v.endAt).getTime())) return "End time is not a valid date.";
+    const st = (v.startAt !== undefined ? v.startAt : appSettingsCache.maintenance.startAt); const en = (v.endAt !== undefined ? v.endAt : appSettingsCache.maintenance.endAt);
+    if (st && en && new Date(en).getTime() <= new Date(st).getTime()) return "End time must be after the start time.";
+    if (v.tz !== undefined && typeof v.tz === "string" && !isValidIanaTz(v.tz)) return "Timezone is not a valid IANA name.";
+    if (v.enabled !== undefined && typeof v.enabled !== "boolean") return "Maintenance enabled must be true or false.";
+  } else if (section === "version") {
+    const latest = (v.latest !== undefined ? v.latest : appSettingsCache.version.latest);
+    const minimum = (v.minimum !== undefined ? v.minimum : appSettingsCache.version.minimum);
+    if (v.latest !== undefined && parseVersionNum(v.latest) === null) return "Latest version must look like v97 (a number with an optional v).";
+    if (v.minimum !== undefined && parseVersionNum(v.minimum) === null) return "Minimum version must look like v90 (a number with an optional v).";
+    if (parseVersionNum(minimum) > parseVersionNum(latest)) return "Minimum version cannot be greater than the latest version.";
+    if (v.updateUrl !== undefined && v.updateUrl !== "" && !isHttpsUrl(v.updateUrl)) return "Update URL must be an https:// URL.";
+    if (v.announcement !== undefined && (typeof v.announcement !== "string" || v.announcement.length > 500)) return "Announcement must be 500 characters or less.";
+    if (v.forceUpdate !== undefined && typeof v.forceUpdate !== "boolean") return "Force update must be true or false.";
+  } else if (section === "features") {
+    const keys = Object.keys(v);
+    if (keys.some(function(k){ return FEATURE_KEYS.indexOf(k) === -1; })) return "Unknown feature flag.";
+    if (keys.some(function(k){ return typeof v[k] !== "boolean"; })) return "Feature flags must be true or false.";
+  } else if (section === "support") {
+    if (v.supportEmail !== undefined && badEmail(v.supportEmail)) return "Support email is not a valid email address.";
+    if (v.helpCenterUrl !== undefined && badUrl(v.helpCenterUrl)) return "Help Center URL must be an https:// URL.";
+    if (v.reportContact !== undefined && v.reportContact !== "" && !(isValidEmail(v.reportContact) || isHttpsUrl(v.reportContact))) return "Report contact must be a valid email or an https:// URL.";
+    if (v.socials !== undefined) { if (typeof v.socials !== "object" || Array.isArray(v.socials)) return "Social links are invalid."; const keys = Object.keys(v.socials); if (keys.some(function(k){ return ["facebook", "instagram", "youtube", "tiktok"].indexOf(k) === -1; })) return "Unknown social link."; if (keys.some(function(k){ return badUrl(v.socials[k]); })) return "Social links must be https:// URLs."; }
+    if (v.faq !== undefined) { if (!Array.isArray(v.faq) || v.faq.length > 50) return "FAQ list is invalid."; for (let i = 0; i < v.faq.length; i++) { const f = v.faq[i]; if (!f || typeof f.q !== "string" || f.q.trim().length < 1 || f.q.length > 200) return "Each FAQ question must be 1–200 characters."; if (typeof f.a !== "string" || f.a.trim().length < 1 || f.a.length > 1000) return "Each FAQ answer must be 1–1000 characters."; } }
+  } else return "Unknown settings section.";
+  return null;
+}
+function publicAppConfig(){
+  const s = appSettingsCache;
+  return { appName: s.general.appName, description: s.general.description, logoUrl: s.general.logoUrl, supportEmail: s.general.supportEmail, website: s.general.website, socials: s.general.socials, helpCenterUrl: s.support.helpCenterUrl, reportContact: s.support.reportContact, supportSocials: s.support.socials, faq: s.support.faq, maintenance: maintenanceInfo(), version: { latest: s.version.latest, minimum: s.version.minimum, announcement: s.version.announcement, updateUrl: s.version.updateUrl, forceUpdate: !!s.version.forceUpdate }, features: s.features };
+}
+function handleAppConfig(req, res){ sendJSON(res, 200, { ok: true, config: publicAppConfig() }); }
+function handleGetLegal(req, res){
+  const q = req.url.includes("?") ? req.url.split("?")[1] : "";
+  const type = (new URLSearchParams(q).get("type") || "").trim().toLowerCase();
+  if (LEGAL_TYPES.indexOf(type) === -1) return sendJSON(res, 400, { ok: false, error: "Unknown document type. Use privacy, terms, guidelines or safety." });
+  const d = legalCache[type];
+  sendJSON(res, 200, { ok: true, type: type, text: d.current.text, version: d.current.version, publishedAt: d.current.publishedAt });
+}
+function handleVersionCheck(req, res){
+  const q = req.url.includes("?") ? req.url.split("?")[1] : "";
+  const clientRaw = (new URLSearchParams(q).get("v") || "").trim();
+  const client = parseVersionNum(clientRaw);
+  if (client === null) return sendJSON(res, 400, { ok: false, error: "Client version must look like v97." });
+  const latest = parseVersionNum(appSettingsCache.version.latest);
+  const minimum = parseVersionNum(appSettingsCache.version.minimum);
+  const updateAvailable = client < latest;
+  const updateRequired = !!(appSettingsCache.version.forceUpdate && client < minimum);
+  sendJSON(res, 200, { ok: true, latest: appSettingsCache.version.latest, minimum: appSettingsCache.version.minimum, announcement: appSettingsCache.version.announcement, updateUrl: appSettingsCache.version.updateUrl, forceUpdate: !!appSettingsCache.version.forceUpdate, clientVersion: clientRaw, updateAvailable: updateAvailable, updateRequired: updateRequired });
+}
+function handleAdminSettingsGet(req, res){
+  if (!requireAdminToken(req, null, res)) return;
+  sendJSON(res, 200, { ok: true, settings: appSettingsCache });
+}
+function handleAdminSettingsSave(data, res){
+  const session = requireAdminToken(null, data, res);
+  if (!session) return;
+  const section = typeof data.section === "string" ? data.section.trim() : "";
+  const values = data.values;
+  if (["general", "maintenance", "version", "features", "support"].indexOf(section) === -1) return sendJSON(res, 400, { ok: false, error: "Unknown settings section." });
+  const err = validateSettingsSection(section, values);
+  if (err) {
+    if (values && typeof values === "object") Object.keys(values).forEach(function(k){ logSettingChange(section + "." + k, appSettingsCache[section] ? appSettingsCache[section][k] : null, values[k], session.email, "failed: " + err); });
+    else logSettingChange(section, null, null, session.email, "failed: " + err);
+    return sendJSON(res, 400, { ok: false, error: err });
+  }
+  const prev = JSON.parse(JSON.stringify(appSettingsCache[section]));
+  Object.keys(values).forEach(function(k){
+    if (k === "socials" && typeof values[k] === "object") appSettingsCache[section][k] = Object.assign({}, appSettingsCache[section][k] || {}, values[k]);
+    else appSettingsCache[section][k] = values[k];
+  });
+  if (!saveAppSettings(appSettingsCache)) { appSettingsCache[section] = prev; return sendJSON(res, 500, { ok: false, error: "Could not save — please try again." }); }
+  Object.keys(values).forEach(function(k){
+    const oldV = (k === "socials") ? prev[k] : prev[k];
+    const newV = appSettingsCache[section][k];
+    if (JSON.stringify(oldV) !== JSON.stringify(newV)) logSettingChange(section + "." + k, oldV, newV, session.email, "saved");
+  });
+  sendJSON(res, 200, { ok: true, settings: appSettingsCache });
+}
+function handleAdminSettingsLog(req, res){
+  if (!requireAdminToken(req, null, res)) return;
+  const q = req.url.includes("?") ? req.url.split("?")[1] : "";
+  const params = new URLSearchParams(q);
+  const setting = (params.get("setting") || "").trim().toLowerCase();
+  const admin = (params.get("admin") || "").trim().toLowerCase();
+  const date = (params.get("date") || "").trim();
+  let limit = parseInt(params.get("limit") || "50", 10); if (!Number.isFinite(limit) || limit < 1) limit = 50; if (limit > 200) limit = 200;
+  let offset = parseInt(params.get("offset") || "0", 10); if (!Number.isFinite(offset) || offset < 0) offset = 0;
+  let list = loadSettingsLog().slice().reverse();
+  if (setting) list = list.filter(function(x){ return x && String(x.setting || "").toLowerCase().indexOf(setting) !== -1; });
+  if (admin) list = list.filter(function(x){ return x && String(x.by || "").toLowerCase().indexOf(admin) !== -1; });
+  if (date) list = list.filter(function(x){ return x && String(x.time || "").slice(0, 10) === date; });
+  sendJSON(res, 200, { ok: true, log: list.slice(offset, offset + limit), total: list.length });
+}
+function handleAdminLegalGet(req, res){
+  if (!requireAdminToken(req, null, res)) return;
+  const docs = {};
+  LEGAL_TYPES.forEach(function(t){ docs[t] = { current: legalCache[t].current, revisions: legalCache[t].revisions.slice().reverse() }; });
+  sendJSON(res, 200, { ok: true, docs: docs });
+}
+function handleAdminLegalSave(data, res){
+  const session = requireAdminToken(null, data, res);
+  if (!session) return;
+  const type = typeof data.type === "string" ? data.type.trim().toLowerCase() : "";
+  const raw = typeof data.text === "string" ? data.text : "";
+  if (LEGAL_TYPES.indexOf(type) === -1) return sendJSON(res, 400, { ok: false, error: "Unknown document type." });
+  if (raw.trim().length < 1 || raw.length > 20000) return sendJSON(res, 400, { ok: false, error: "Legal text must be 1–20,000 characters." });
+  const clean = sanitizeLegalHtml(raw).trim();
+  if (!clean) return sendJSON(res, 400, { ok: false, error: "Legal text is empty after cleaning." });
+  const doc = legalCache[type];
+  const version = (doc.current.version || 1) + 1;
+  const now = new Date().toISOString();
+  const entry = { version: version, text: clean, publishedAt: now, publishedBy: session.email };
+  doc.current = entry;
+  doc.revisions.push(entry);
+  if (!saveLegal(legalCache)) { doc.revisions.pop(); doc.current = doc.revisions[doc.revisions.length - 1]; return sendJSON(res, 500, { ok: false, error: "Could not save — please try again." }); }
+  logSettingChange("legal." + type, version - 1, version, session.email, "saved");
+  sendJSON(res, 200, { ok: true, type: type, current: entry, revisions: doc.revisions.slice().reverse() });
+}
+
 // ===== V96: Notifications & Announcements — ASAL in-app system (push NAHI hai) =====
 // Push notifications configure nahi hain aur V96 mein deliver nahi hoti (koi FCM/VAPID/
 // device-token infra maujood nahi — README mein "What push needs" dekhein). Ye system
@@ -541,6 +750,7 @@ function notifCampaignPublic(c){
 function handleAdminNotifPreview(data, res){
   const session = requireAdminToken(null, data, res);
   if (!session) return;
+  if (!featureOn("notifications")) return sendJSON(res, 503, { ok: false, error: "Notifications are turned off by the admin — no new announcements.", featureOff: "notifications" }); // V97
   const audience = (data && data.audience && typeof data.audience === "object") ? data.audience : { type: "all" };
   const r = resolveNotificationAudience(audience, loadUsers());
   sendJSON(res, 200, { ok: true, count: r.recipients.length, skippedBanned: r.skippedBanned, skippedOptOut: r.skippedOptOut, skippedDeactivated: r.skippedDeactivated, totalUsers: r.totalUsers, unresolved: r.unresolved });
@@ -548,6 +758,7 @@ function handleAdminNotifPreview(data, res){
 function handleAdminNotifCreate(data, res){
   const session = requireAdminToken(null, data, res);
   if (!session) return;
+  if (!featureOn("notifications")) return sendJSON(res, 503, { ok: false, error: "Notifications are turned off by the admin — no new announcements.", featureOff: "notifications" }); // V97
   const err = validateNotifContent(data || {});
   if (err) return sendJSON(res, 400, { ok: false, error: err });
   const mode = data.mode === "schedule" ? "schedule" : "now";
@@ -896,6 +1107,7 @@ function readBody(req) {
 
 // v24: Profile photo upload — client 256px JPEG bhejta hai, file /data/avatars mein.
 function handleAvatar(data, res) {
+  if (!featureOn("profile")) return sendJSON(res, 503, { ok: false, error: "Profile editing is turned off by the admin.", featureOff: "profile" }); // V97
   const name = cleanName(data.name);
   if (!name) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
   const image = typeof data.image === "string" ? data.image : "";
@@ -943,6 +1155,7 @@ function handleGetCover(req, res) {
 
 // v73: Bio update karna (max 150 chars).
 function handleBio(data, res) {
+  if (!featureOn("profile")) return sendJSON(res, 503, { ok: false, error: "Profile editing is turned off by the admin.", featureOff: "profile" }); // V97
   const name = cleanName(data.name);
   const bio = typeof data.bio === "string" ? data.bio.slice(0, 150) : "";
   if (!name) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
@@ -957,6 +1170,7 @@ function handleBio(data, res) {
 
 // v76: Edit Profile — display name + bio + ONE-TIME User ID change. Sab kuch backend se enforce hota hai.
 function handleProfileUpdate(data, res) {
+  if (!featureOn("profile")) return sendJSON(res, 503, { ok: false, error: "Profile editing is turned off by the admin.", featureOff: "profile" }); // V97
   const name = cleanName(data.name);
   if (!name) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
   const users = loadUsers();
@@ -989,6 +1203,7 @@ function handleProfileUpdate(data, res) {
 
 // v73: Cover photo upload (avatar jaisa — 1200x400 tak resize client karta hai).
 function handleCover(data, res) {
+  if (!featureOn("profile")) return sendJSON(res, 503, { ok: false, error: "Profile editing is turned off by the admin.", featureOff: "profile" }); // V97
   const name = cleanName(data.name);
   if (!name) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
   const image = typeof data.image === "string" ? data.image : "";
@@ -1134,6 +1349,7 @@ function handleGetDM(req, res) {
 
 // v73: DM bhejna (sirf real accounts ko; blocked users ko nahi).
 function handleDM(data, res) {
+  if (!featureOn("privateChat")) return sendJSON(res, 503, { ok: false, error: "Private messages are turned off by the admin.", featureOff: "privateChat" }); // V97
   const from = cleanName(data.from);
   const to = cleanName(data.to);
   const text = typeof data.text === "string" ? data.text.trim().slice(0, 500) : "";
@@ -1370,6 +1586,7 @@ function handleGetReferral(req, res) {
 }
 function handleRegister(data, res) {
   const name = typeof data.name === "string" ? data.name.trim() : "";
+  if (maintenanceActive() && name.toLowerCase() !== APP_OWNER) return sendJSON(res, 503, { ok: false, error: (appSettingsCache.maintenance && appSettingsCache.maintenance.message) || "Chai Live is under maintenance. Please try again soon.", maintenance: true }); // V97: maintenance mein naye signups band (owner kabhi band nahi)
   const password = typeof data.password === "string" ? data.password : "";
   if (!name) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
   if (name.length > 30) return sendJSON(res, 400, { ok: false, error: "Name must be 30 characters or less." });
@@ -1399,6 +1616,7 @@ function handleLogin(data, res) {
   if (sweepExpiredBans(users)) saveUsers(users); // V93: temp ban ki expiry — banned check se pehle
   const key = Object.keys(users).find((k) => k.toLowerCase() === name.toLowerCase());
   if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name — please sign up first." });
+  const _mb = maintenanceBlockFor(users, key); if (_mb) return sendJSON(res, 503, { ok: false, error: _mb, maintenance: true }); // V97: maintenance — owner kabhi band nahi
   if (!verifyPassword(password, users[key].pass)) { // V76-new: scrypt + legacy SHA-256 dono verify
     return sendJSON(res, 400, { ok: false, error: "Wrong password." });
   }
@@ -1492,7 +1710,7 @@ function backupDatabase() {
     const stamp = today + "-" + new Date().toISOString().slice(11, 19).replace(/:/g, "");
     const dir = path.join(BACKUP_DIR, stamp);
     fs.mkdirSync(dir, { recursive: true });
-    ["users.json", "blocks.json", "reports.json", "gifts.json", "daily.json", "lives.json", "dms.json", "transactions.json", "tickets.json", "schedules.json", "otps.json", "admin.json", "admin-sessions.json", "moderation.json", "gift-catalog.json", "vip-plans.json", "notifications.json", "notification-inbox.json"].forEach((f) => { // V93: moderation log bhi backup mein; V94: gift catalog + VIP plans bhi; V96: notifications + inbox bhi
+    ["users.json", "blocks.json", "reports.json", "gifts.json", "daily.json", "lives.json", "dms.json", "transactions.json", "tickets.json", "schedules.json", "otps.json", "admin.json", "admin-sessions.json", "moderation.json", "gift-catalog.json", "vip-plans.json", "notifications.json", "notification-inbox.json", "app-settings.json", "legal.json", "settings-log.json"].forEach((f) => { // V93: moderation log bhi backup mein; V94: gift catalog + VIP plans bhi; V96: notifications + inbox bhi; V97: app settings + legal + settings log bhi
       const src = path.join(DATA_DIR, f);
       if (fs.existsSync(src)) { try { fs.copyFileSync(src, path.join(dir, f)); } catch (e) {} }
     });
@@ -1754,6 +1972,7 @@ function handleAuthCheckIdentifier(data, res) {
 function handleAuthSendOtp(data, res) {
   const email = cleanEmail(data.email);
   const purpose = typeof data.purpose === "string" ? data.purpose : "";
+  if (maintenanceActive() && email !== OWNER_EMAIL) { const _u = loadUsers(); const _k = emailTakenBy(_u, email); if (!isOwnerKey(_u, _k)) return sendJSON(res, 503, { ok: false, error: (appSettingsCache.maintenance && appSettingsCache.maintenance.message) || "Chai Live is under maintenance. Please try again soon.", maintenance: true }); } // V97: maintenance mein OTP band (owner kabhi band nahi)
   if (!isValidEmail(email)) return sendJSON(res, 400, { ok: false, error: "Please enter a valid email address." });
   const users = loadUsers();
   if (purpose === "signup" && emailTakenBy(users, email)) return sendJSON(res, 400, { ok: false, error: "This email is already registered — please log in instead." });
@@ -1781,6 +2000,7 @@ function handleAuthVerifyOtp(data, res) {
 }
 function handleAuthSignup(data, res) {
   const email = cleanEmail(data.email);
+  if (maintenanceActive() && email !== OWNER_EMAIL) return sendJSON(res, 503, { ok: false, error: (appSettingsCache.maintenance && appSettingsCache.maintenance.message) || "Chai Live is under maintenance. Please try again soon.", maintenance: true }); // V97: maintenance mein signup band
   const password = typeof data.password === "string" ? data.password : "";
   const confirm = typeof data.confirmPassword === "string" ? data.confirmPassword : "";
   const displayName = typeof data.displayName === "string" ? data.displayName.trim() : "";
@@ -1822,6 +2042,7 @@ function handleAuthLogin(data, res) {
   if (sweepExpiredBans(users)) saveUsers(users); // V93: temp ban ki expiry — banned check se pehle
   const key = findUserByEmailOrName(users, identifier);
   if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this email or username — please sign up first." });
+  const _mb2 = maintenanceBlockFor(users, key); if (_mb2) return sendJSON(res, 503, { ok: false, error: _mb2, maintenance: true }); // V97: maintenance — owner kabhi band nahi
   if (!verifyPassword(password, users[key].pass)) return sendJSON(res, 400, { ok: false, error: "Wrong password." });
   if (users[key].deactivated) return sendJSON(res, 400, { ok: false, error: "This account is deactivated. Contact support to reactivate it." });
   if (users[key].banned) return sendJSON(res, 400, { ok: false, error: "This account has been banned by the admin." });
@@ -1832,6 +2053,7 @@ function handleAuthLogin(data, res) {
 }
 function handleAuthForgotSendOtp(data, res) {
   const email = cleanEmail(data.email);
+  if (maintenanceActive() && email !== OWNER_EMAIL) { const _u = loadUsers(); const _k = emailTakenBy(_u, email); if (!isOwnerKey(_u, _k)) return sendJSON(res, 503, { ok: false, error: (appSettingsCache.maintenance && appSettingsCache.maintenance.message) || "Chai Live is under maintenance. Please try again soon.", maintenance: true }); } // V97: maintenance mein forgot-OTP band
   if (!isValidEmail(email)) return sendJSON(res, 400, { ok: false, error: "Please enter a valid email address." });
   const users = loadUsers();
   if (!emailTakenBy(users, email)) return sendJSON(res, 400, { ok: false, error: "No account with this email. Please check the email or sign up first." });
@@ -1847,6 +2069,7 @@ function handleAuthForgotSendOtp(data, res) {
 }
 function handleAuthResetPassword(data, res) {
   const email = cleanEmail(data.email);
+  if (maintenanceActive() && email !== OWNER_EMAIL) { const _u = loadUsers(); const _k = emailTakenBy(_u, email); if (!isOwnerKey(_u, _k)) return sendJSON(res, 503, { ok: false, error: (appSettingsCache.maintenance && appSettingsCache.maintenance.message) || "Chai Live is under maintenance. Please try again soon.", maintenance: true }); } // V97: maintenance mein password reset band
   const verifyToken = typeof data.verifyToken === "string" ? data.verifyToken : "";
   const newPassword = typeof data.newPassword === "string" ? data.newPassword : "";
   const confirm = typeof data.confirmPassword === "string" ? data.confirmPassword : "";
@@ -1914,12 +2137,14 @@ function handleAuthGoogle(data, res) {
     const users = loadUsers();
     const key = emailTakenBy(users, v.email);
     if (key) {
+      const _mbg = maintenanceBlockFor(users, key); if (_mbg) return sendJSON(res, 503, { ok: false, error: _mbg, maintenance: true }); // V97: maintenance — owner kabhi band nahi
       if (users[key].banned) return sendJSON(res, 400, { ok: false, error: "This account has been banned by the admin." });
       if (users[key].deactivated) return sendJSON(res, 400, { ok: false, error: "This account is deactivated. Contact support to reactivate it." });
       normalizeUser(users[key], users);
       users[key].lastSeen = Date.now(); saveUsers(users);
       return sendJSON(res, 200, { ok: true, existing: true, name: key, id: users[key].id, displayName: (users[key].displayName && users[key].displayName.trim()) ? users[key].displayName : key });
     }
+    if (maintenanceActive() && v.email.toLowerCase() !== OWNER_EMAIL) return sendJSON(res, 503, { ok: false, error: (appSettingsCache.maintenance && appSettingsCache.maintenance.message) || "Chai Live is under maintenance. Please try again soon.", maintenance: true }); // V97: maintenance mein naya Google signup band
     return sendJSON(res, 200, { ok: true, needsSetup: true, email: v.email, googleName: v.name, googlePicture: v.picture });
   }).catch(function(){ return sendJSON(res, 500, { ok: false, error: "Google sign-in failed. Please try again." }); });
 }
@@ -1937,6 +2162,7 @@ function handleAuthGoogleComplete(data, res) {
   if (userId && !isValidChosenId(userId)) return sendJSON(res, 400, { ok: false, error: "User ID must be 3–20 English letters and/or numbers only." });
   verifyGoogleIdToken(idToken).then(function(v){
     if (!v.ok) return sendJSON(res, 400, { ok: false, error: v.error });
+    if (maintenanceActive() && v.email.toLowerCase() !== OWNER_EMAIL) return sendJSON(res, 503, { ok: false, error: (appSettingsCache.maintenance && appSettingsCache.maintenance.message) || "Chai Live is under maintenance. Please try again soon.", maintenance: true }); // V97: maintenance mein Google signup band
     const users = loadUsers();
     if (emailTakenBy(users, v.email) || findUserKey(users, v.email)) return sendJSON(res, 400, { ok: false, error: "This Google account is already registered — please log in instead." });
     if (userId && chosenIdTaken(users, userId)) return sendJSON(res, 400, { ok: false, error: "This User ID is already taken — please choose another one." });
@@ -2347,6 +2573,7 @@ function handleAdminVipUsers(req, res) {
 function handleAdminVipGrant(data, res) {
   const session = requireAdminToken(null, data, res);
   if (!session) return;
+  if (!featureOn("vip")) return sendJSON(res, 503, { ok: false, error: "VIP is turned off by the admin — no new VIP grants.", featureOff: "vip" }); // V97
   const target = cleanName(data.target);
   const planId = typeof data.planId === "string" ? data.planId.trim().toLowerCase() : "";
   const reason = typeof data.reason === "string" ? data.reason.trim().slice(0, 200) : "";
@@ -2812,6 +3039,7 @@ function handleClaimCoins(data, res) {
 // v12: Gift bhejna — sender ke coins kat te hain, host ke beans barhte hain.
 // Demo hosts (Ayesha Khan waghera) asal user nahi hote — un ko gift nahi bhej sakte.
 function handleGift(data, res) {
+  if (!featureOn("gifts")) return sendJSON(res, 503, { ok: false, error: "Gifts are turned off by the admin.", featureOff: "gifts" }); // V97
   const from = cleanName(data.from);
   const to = cleanName(data.to);
   const gift = typeof data.gift === "string" ? data.gift.trim() : "";
@@ -2905,6 +3133,7 @@ function handleGetProfile(req, res) {
 
 // v13: Follow / Unfollow — dono taraf ki lists update hoti hain.
 function handleFollow(data, res, unfollow) {
+  if (!featureOn("follow")) return sendJSON(res, 503, { ok: false, error: "Following is turned off by the admin.", featureOff: "follow" }); // V97
   const from = cleanName(data.from);
   const to = cleanName(data.to);
   if (!from) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
@@ -3080,7 +3309,7 @@ function handleHeartbeat(data, res) {
 function handleRequest(req, res) {
   const url = req.url.split("?")[0];
 
-  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/profile" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim" || url === "/api/admin/ban" || url === "/api/admin/report-action" || url === "/api/auth/check-identifier" || url === "/api/auth/send-otp" || url === "/api/auth/verify-otp" || url === "/api/auth/signup" || url === "/api/auth/login" || url === "/api/auth/forgot-send-otp" || url === "/api/auth/reset-password" || url === "/api/auth/google" || url === "/api/auth/google-complete" || url === "/api/auth/link-email" || url === "/api/admin/setup" || url === "/api/admin/login" || url === "/api/admin/logout" || url === "/api/admin/reset-user-password" || url === "/api/admin/add-coins" || url === "/api/admin/deduct-coins" || url === "/api/admin/gift" || url === "/api/admin/vip-plan" || url === "/api/admin/vip-grant" || url === "/api/admin/vip-revoke" || url === "/api/admin/end-live" || url === "/api/admin/kick-participant" || url === "/api/admin/mute-participant" || url === "/api/admin/report-review" || url === "/api/admin/notifications/preview" || url === "/api/admin/notifications" || url === "/api/admin/notifications/cancel" || url === "/api/admin/notifications/retry" || url === "/api/notifications/read" || url === "/api/notifications/read-all")) { // V96: notifications
+  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/profile" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim" || url === "/api/admin/ban" || url === "/api/admin/report-action" || url === "/api/auth/check-identifier" || url === "/api/auth/send-otp" || url === "/api/auth/verify-otp" || url === "/api/auth/signup" || url === "/api/auth/login" || url === "/api/auth/forgot-send-otp" || url === "/api/auth/reset-password" || url === "/api/auth/google" || url === "/api/auth/google-complete" || url === "/api/auth/link-email" || url === "/api/admin/setup" || url === "/api/admin/login" || url === "/api/admin/logout" || url === "/api/admin/reset-user-password" || url === "/api/admin/add-coins" || url === "/api/admin/deduct-coins" || url === "/api/admin/gift" || url === "/api/admin/vip-plan" || url === "/api/admin/vip-grant" || url === "/api/admin/vip-revoke" || url === "/api/admin/end-live" || url === "/api/admin/kick-participant" || url === "/api/admin/mute-participant" || url === "/api/admin/report-review" || url === "/api/admin/notifications/preview" || url === "/api/admin/notifications" || url === "/api/admin/notifications/cancel" || url === "/api/admin/notifications/retry" || url === "/api/notifications/read" || url === "/api/notifications/read-all" || url === "/api/admin/settings" || url === "/api/admin/legal")) { // V96: notifications; V97: app settings + legal
     readBody(req).then((data) => {
       if (url === "/api/register") handleRegister(data, res);
       else if (url === "/api/login") handleLogin(data, res);
@@ -3139,6 +3368,8 @@ function handleRequest(req, res) {
       else if (url === "/api/admin/notifications/retry") handleAdminNotifRetry(data, res); // V96: failed retry (missing only)
       else if (url === "/api/notifications/read") handleNotifRead(data, res); // V96: mark one read
       else if (url === "/api/notifications/read-all") handleNotifReadAll(data, res); // V96: mark all read
+      else if (url === "/api/admin/settings") handleAdminSettingsSave(data, res); // V97: settings save (section-wise)
+      else if (url === "/api/admin/legal") handleAdminLegalSave(data, res); // V97: legal publish (new revision)
       else if (url === "/api/settings") handleSettings(data, res); // v73
       else handleReport(data, res);
     }).catch(() => sendJSON(res, 400, { ok: false, error: "Invalid data sent." }));
@@ -3185,6 +3416,12 @@ function handleRequest(req, res) {
   if (req.method === "GET" && url.startsWith("/api/admin/notifications-analytics")) { handleAdminNotifAnalytics(req, res); return; } // V96: notification analytics (real data only)
   if (req.method === "GET" && url.startsWith("/api/admin/notifications")) { if (url === "/api/admin/notifications" || url.startsWith("/api/admin/notifications?")) handleAdminNotifList(req, res); else sendJSON(res, 404, { ok: false, error: "Not found." }); return; } // V96: list + detail (?id=)
   if (req.method === "GET" && url.startsWith("/api/notifications/unread-count")) { handleNotifUnreadCount(req, res); return; } // V96: bell badge
+  if (req.method === "GET" && url === "/api/app-config") { handleAppConfig(req, res); return; } // V97: public app config (boot)
+  if (req.method === "GET" && url.startsWith("/api/legal")) { handleGetLegal(req, res); return; } // V97: public legal doc (?type=)
+  if (req.method === "GET" && url.startsWith("/api/version")) { handleVersionCheck(req, res); return; } // V97: version check (?v=v97)
+  if (req.method === "GET" && url.startsWith("/api/admin/settings-log")) { handleAdminSettingsLog(req, res); return; } // V97: settings activity log
+  if (req.method === "GET" && url.startsWith("/api/admin/legal")) { handleAdminLegalGet(req, res); return; } // V97: legal docs + revisions (admin)
+  if (req.method === "GET" && (url === "/api/admin/settings" || url.startsWith("/api/admin/settings?"))) { handleAdminSettingsGet(req, res); return; } // V97: full settings (admin)
   if (req.method === "GET" && url.startsWith("/api/notifications")) { handleGetUserNotifications(req, res); return; } // V96: user inbox
 
   if (req.method !== "GET") {
@@ -3486,6 +3723,8 @@ io.on("connection", (sock) => {
   sock.on("join room", (roomId) => {
     if (typeof roomId !== "string") return;
     if (!roomId.startsWith("live-")) return; // v19: real rooms only
+    if (!featureOn("liveStreaming")) { sock.emit("blocked", { room: roomId, message: "Live streaming is turned off by the admin." }); return; } // V97
+    { const _jn = (sock.data && sock.data.userName) || ""; if (maintenanceActive() && _jn.toLowerCase() !== APP_OWNER) { sock.emit("blocked", { room: roomId, message: (appSettingsCache.maintenance && appSettingsCache.maintenance.message) || "Chai Live is under maintenance." }); return; } } // V97: maintenance — naye joins band, owner kabhi band nahi
     // v8: live room mein join nahi — agar host ne joiner ko block kiya ho
     // ya joiner ne host ko block kiya ho.
     const live = liveRooms[roomId];
@@ -3543,6 +3782,7 @@ io.on("connection", (sock) => {
     if (!roomId || roomId !== joinedRoom) return; // sirf apne room mein bhej sakta hai
     if (!sock.rooms.has(roomId)) return; // v8: room se nikaale gaye (block) to message nahi
     if (!name || !text || text.length > 200) return;
+    if (!featureOn("publicChat")) { sock.emit("blocked", { room: roomId, message: "Public chat is turned off by the admin." }); return; } // V97
     // v73: chat band ho to sirf host likh sakta hai (announcements ke liye).
     const _live = liveRooms[roomId];
     if (_live && _live.chatOn === false && !(_live.hostId === sock.id || (_live.host && _live.host.toLowerCase() === name.toLowerCase()))) return;
@@ -3600,6 +3840,8 @@ io.on("connection", (sock) => {
 // ---- WebRTC signalling: sirf usi room ke andar, host <-> watcher ----
   sock.on("go live", (data) => {
     if (!data || typeof data !== "object") return;
+    if (!featureOn("liveStreaming")) { sock.emit("blocked", { room: (data && data.room) || "", message: "Live streaming is turned off by the admin." }); return; } // V97
+    { const _hn = typeof data.host === "string" ? data.host : ""; if (maintenanceActive() && _hn.toLowerCase() !== APP_OWNER) { sock.emit("blocked", { room: (data && data.room) || "", message: (appSettingsCache.maintenance && appSettingsCache.maintenance.message) || "Chai Live is under maintenance." }); return; } } // V97: maintenance — naya go-live band, owner kabhi band nahi
     const roomId = typeof data.room === "string" ? data.room : "";
     if (!roomId.startsWith("live-") || roomId !== joinedRoom) return;
     const title = typeof data.title === "string" ? data.title.slice(0, 60) : "Live";

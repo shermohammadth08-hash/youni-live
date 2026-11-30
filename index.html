@@ -1237,6 +1237,33 @@
         .admin-stats { grid-template-columns: repeat(3, 1fr); }
         .admin-charts { grid-template-columns: 1fr; }
       }
+      /* ============ V97: App Settings + maintenance screen ============ */
+      #v97MaintScreen { position: fixed; inset: 0; z-index: 9999; background: linear-gradient(180deg, #0b0b16, #12081f); color: #fff; display: none; align-items: center; justify-content: center; text-align: center; padding: 1.5rem; }
+      #v97MaintScreen.show { display: flex; }
+      #v97MaintScreen .v97-maint-card { max-width: 420px; }
+      #v97MaintScreen h2 { font-size: 1.4rem; margin: .6rem 0; }
+      #v97MaintScreen p { color: #c9c6e0; line-height: 1.6; }
+      #v97MaintScreen .v97-maint-ico { font-size: 3rem; }
+      #v97MaintBanner { display: none; background: linear-gradient(90deg, #f59e0b, #fbbf24); color: #111; font-weight: 800; text-align: center; padding: .45rem .8rem; font-size: .85rem; }
+      #v97MaintBanner.show { display: block; }
+      #v97UpdateBanner { display: none; background: linear-gradient(90deg, #7c3aed, #db2777); color: #fff; font-weight: 700; text-align: center; padding: .5rem .8rem; font-size: .85rem; }
+      #v97UpdateBanner.show { display: block; }
+      #v97UpdateBanner a { color: #fff; text-decoration: underline; }
+      #screen-admin .v97-subtabs { display: flex; gap: .4rem; flex-wrap: wrap; margin: .9rem 0; }
+      #screen-admin .v97-subtab { padding: .5rem .8rem; border-radius: 10px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); color: #c9c6e0; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+      #screen-admin .v97-subtab.on { background: linear-gradient(135deg, #7c3aed, #db2777); color: #fff; border-color: transparent; }
+      #screen-admin .v97-form { display: grid; gap: .7rem; max-width: 720px; }
+      #screen-admin .v97-form label { display: block; font-size: .82rem; color: #c9c6e0; font-weight: 700; margin-bottom: .25rem; }
+      #screen-admin .v97-form input[type="text"], #screen-admin .v97-form input[type="email"], #screen-admin .v97-form input[type="url"], #screen-admin .v97-form input[type="datetime-local"], #screen-admin .v97-form input[type="date"], #screen-admin .v97-form textarea, #screen-admin .v97-form select { width: 100%; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: #fff; border-radius: 10px; padding: .6rem .7rem; font: inherit; font-size: .92rem; }
+      #screen-admin .v97-form textarea { min-height: 110px; resize: vertical; }
+      #screen-admin .v97-form input:focus, #screen-admin .v97-form textarea:focus, #screen-admin .v97-form select:focus { outline: none; border-color: #d4a017; box-shadow: 0 0 0 3px rgba(212,160,23,.18); }
+      #screen-admin .v97-check { display: flex; gap: .6rem; align-items: flex-start; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09); border-radius: 12px; padding: .7rem .8rem; }
+      #screen-admin .v97-check b { color: #fff; display: block; }
+      #screen-admin .v97-check span { color: #a5a3c0; font-size: .82rem; }
+      #screen-admin .v97-status { min-height: 1.2rem; font-size: .88rem; font-weight: 700; }
+      #screen-admin .v97-status.err { color: #fca5a5; }
+      #screen-admin .v97-status.ok { color: #4ade80; }
+      #screen-admin .admin-side-nav { overflow-y: auto; }
       /* ============ V91: Premium Admin Panel redesign — hamesha dark purple theme (app theme se azaad). Sirf #screen-admin .admin-desktop ke andar. ============ */
       #screen-admin .admin-desktop { background: linear-gradient(180deg, #0b0b16, #12081f 55%, #0b0b16); color: #fff; }
       #screen-admin .admin-sidebar { background: #0d0919; border-right: 1px solid rgba(255,255,255,.08); width: 248px; flex-basis: 248px; padding: 1.1rem .8rem; }
@@ -1452,6 +1479,9 @@
     </style>
   </head>
   <body>
+    <div id="v97MaintBanner">Maintenance mode is ON — only the owner can sign in right now.</div>
+    <div id="v97UpdateBanner"></div>
+    <div id="v97MaintScreen"><div class="v97-maint-card"><div class="v97-maint-ico">🛠️</div><h2>Under Maintenance</h2><p id="v97MaintMsg">Chai Live is under maintenance. Please try again soon.</p><p id="v97MaintTimes" style="font-size:.85rem"></p><button type="button" class="btn-primary" id="v97MaintRetry" style="margin-top:1rem">Try again</button></div></div>
     <div class="app" id="app">
 
       <!-- ===== Top bar ===== -->
@@ -2202,6 +2232,7 @@
                 <button type="button" class="admin-tab" data-atab="levels"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.9 6.2 6.6.8-4.9 4.6 1.3 6.6L12 17l-5.9 3.2 1.3-6.6L2.5 9l6.6-.8z"/></svg><span>Levels &amp; Rewards</span></button>
                 <button type="button" class="admin-tab" data-atab="transactions"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg><span>Transactions</span></button>
                 <button type="button" class="admin-tab" data-atab="notifications"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span>Notifications</span></button>
+                <button type="button" class="admin-tab" data-atab="app-settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>App Settings</span></button>
               </nav>
               <div class="admin-side-foot">
                 <button type="button" id="adminCollapseBtn">‹ Hide sidebar</button>
@@ -2316,6 +2347,102 @@
                   </div>
                   <div id="adminTxList" style="margin-top:.8rem"><p class="bal-line">Loading…</p></div>
                   <div class="admin-pager" id="adminTxPager" style="display:none"><button type="button" id="adminTxPrev">‹ Prev</button><span id="adminTxPageLabel"></span><button type="button" id="adminTxNext">Next ›</button></div>
+                </div>
+<div id="adminAppSettingsPane" style="display:none">
+                  <h3 class="admin-sec-title">App Settings</h3>
+                  <p class="admin-note">Control Center — app name, maintenance mode, version check, feature flags, legal pages, support info and every settings change, all saved on the server. Disabling a feature never deletes its data.</p>
+                  <div class="v97-subtabs" id="v97SubTabs">
+                    <button type="button" class="v97-subtab on" data-v97-sub="general">General</button>
+                    <button type="button" class="v97-subtab" data-v97-sub="maintenance">Maintenance</button>
+                    <button type="button" class="v97-subtab" data-v97-sub="version">Version &amp; Updates</button>
+                    <button type="button" class="v97-subtab" data-v97-sub="features">Feature Management</button>
+                    <button type="button" class="v97-subtab" data-v97-sub="legal">Legal &amp; Policies</button>
+                    <button type="button" class="v97-subtab" data-v97-sub="support">Support Settings</button>
+                    <button type="button" class="v97-subtab" data-v97-sub="log">Settings Activity Log</button>
+                  </div>
+                  <div id="v97Sub-general" class="v97-subpane">
+                    <div class="v97-form">
+                      <div><label>App name (1–60 characters)</label><input type="text" id="v97GenName" maxlength="60" /></div>
+                      <div><label>Description (shown on the Welcome screen, max 300)</label><textarea id="v97GenDesc" maxlength="300"></textarea></div>
+                      <div><label>Logo URL (data:image under 200KB or https:// URL — in-app logo only; the installed PWA icon is a static file and does NOT change)</label><input type="text" id="v97GenLogo" placeholder="https://… or paste an image data URL" /></div>
+                      <div><label>Support email</label><input type="email" id="v97GenEmail" /></div>
+                      <div><label>Website (https://)</label><input type="url" id="v97GenWebsite" /></div>
+                      <div><label>Facebook</label><input type="url" id="v97GenFb" /></div>
+                      <div><label>Instagram</label><input type="url" id="v97GenIg" /></div>
+                      <div><label>YouTube</label><input type="url" id="v97GenYt" /></div>
+                      <div><label>TikTok</label><input type="url" id="v97GenTt" /></div>
+                      <div class="admin-form-row"><button type="button" class="primary" data-v97-save="general">Save General</button><button type="button" data-v97-cancel="general">Cancel</button></div>
+                      <div class="v97-status" id="v97Status-general"></div>
+                    </div>
+                  </div>
+                  <div id="v97Sub-maintenance" class="v97-subpane" style="display:none">
+                    <div class="v97-form">
+                      <p class="admin-note">When maintenance is ON: new logins, signups, OTPs and password resets are blocked for everyone except the owner; new go-lives and new room joins are blocked. The owner is never blocked, the Admin Panel keeps working, and ACTIVE live rooms are NOT ended and nobody is kicked.</p>
+                      <label class="v97-check"><input type="checkbox" id="v97MaintEnabled" /> <span><b>Maintenance mode ON</b><span>Blocks new sign-ins and new lives until you turn it off.</span></span></label>
+                      <div><label>Message shown to users (max 500)</label><textarea id="v97MaintMsgInput" maxlength="500"></textarea></div>
+                      <div><label>Start (optional — leave empty to start now)</label><input type="datetime-local" id="v97MaintStart" /></div>
+                      <div><label>End (optional — leave empty for open-ended)</label><input type="datetime-local" id="v97MaintEnd" /></div>
+                      <div><label>Timezone label (display only — times are stored in UTC)</label><input type="text" id="v97MaintTz" placeholder="e.g. Asia/Karachi" /></div>
+                      <div class="admin-form-row"><button type="button" class="primary" data-v97-save="maintenance">Save Maintenance</button><button type="button" data-v97-cancel="maintenance">Cancel</button></div>
+                      <div class="v97-status" id="v97Status-maintenance"></div>
+                    </div>
+                  </div>
+                  <div id="v97Sub-version" class="v97-subpane" style="display:none">
+                    <div class="v97-form">
+                      <p class="admin-note">Version numbers are this app's own V-numbers (v97, v90…). Changing them does NOT publish anything to any app store — there is no store listing. It only gates this web app's version check.</p>
+                      <div><label>Latest version (e.g. v97)</label><input type="text" id="v97VerLatest" maxlength="10" /></div>
+                      <div><label>Minimum version (users below this are forced to update when Force update is ON)</label><input type="text" id="v97VerMinimum" maxlength="10" /></div>
+                      <div><label>Announcement (max 500)</label><textarea id="v97VerAnnounce" maxlength="500"></textarea></div>
+                      <div><label>Update URL (https://, optional)</label><input type="url" id="v97VerUrl" /></div>
+                      <label class="v97-check"><input type="checkbox" id="v97VerForce" /> <span><b>Force update</b><span>Users below the minimum version must update before using the app.</span></span></label>
+                      <div class="admin-form-row"><button type="button" class="primary" data-v97-save="version">Save Version</button><button type="button" data-v97-cancel="version">Cancel</button></div>
+                      <div class="v97-status" id="v97Status-version"></div>
+                    </div>
+                  </div>
+                  <div id="v97Sub-features" class="v97-subpane" style="display:none">
+                    <div class="v97-form">
+                      <p class="admin-note">Feature flags are enforced by the SERVER — turning one off blocks the action for everyone (the app also hides the button). Disabling never deletes data and never ends active rooms; re-enabling restores everything.</p>
+                      <div id="v97FeatList"></div>
+                      <div class="admin-form-row"><button type="button" class="primary" data-v97-save="features">Save Features</button><button type="button" data-v97-cancel="features">Cancel</button></div>
+                      <div class="v97-status" id="v97Status-features"></div>
+                    </div>
+                  </div>
+                  <div id="v97Sub-legal" class="v97-subpane" style="display:none">
+                    <div class="v97-form">
+                      <p class="admin-note">Legal pages are admin-published text — not legal advice. Publishing creates a NEW revision; old revisions are kept forever and are never edited or deleted.</p>
+                      <div><label>Document</label><select id="v97LegalType"><option value="privacy">Privacy Policy</option><option value="terms">Terms &amp; Conditions</option><option value="guidelines">Community Guidelines</option><option value="safety">Safety</option></select></div>
+                      <div id="v97LegalCurrent" class="admin-note"></div>
+                      <div><label>Text (1–20,000 characters; only b, i, u, p, br, ul, ol, li, strong, em are kept — scripts and other HTML are stripped)</label><textarea id="v97LegalText" style="min-height:200px" maxlength="20000"></textarea></div>
+                      <div class="admin-form-row"><button type="button" class="primary" id="v97LegalPublishBtn">Publish New Revision</button></div>
+                      <div class="v97-status" id="v97Status-legal"></div>
+                      <h4 style="color:#fff;margin-top:.6rem">Revision history</h4>
+                      <div id="v97LegalRevisions"><p class="bal-line">Loading…</p></div>
+                    </div>
+                  </div>
+                  <div id="v97Sub-support" class="v97-subpane" style="display:none">
+                    <div class="v97-form">
+                      <div><label>Support email</label><input type="email" id="v97SupEmail" /></div>
+                      <div><label>Help Center URL (https://)</label><input type="url" id="v97SupHelpUrl" /></div>
+                      <div><label>Report contact (email or https:// URL)</label><input type="text" id="v97SupReport" /></div>
+                      <div><label>Facebook</label><input type="url" id="v97SupFb" /></div>
+                      <div><label>Instagram</label><input type="url" id="v97SupIg" /></div>
+                      <div><label>YouTube</label><input type="url" id="v97SupYt" /></div>
+                      <div><label>TikTok</label><input type="url" id="v97SupTt" /></div>
+                      <div><label>FAQ — one per line, format: Question || Answer</label><textarea id="v97SupFaq" style="min-height:160px" placeholder="How do I go live? || Tap Go Live…"></textarea></div>
+                      <div class="admin-form-row"><button type="button" class="primary" data-v97-save="support">Save Support</button><button type="button" data-v97-cancel="support">Cancel</button></div>
+                      <div class="v97-status" id="v97Status-support"></div>
+                    </div>
+                  </div>
+                  <div id="v97Sub-log" class="v97-subpane" style="display:none">
+                    <div class="admin-controls">
+                      <input id="v97LogSetting" type="text" maxlength="60" placeholder="Filter by setting (e.g. features.gifts)…" />
+                      <input id="v97LogAdmin" type="text" maxlength="60" placeholder="Filter by admin email…" />
+                      <input id="v97LogDate" type="date" />
+                      <button type="button" class="admin-gold-btn" id="v97LogSearchBtn">Search</button>
+                    </div>
+                    <div id="v97LogList" style="margin-top:.8rem"><p class="bal-line">Loading…</p></div>
+                    <div class="admin-pager" id="v97LogPager" style="display:none"><button type="button" id="v97LogPrev">‹ Prev</button><span id="v97LogPageLabel"></span><button type="button" id="v97LogNext">Next ›</button></div>
+                  </div>
                 </div>
                 <div id="adminNotifPane" style="display:none">
                   <h3 class="admin-sec-title">Notifications &amp; Announcements</h3>
@@ -3112,6 +3239,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
+      var CLIENT_VERSION = "v97"; // V97: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -4880,6 +5008,7 @@
       function doFollow(){ // v65: host ko follow/unfollow karein — header aur Room Info dono se chale
         if (!room) return;
         if (!requireAccount()) return; // V76-new: guest follow nahi kar sakta
+        if (window.__v97Config && window.__v97Config.features && window.__v97Config.features.follow === false) { toast("Following is turned off by the admin."); return; } // V97
         var host = room.data.host;
         if (!room.data.id || room.data.id.indexOf("live-") !== 0) { toast("This is a demo room — follow real hosts in their live."); return; }
         var wantFollow = !room.following;
@@ -4906,6 +5035,7 @@
       $("chatForm").addEventListener("submit", function(e){
         e.preventDefault();
         if (!requireAccount()) return; // V76-new: guest chat nahi kar sakta
+        if (window.__v97Config && window.__v97Config.features && window.__v97Config.features.publicChat === false) { toast("Public chat is turned off by the admin."); return; } // V97
         var v = $("chatText").value.trim();
         if (!v || !room) return;
         if (v.length > 200) v = v.slice(0, 200);
@@ -5006,6 +5136,7 @@
         toast(v.muted ? "Sound off." : "Sound on.");
       });
       $("giftBtn").addEventListener("click", function(){
+        if (window.__v97Config && window.__v97Config.features && window.__v97Config.features.gifts === false) { toast("Gifts are turned off by the admin."); return; } // V97
         loadLiveGifts(); // V94: tray kholte waqt taaza prices lein
         setCoins(coins);
         $("giftTray").classList.toggle("open");
@@ -6703,6 +6834,173 @@
           '<h4>Moderation history (' + mods.length + ')</h4>' + (mods.length ? adminModTable(mods) : adminEmptyHTML("No moderation actions.")) +
           '</div>';
       }
+      /* ================= V97: App Settings & Control Center (Admin Panel) ================= */
+      var adminSettingsSub = "general";
+      var adminSettingsData = null;
+      var adminLegalData = null;
+      var adminSettingsLogPage = 0;
+      var V97_FEATURES = [
+        ["liveStreaming", "Live Streaming", "Hosts can go live and viewers can join rooms."],
+        ["publicChat", "Public Chat", "Viewers can send chat messages in live rooms."],
+        ["privateChat", "Private Chat (DMs)", "Users can send private messages to each other."],
+        ["gifts", "Gifts", "Viewers can send gifts in live rooms."],
+        ["vip", "VIP", "Admin can grant new VIP memberships. Existing VIPs keep theirs."],
+        ["profile", "Profile Editing", "Users can edit their profile, photo, bio and cover. Viewing profiles still works."],
+        ["follow", "Follow", "Users can follow and unfollow other users."],
+        ["notifications", "Notifications", "Admin can send new announcements. The user inbox still reads."],
+      ];
+      function v97SetStatus(section, msg, ok){
+        var el = $("v97Status-" + section); if (!el) return;
+        el.textContent = msg || ""; el.className = "v97-status" + (msg ? (ok ? " ok" : " err") : "");
+      }
+      function v97IsEmail(v){ return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); }
+      function v97IsHttps(v){ return /^https:\/\/[^\s/$.?#].[^\s]*$/i.test(v); }
+      function v97DtToIso(v){ if (!v) return null; var t = new Date(v).getTime(); return Number.isFinite(t) ? new Date(t).toISOString() : null; }
+      function v97IsoToDt(v){ if (!v) return ""; var d = new Date(v); if (!Number.isFinite(d.getTime())) return ""; var p = function(n){ return (n < 10 ? "0" : "") + n; }; return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes()); }
+      function adminSettingsSwitchSub(sub){
+        adminSettingsSub = sub;
+        document.querySelectorAll("#v97SubTabs .v97-subtab").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-v97-sub") === sub); });
+        ["general", "maintenance", "version", "features", "legal", "support", "log"].forEach(function(k){ var el = $("v97Sub-" + k); if (el) el.style.display = k === sub ? "" : "none"; });
+        if (sub === "legal") loadAdminLegal();
+        else if (sub === "log") loadAdminSettingsLog();
+        else loadAdminSettings();
+      }
+      function v97RenderSettings(){
+        if (!adminSettingsData) return;
+        var g = adminSettingsData.general || {}, m = adminSettingsData.maintenance || {}, v = adminSettingsData.version || {}, f = adminSettingsData.features || {}, sp = adminSettingsData.support || {};
+        $("v97GenName").value = g.appName || ""; $("v97GenDesc").value = g.description || ""; $("v97GenLogo").value = g.logoUrl || ""; $("v97GenEmail").value = g.supportEmail || ""; $("v97GenWebsite").value = g.website || "";
+        $("v97GenFb").value = (g.socials || {}).facebook || ""; $("v97GenIg").value = (g.socials || {}).instagram || ""; $("v97GenYt").value = (g.socials || {}).youtube || ""; $("v97GenTt").value = (g.socials || {}).tiktok || "";
+        $("v97MaintEnabled").checked = !!m.enabled; $("v97MaintMsgInput").value = m.message || ""; $("v97MaintStart").value = v97IsoToDt(m.startAt); $("v97MaintEnd").value = v97IsoToDt(m.endAt); $("v97MaintTz").value = m.tz || "";
+        $("v97VerLatest").value = v.latest || ""; $("v97VerMinimum").value = v.minimum || ""; $("v97VerAnnounce").value = v.announcement || ""; $("v97VerUrl").value = v.updateUrl || ""; $("v97VerForce").checked = !!v.forceUpdate;
+        $("v97FeatList").innerHTML = V97_FEATURES.map(function(x){
+          return '<label class="v97-check"><input type="checkbox" data-v97-feat="' + x[0] + '"' + (f[x[0]] !== false ? " checked" : "") + ' /> <span><b>' + x[1] + '</b><span>' + x[2] + '</span></span></label>';
+        }).join("");
+        $("v97SupEmail").value = sp.supportEmail || ""; $("v97SupHelpUrl").value = sp.helpCenterUrl || ""; $("v97SupReport").value = sp.reportContact || "";
+        $("v97SupFb").value = (sp.socials || {}).facebook || ""; $("v97SupIg").value = (sp.socials || {}).instagram || ""; $("v97SupYt").value = (sp.socials || {}).youtube || ""; $("v97SupTt").value = (sp.socials || {}).tiktok || "";
+        $("v97SupFaq").value = (sp.faq || []).map(function(q){ return q.q + " || " + q.a; }).join("\n");
+      }
+      function loadAdminSettings(){
+        adminFetch("/api/admin/settings").then(function(d){
+          if (!d || !d.ok || !d.settings) { v97SetStatus(adminSettingsSub, (d && d.error) || "Could not load settings.", false); return; }
+          adminSettingsData = d.settings; v97RenderSettings();
+        }).catch(function(){ v97SetStatus(adminSettingsSub, "Could not load settings — check your connection.", false); });
+      }
+      function v97CollectSection(section){
+        if (section === "general") return { appName: $("v97GenName").value.trim(), description: $("v97GenDesc").value, logoUrl: $("v97GenLogo").value.trim(), supportEmail: $("v97GenEmail").value.trim(), website: $("v97GenWebsite").value.trim(), socials: { facebook: $("v97GenFb").value.trim(), instagram: $("v97GenIg").value.trim(), youtube: $("v97GenYt").value.trim(), tiktok: $("v97GenTt").value.trim() } };
+        if (section === "maintenance") return { enabled: $("v97MaintEnabled").checked, message: $("v97MaintMsgInput").value, startAt: v97DtToIso($("v97MaintStart").value), endAt: v97DtToIso($("v97MaintEnd").value), tz: $("v97MaintTz").value.trim() };
+        if (section === "version") return { latest: $("v97VerLatest").value.trim(), minimum: $("v97VerMinimum").value.trim(), announcement: $("v97VerAnnounce").value, updateUrl: $("v97VerUrl").value.trim(), forceUpdate: $("v97VerForce").checked };
+        if (section === "features") { var o = {}; document.querySelectorAll("[data-v97-feat]").forEach(function(c){ o[c.getAttribute("data-v97-feat")] = c.checked; }); return o; }
+        if (section === "support") {
+          var faq = $("v97SupFaq").value.split("\n").map(function(l){ return l.trim(); }).filter(function(l){ return !!l; }).map(function(l){ var parts = l.split("||"); return { q: (parts[0] || "").trim(), a: (parts.slice(1).join("||") || "").trim() }; });
+          return { supportEmail: $("v97SupEmail").value.trim(), helpCenterUrl: $("v97SupHelpUrl").value.trim(), reportContact: $("v97SupReport").value.trim(), socials: { facebook: $("v97SupFb").value.trim(), instagram: $("v97SupIg").value.trim(), youtube: $("v97SupYt").value.trim(), tiktok: $("v97SupTt").value.trim() }, faq: faq };
+        }
+        return null;
+      }
+      function v97ValidateClient(section, values){
+        function badUrl(x){ return x !== "" && !v97IsHttps(x); }
+        if (section === "general") {
+          if (!values.appName || values.appName.length > 60) return "App name must be 1–60 characters.";
+          if (values.description.length > 300) return "Description must be 300 characters or less.";
+          if (values.logoUrl && !(values.logoUrl.indexOf("data:image/") === 0 && values.logoUrl.length <= 200000) && !v97IsHttps(values.logoUrl)) return "Logo must be an image under 200KB or an https:// URL.";
+          if (values.supportEmail && !v97IsEmail(values.supportEmail)) return "Support email is not a valid email address.";
+          if (badUrl(values.website)) return "Website must be an https:// URL.";
+          if (Object.keys(values.socials).some(function(k){ return badUrl(values.socials[k]); })) return "Social links must be https:// URLs.";
+        }
+        if (section === "maintenance") {
+          if (values.message.length > 500) return "Maintenance message must be 500 characters or less.";
+          if (values.startAt && values.endAt && new Date(values.endAt).getTime() <= new Date(values.startAt).getTime()) return "End time must be after the start time.";
+          if (values.tz) { try { Intl.DateTimeFormat(undefined, { timeZone: values.tz }); } catch (e) { return "Timezone is not a valid IANA name."; } }
+        }
+        if (section === "version") {
+          if (!/^v?\d+$/i.test(values.latest)) return "Latest version must look like v97.";
+          if (!/^v?\d+$/i.test(values.minimum)) return "Minimum version must look like v90.";
+          if (parseInt(values.minimum.replace(/^v/i, ""), 10) > parseInt(values.latest.replace(/^v/i, ""), 10)) return "Minimum version cannot be greater than the latest version.";
+          if (badUrl(values.updateUrl)) return "Update URL must be an https:// URL.";
+          if (values.announcement.length > 500) return "Announcement must be 500 characters or less.";
+        }
+        if (section === "support") {
+          if (values.supportEmail && !v97IsEmail(values.supportEmail)) return "Support email is not a valid email address.";
+          if (badUrl(values.helpCenterUrl)) return "Help Center URL must be an https:// URL.";
+          if (values.reportContact && !v97IsEmail(values.reportContact) && !v97IsHttps(values.reportContact)) return "Report contact must be a valid email or an https:// URL.";
+          if (Object.keys(values.socials).some(function(k){ return badUrl(values.socials[k]); })) return "Social links must be https:// URLs.";
+          if (values.faq.some(function(f){ return !f.q || f.q.length > 200 || !f.a || f.a.length > 1000; })) return "Each FAQ line needs a question (1–200) and an answer (1–1000) separated by ||.";
+        }
+        return null;
+      }
+      function v97SaveSection(section){
+        var values = v97CollectSection(section);
+        var err = v97ValidateClient(section, values);
+        if (err) { v97SetStatus(section, err, false); return; }
+        if (section === "maintenance" && values.enabled && !(adminSettingsData && adminSettingsData.maintenance && adminSettingsData.maintenance.enabled)) {
+          if (!confirm("Turn ON maintenance mode? New logins, signups and new lives will be blocked for everyone except the owner. Active live rooms will NOT be ended.")) return;
+        }
+        if (section === "features" && adminSettingsData && adminSettingsData.features) {
+          var critical = ["liveStreaming", "publicChat", "gifts"].filter(function(k){ return adminSettingsData.features[k] !== false && values[k] === false; });
+          if (critical.length && !confirm("Turn OFF " + critical.join(", ") + "? This blocks that feature for everyone right away. No data is deleted.")) return;
+        }
+        if (section === "version" && values.forceUpdate && !(adminSettingsData && adminSettingsData.version && adminSettingsData.version.forceUpdate)) {
+          if (!confirm("Turn ON force update? Users below the minimum version will be blocked until they update.")) return;
+        }
+        v97SetStatus(section, "Saving…", true);
+        adminFetch("/api/admin/settings", { method: "POST", body: JSON.stringify({ section: section, values: values }) }).then(function(d){
+          if (!d || !d.ok) { v97SetStatus(section, (d && d.error) || "Could not save.", false); return; }
+          adminSettingsData = d.settings; v97RenderSettings(); v97SetStatus(section, "Saved.", true);
+        }).catch(function(){ v97SetStatus(section, "Could not save — check your connection.", false); });
+      }
+      function loadAdminLegal(){
+        adminFetch("/api/admin/legal").then(function(d){
+          if (!d || !d.ok || !d.docs) { v97SetStatus("legal", (d && d.error) || "Could not load legal docs.", false); return; }
+          adminLegalData = d.docs; v97RenderLegal();
+        }).catch(function(){ v97SetStatus("legal", "Could not load legal docs — check your connection.", false); });
+      }
+      function v97RenderLegal(){
+        if (!adminLegalData) return;
+        var t = $("v97LegalType").value;
+        var doc = adminLegalData[t];
+        if (!doc) return;
+        $("v97LegalCurrent").textContent = "Current: v" + doc.current.version + " · published " + (doc.current.publishedAt ? new Date(doc.current.publishedAt).toLocaleString() : "—") + " by " + (doc.current.publishedBy || "—");
+        if (document.activeElement !== $("v97LegalText")) $("v97LegalText").value = doc.current.text;
+        $("v97LegalRevisions").innerHTML = (doc.revisions || []).map(function(r){
+          return '<div class="pf-row"><div class="pf-mid"><b>v' + r.version + '</b><span>' + adminEsc((r.publishedAt ? new Date(r.publishedAt).toLocaleString() : "—") + " · by " + (r.publishedBy || "—")) + '</span><span style="white-space:pre-wrap">' + adminEsc((r.text || "").slice(0, 300)) + ((r.text || "").length > 300 ? "…" : "") + '</span></div></div>';
+        }).join("") || '<p class="bal-line">No revisions yet.</p>';
+      }
+      function loadAdminSettingsLog(){
+        var q = "?limit=50&offset=" + (adminSettingsLogPage * 50);
+        var st = $("v97LogSetting").value.trim(); if (st) q += "&setting=" + encodeURIComponent(st);
+        var ad = $("v97LogAdmin").value.trim(); if (ad) q += "&admin=" + encodeURIComponent(ad);
+        var dt = $("v97LogDate").value; if (dt) q += "&date=" + encodeURIComponent(dt);
+        $("v97LogList").innerHTML = '<p class="bal-line">Loading…</p>';
+        adminFetch("/api/admin/settings-log" + q).then(function(d){
+          if (!d || !d.ok) { $("v97LogList").innerHTML = '<p class="bal-line admin-err">' + adminEsc((d && d.error) || "Could not load the log.") + '</p>'; return; }
+          var total = d.total || 0, pages = Math.max(1, Math.ceil(total / 50));
+          if (adminSettingsLogPage >= pages) adminSettingsLogPage = pages - 1;
+          $("v97LogPager").style.display = total > 0 ? "" : "none";
+          $("v97LogPageLabel").textContent = "Page " + (adminSettingsLogPage + 1) + " of " + pages + " · " + total + " entries";
+          if (!d.log.length) { $("v97LogList").innerHTML = adminEmptyHTML("No settings changes yet."); return; }
+          $("v97LogList").innerHTML = '<table class="admin-table"><thead><tr><th>Setting</th><th>Previous</th><th>New</th><th>By</th><th>Time</th><th>Result</th></tr></thead><tbody>' + d.log.map(function(x){
+            var v97Trunc = function(v){ var j = JSON.stringify(v); if (j == null) return "—"; return adminEsc(j.length > 120 ? j.slice(0, 120) + "…" : j); };
+            return '<tr><td><b>' + adminEsc(x.setting || "") + '</b></td><td>' + v97Trunc(x.prevValue) + '</td><td>' + v97Trunc(x.newValue) + '</td><td>' + adminEsc(x.by || "") + '</td><td>' + adminEsc(x.time ? new Date(x.time).toLocaleString() : "") + '</td><td>' + adminEsc(x.result || "") + '</td></tr>';
+          }).join("") + '</tbody></table>';
+        }).catch(function(){ $("v97LogList").innerHTML = '<p class="bal-line admin-err">Could not load the log — check your connection.</p>'; });
+      }
+      document.querySelectorAll("#v97SubTabs .v97-subtab").forEach(function(b){ b.addEventListener("click", function(){ adminSettingsSwitchSub(b.getAttribute("data-v97-sub")); }); });
+      document.querySelectorAll("[data-v97-save]").forEach(function(b){ b.addEventListener("click", function(){ v97SaveSection(b.getAttribute("data-v97-save")); }); });
+      document.querySelectorAll("[data-v97-cancel]").forEach(function(b){ b.addEventListener("click", function(){ v97RenderSettings(); v97SetStatus(b.getAttribute("data-v97-cancel"), "Changes discarded — showing the last saved values.", true); }); });
+      $("v97LegalType").addEventListener("change", function(){ if (adminLegalData) v97RenderLegal(); });
+      $("v97LegalPublishBtn").addEventListener("click", function(){
+        var type = $("v97LegalType").value, text = $("v97LegalText").value;
+        if (!text.trim() || text.length > 20000) { v97SetStatus("legal", "Legal text must be 1–20,000 characters.", false); return; }
+        if (!confirm("Publish a new revision of this document? The old version stays in the revision history.")) return;
+        v97SetStatus("legal", "Publishing…", true);
+        adminFetch("/api/admin/legal", { method: "POST", body: JSON.stringify({ type: type, text: text }) }).then(function(d){
+          if (!d || !d.ok) { v97SetStatus("legal", (d && d.error) || "Could not publish.", false); return; }
+          loadAdminLegal(); v97SetStatus("legal", "Published as v" + d.current.version + ".", true);
+        }).catch(function(){ v97SetStatus("legal", "Could not publish — check your connection.", false); });
+      });
+      $("v97LogSearchBtn").addEventListener("click", function(){ adminSettingsLogPage = 0; loadAdminSettingsLog(); });
+      $("v97LogPrev").addEventListener("click", function(){ if (adminSettingsLogPage > 0) { adminSettingsLogPage--; loadAdminSettingsLog(); } });
+      $("v97LogNext").addEventListener("click", function(){ adminSettingsLogPage++; loadAdminSettingsLog(); });
+      (function(){ var tz = $("v97MaintTz"); if (tz && !tz.value) { try { tz.placeholder = Intl.DateTimeFormat().resolvedOptions().timeZone || "e.g. Asia/Karachi"; } catch (e) {} } })();
       function loadAdminPanel(){
         if (window.innerWidth < 1100) $("adminDesktop").classList.add("sidebar-hidden"); // V91: chhoti screen par sidebar pehle se band (☰ se khulta hai)
         else $("adminDesktop").classList.remove("sidebar-hidden");
@@ -6722,6 +7020,7 @@
         $("adminLevelsPane").style.display = tab === "levels" ? "" : "none";
         $("adminTxPane").style.display = tab === "transactions" ? "" : "none";
         $("adminNotifPane").style.display = tab === "notifications" ? "" : "none";
+        $("adminAppSettingsPane").style.display = tab === "app-settings" ? "" : "none";
         if (tab === "live-rooms") { adminRoomDetailId = null; loadAdminLiveRooms(); adminStartLiveTimers(); }
         else adminStopLiveTimers();
         if (tab === "users") { closeAdminUserDetail(true); loadAdminUsers(); } // V95: Users tab = list wapas (detail band, dobara load nahi — neeche loadAdminUsers hi karta hai)
@@ -6734,6 +7033,7 @@
         if (tab === "levels") { loadAdminLevels(); loadAdminRewards(); }
         if (tab === "transactions") { loadAdminTransactions(); loadAdminTxAnalytics(); }
         if (tab === "notifications") { adminNotifSwitchSub(adminNotifSub); } // V96: Notifications — sub-tab ke hisab se load
+        if (tab === "app-settings") { adminSettingsSwitchSub(adminSettingsSub); } // V97: App Settings — sub-tab ke hisab se load
         if (tab === "dashboard") { loadAdminStats(); renderAdminCharts(); }
       }
       // Desktop sidebar nav + topbar + mobile notice buttons
@@ -7456,7 +7756,19 @@
         var body = $("helpBody");
         document.querySelectorAll("#helpTabs .pf-tab").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-htab") === helpTab); });
         if (helpTab === "faq") {
-          body.innerHTML = HELP_FAQ.map(function(f){
+          var _cfg = window.__v97Config || null;
+          var _faq = (_cfg && _cfg.faq && _cfg.faq.length) ? _cfg.faq.map(function(f){ return [f.q, f.a]; }) : HELP_FAQ;
+          var _sup = "";
+          if (_cfg) {
+            var _rows = [];
+            var _se = _cfg.supportEmail || "";
+            if (_se) _rows.push('<div class="pf-row"><div class="pf-mid"><b>Support email</b><span><a href="mailto:' + escHtml(_se) + '">' + escHtml(_se) + '</a></span></div></div>');
+            if (_cfg.helpCenterUrl) _rows.push('<div class="pf-row"><div class="pf-mid"><b>Help Center</b><span><a href="' + escHtml(_cfg.helpCenterUrl) + '" target="_blank" rel="noopener">' + escHtml(_cfg.helpCenterUrl) + '</a></span></div></div>');
+            if (_cfg.reportContact) _rows.push('<div class="pf-row"><div class="pf-mid"><b>Report a problem</b><span>' + escHtml(_cfg.reportContact) + '</span></div></div>');
+            if (_cfg.website) _rows.push('<div class="pf-row"><div class="pf-mid"><b>Website</b><span><a href="' + escHtml(_cfg.website) + '" target="_blank" rel="noopener">' + escHtml(_cfg.website) + '</a></span></div></div>');
+            if (_rows.length) _sup = '<h4 style="margin:.2rem 0 .5rem">Contact support</h4>' + _rows.join("") + '<h4 style="margin:.9rem 0 .5rem">Frequently asked questions</h4>';
+          }
+          body.innerHTML = _sup + _faq.map(function(f){
             return '<div class="pf-row"><div class="pf-mid"><b>' + escHtml(f[0]) + '</b><span>' + escHtml(f[1]) + '</span></div></div>';
           }).join("") + '<p class="bal-line" style="margin-top:.6rem">Still stuck? Submit a ticket — we read every one.</p>';
           return;
@@ -7628,7 +7940,7 @@
       });
 
       /* --- v73: GO LIVE banner + menu Go Live --- */
-      $("goLiveBannerBtn").addEventListener("click", function(){ if (!requireAccount()) return; showScreen("golive"); });
+      $("goLiveBannerBtn").addEventListener("click", function(){ if (!requireAccount()) return; if (window.__v97Config && window.__v97Config.features && window.__v97Config.features.liveStreaming === false) { toast("Live streaming is turned off by the admin."); return; } showScreen("golive"); });
 
       /* --- v73: Explore --- */
       function loadExplore(){
@@ -7715,6 +8027,7 @@
       }
       $("dmBackBtn").addEventListener("click", function(){ loadDmList(); });
       $("dmSendBtn").addEventListener("click", function(){
+        if (window.__v97Config && window.__v97Config.features && window.__v97Config.features.privateChat === false) { toast("Private messages are turned off by the admin."); return; } // V97
         var text = $("dmInput").value.trim();
         if (!text || !dmThreadWith) return;
         $("dmInput").value = "";
@@ -8065,7 +8378,7 @@
       // V81: demo code box hata diya — code kabhi screen par nahi dikhaya jata.
       // --- Welcome screen ---
       $("emailContinueBtn").addEventListener("click", function(){ setAuthEmailMode("signup"); setAuthTab("email"); authShow("auth-email"); $("authEmail").focus(); });
-      $("termsLink").addEventListener("click", function(){ toast("Terms & Privacy Policy — coming soon."); });
+      $("termsLink").addEventListener("click", function(){ v97ShowLegalDoc("terms", "Terms & Conditions"); });
       $("forgotLink").addEventListener("click", function(){ authShow("auth-forgot"); });
       $("guestBtn").addEventListener("click", function(){ enterAsGuest(); });
       // --- Email / username (V77: signup + login modes, Google/Email tabs) ---
@@ -8883,7 +9196,7 @@
       $("settingsBackBtn").addEventListener("click", function(){ goBack(); }); // v75: wapis previous page
       $("settingsBlockedBtn").addEventListener("click", openBlocked);
       $("settingsReportsBtn").addEventListener("click", openReports);
-      $("privacyPolicyBtn").addEventListener("click", function(){ showScreen("privacy"); });
+      $("privacyPolicyBtn").addEventListener("click", function(){ v97ShowLegalDoc("privacy", "Privacy Policy"); });
       $("privacyBackBtn").addEventListener("click", function(){ goBack(); }); // v75: wapis previous page
 
       /* v17: Bigo jaisi Privacy screen — sliding switches, server par save hoti hain. */
@@ -8998,6 +9311,17 @@
         toast("Cache cleared — reloading…");
         setTimeout(function(){ window.location.reload(); }, 800);
       });
+      var LEGAL_FALLBACK = {
+        privacy: "Chai Live stores your account name, a scrambled password, your coins, beans, gifts, followers and level on the app server so your account survives restarts. Your location (city and country) is saved ONLY when you turn Location on yourself, and it is hidden again when you turn it off. A private account hides your location and your followers / following lists from other users. Blocked users can't send you chat messages or join your live. Reports are used only to keep the app safe. Your live video is never recorded or saved on the server.",
+        terms: "By using Chai Live you agree to be kind and respectful in live rooms and chat. You must not share hateful, violent or sexual content, spam, or anyone else's private information. Gifts and coins are virtual items for fun — they have no cash value and cannot be withdrawn. Live video is never recorded by the app. Breaking these terms can lead to your account being blocked. Chai Live may update these terms at any time.",
+        guidelines: "Chai Live is a friendly community. Be kind to hosts and guests. No hate speech, no harassment, no spam, no adult content, and no sharing of personal information (phone numbers, addresses, passwords). Respect the host's room rules. If you see something wrong, report it from the user's profile. Repeated violations lead to blocks.",
+        safety: "Chai Live is a friendly community. Be kind to hosts and guests. No hate speech, no harassment, no spam, no adult content, and no sharing of personal information (phone numbers, addresses, passwords). Respect the host's room rules. If you see something wrong, report it from the user's profile. Repeated violations lead to blocks."
+      };
+      function v97ShowLegalDoc(type, title){
+        fetch("/api/legal?type=" + encodeURIComponent(type)).then(function(r){ return r.json(); }).then(function(d){
+          v73ShowInfoDoc(title, (d && d.ok && d.text) ? d.text : LEGAL_FALLBACK[type]);
+        }).catch(function(){ v73ShowInfoDoc(title, LEGAL_FALLBACK[type]); });
+      }
       function v73ShowInfoDoc(title, text){
         var h = document.querySelector("#screen-privacy h2");
         var p = document.querySelector("#screen-privacy p.sub");
@@ -9005,12 +9329,8 @@
         if (p) p.textContent = text;
         showScreen("privacy");
       }
-      $("termsRow").addEventListener("click", function(){
-        v73ShowInfoDoc("Terms & Conditions", "By using Chai Live you agree to be kind and respectful in live rooms and chat. You must not share hateful, violent or sexual content, spam, or anyone else's private information. Gifts and coins are virtual items for fun — they have no cash value and cannot be withdrawn. Live video is never recorded by the app. Breaking these terms can lead to your account being blocked. Chai Live may update these terms at any time.");
-      });
-      $("communityRow").addEventListener("click", function(){
-        v73ShowInfoDoc("Community Guidelines", "Chai Live is a friendly community. Be kind to hosts and guests. No hate speech, no harassment, no spam, no adult content, and no sharing of personal information (phone numbers, addresses, passwords). Respect the host's room rules. If you see something wrong, report it from the user's profile. Repeated violations lead to blocks.");
-      });
+      $("termsRow").addEventListener("click", function(){ v97ShowLegalDoc("terms", "Terms & Conditions"); });
+      $("communityRow").addEventListener("click", function(){ v97ShowLegalDoc("guidelines", "Community Guidelines"); });
       /* v15: Account management screen + change password. */
       $("accountRow").addEventListener("click", function(){
         if (lastProfile) {
@@ -9046,7 +9366,63 @@
       renderCovers();
       renderReportReasons(); // v8
       setCoins(coins);
+      /* ================= V97: App config (boot) — /api/app-config + version check + maintenance ================= */
+      function v97IsOwner(){ return !!(currentUser && currentUser.name && String(currentUser.name).toLowerCase() === "younus"); }
+      function v97ApplyConfig(cfg){
+        if (!cfg) return;
+        window.__v97Config = cfg;
+        try {
+          if (cfg.appName) {
+            document.title = cfg.appName + " — Live";
+            var bh = $("brandHomeBtn"); if (bh) { var h1 = bh.querySelector("h1"); if (h1) h1.textContent = cfg.appName; }
+            document.querySelectorAll("#screen-auth h1").forEach(function(h){ if (h.textContent.indexOf("Chai") !== -1) h.textContent = cfg.appName; });
+          }
+          if (cfg.logoUrl) document.querySelectorAll("img.brand-img").forEach(function(im){ im.src = cfg.logoUrl; });
+          var wd = document.querySelector("#screen-auth .auth-sub") || document.querySelector("#screen-auth p.sub");
+          if (wd && cfg.description) wd.textContent = cfg.description;
+        } catch (e) {}
+        var maint = cfg.maintenance || {};
+        var scr = $("v97MaintScreen"), ban = $("v97MaintBanner");
+        var onAdminRoute = window.location.hash === "#admin" || (function(){ try { if (typeof getAdminToken === "function" && getAdminToken()) return true; } catch (e) {} var a = $("screen-admin"), l = $("screen-admin-login"); return !!((a && a.classList.contains("active")) || (l && l.classList.contains("active"))); })(); // V97: admin route/login kabhi block nahi — warna owner maintenance band hi nahi kar sakta
+        if (maint.activeNow) {
+          if (v97IsOwner() || onAdminRoute) { if (ban) ban.classList.add("show"); if (scr) scr.classList.remove("show"); }
+          else {
+            if (ban) ban.classList.remove("show");
+            if (scr) { scr.classList.add("show"); var m = $("v97MaintMsg"); if (m) m.textContent = maint.message || "Chai Live is under maintenance. Please try again soon."; var t = $("v97MaintTimes"); if (t) t.textContent = (maint.startAt ? "From " + new Date(maint.startAt).toLocaleString() + " " : "") + (maint.endAt ? "until " + new Date(maint.endAt).toLocaleString() : ""); }
+          }
+        } else { if (scr) scr.classList.remove("show"); if (ban) ban.classList.remove("show"); }
+        var f = cfg.features || {};
+        function v97Hide(id, off){ var el = $(id); if (el) el.style.display = off ? "none" : ""; }
+        v97Hide("goLiveBannerBtn", f.liveStreaming === false);
+        v97Hide("giftBtn", f.gifts === false);
+        v97Hide("vipBadgeBtn", f.vip === false);
+        v97Hide("followBtn", f.follow === false); v97Hide("ritFollowBtn", f.follow === false);
+        v97Hide("profileBellBtn", f.notifications === false);
+        v97Hide("editProfileBtn", f.profile === false);
+        var ct = $("chatText"); if (ct) { ct.disabled = f.publicChat === false; if (f.publicChat === false) ct.placeholder = "Chat is turned off by the admin."; }
+        var dm = $("dmInput"); if (dm) { dm.disabled = f.privateChat === false; if (f.privateChat === false) dm.placeholder = "Messages are turned off by the admin."; }
+      }
+      function loadAppConfig(){
+        if (window.location.protocol === "file:") return Promise.resolve(null);
+        return fetch("/api/app-config").then(function(r){ return r.json(); }).then(function(d){
+          if (!d || !d.ok || !d.config) return null;
+          v97ApplyConfig(d.config);
+          return fetch("/api/version?v=" + encodeURIComponent(CLIENT_VERSION)).then(function(r2){ return r2.json(); }).then(function(v){
+            if (!v || !v.ok) return d.config;
+            var ub = $("v97UpdateBanner");
+            if (v.updateRequired) {
+              if (ub) { ub.innerHTML = "Update required — this version (" + CLIENT_VERSION + ") is below the minimum (" + (v.minimum || "") + "). " + (v.announcement ? escHtml(v.announcement) + " " : "") + (v.updateUrl ? '<a href="' + v.updateUrl + '" target="_blank" rel="noopener">Update now</a>' : "Please update the app."); ub.classList.add("show"); }
+              toast("A newer version is required — please update.");
+            } else if (v.updateAvailable) {
+              if (ub) { ub.innerHTML = "A new version is available (" + (v.latest || "") + "). " + (v.announcement ? escHtml(v.announcement) + " " : "") + (v.updateUrl ? '<a href="' + v.updateUrl + '" target="_blank" rel="noopener">Update</a>' : ""); ub.classList.add("show"); }
+            } else if (ub) ub.classList.remove("show");
+            return d.config;
+          }).catch(function(){ return d.config; });
+        }).catch(function(){ return null; });
+      }
+      (function(){ var rb = $("v97MaintRetry"); if (rb) rb.addEventListener("click", function(){ loadAppConfig(); }); })();
       currentUser = loadUser();
+      loadAppConfig(); // V97: boot par config + maintenance + version check
       if (currentUser) { applyUser(); unlockApp(); refreshWallet(); refreshProfile(); showScreen("home"); } // v12: asli coins/beans
       else if (loadGuest()) { unlockApp(); showScreen("home"); } // V76-new: guest explore mode
       else { lockApp(); if (window.location.hash === "#admin") openAdminLogin(); else showScreen("auth"); }
