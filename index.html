@@ -1183,10 +1183,10 @@
       .au-badge.admin { background: #b45309; color: #fff; }
       .au-badge.owner { background: #7c3aed; color: #fff; }
       /* V76-new: Desktop-only Admin Panel — full-screen dashboard (laptop/desktop).
-         User app mobile-style rehta hai; admin panel sirf 1024px+ par full-screen khulta hai. */
+         User app mobile-style rehta hai; admin panel sirf 768px+ par full-screen khulta hai (V91: tablet bhi). */
       .admin-mobile-only { display: block; }
       .admin-desktop { display: none; }
-      @media (min-width: 1024px) {
+      @media (min-width: 768px) {
         #screen-admin.active { position: fixed; inset: 0; z-index: 300; background: var(--bg); overflow: hidden; padding-bottom: 0; }
         .admin-mobile-only { display: none; }
         .admin-desktop { display: flex; height: 100%; min-height: 0; }
@@ -1218,8 +1218,8 @@
         .admin-chart-card h3 { margin: 0 0 .8rem; font-size: 1rem; }
         .admin-bar-row { display: flex; align-items: center; gap: .6rem; margin: .45rem 0; font-size: .88rem; }
         .admin-bar-row .bar-label { width: 100px; flex: 0 0 100px; color: var(--ink-soft); font-weight: 600; }
-        .admin-bar-track { flex: 1; height: 12px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
-        .admin-bar-fill { height: 100%; background: linear-gradient(90deg, #c084fc, #ec4899); border-radius: 6px; }
+        .admin-bar-row .bar-track { flex: 1; height: 12px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+        .admin-bar-row .bar-fill { height: 100%; background: linear-gradient(90deg, #c084fc, #ec4899); border-radius: 6px; }
         .admin-bar-row .bar-val { width: 36px; text-align: right; font-weight: 800; }
         .admin-sec-title { font-size: 1.1rem; margin: .2rem 0 .8rem; }
         .admin-table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
@@ -1233,10 +1233,91 @@
         .admin-table .au-actions button.danger { background: #dc2626; color: #fff; border-color: transparent; }
         .admin-table .rep-text { max-width: 320px; }
       }
-      @media (min-width: 1024px) and (max-width: 1400px) {
+      @media (min-width: 768px) and (max-width: 1400px) {
         .admin-stats { grid-template-columns: repeat(3, 1fr); }
         .admin-charts { grid-template-columns: 1fr; }
       }
+      /* ============ V91: Premium Admin Panel redesign — hamesha dark purple theme (app theme se azaad). Sirf #screen-admin .admin-desktop ke andar. ============ */
+      #screen-admin .admin-desktop { background: linear-gradient(180deg, #0b0b16, #12081f 55%, #0b0b16); color: #fff; }
+      #screen-admin .admin-sidebar { background: #0d0919; border-right: 1px solid rgba(255,255,255,.08); width: 248px; flex-basis: 248px; padding: 1.1rem .8rem; }
+      #screen-admin .admin-side-logo { padding: .2rem .5rem 1.1rem; border-bottom: 1px solid rgba(255,255,255,.07); margin-bottom: .8rem; }
+      #screen-admin .admin-side-logo img { width: 38px; height: 38px; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.45); }
+      #screen-admin .admin-side-nav { gap: .35rem; }
+      #screen-admin .admin-side-nav .admin-tab { display: flex; align-items: center; gap: .65rem; text-align: left; padding: .72rem .9rem; font-size: .95rem; font-weight: 700; color: #c9c6e0; background: transparent; border: 1px solid transparent; border-radius: 12px; transition: background .18s ease, border-color .18s ease, color .18s ease, transform .15s ease; }
+      #screen-admin .admin-side-nav .admin-tab svg { flex: 0 0 auto; opacity: .85; }
+      #screen-admin .admin-side-nav .admin-tab:hover { background: rgba(255,255,255,.06); color: #fff; border-color: rgba(212,160,23,.3); }
+      #screen-admin .admin-side-nav .admin-tab:active { transform: scale(.98); }
+      #screen-admin .admin-side-nav .admin-tab.on { background: linear-gradient(135deg, #7c3aed, #db2777); color: #fff; border-color: transparent; box-shadow: 0 8px 20px rgba(219,39,119,.35); }
+      #screen-admin .admin-side-nav .admin-tab.on svg { opacity: 1; }
+      #screen-admin .admin-side-nav .admin-tab #adminReportsCount { margin-left: auto; font-size: .7rem; font-weight: 800; background: rgba(251,191,36,.2); color: #fbbf24; padding: .1rem .45rem; border-radius: 99px; }
+      #screen-admin .admin-side-nav .admin-tab #adminReportsCount:empty { display: none; }
+      #screen-admin .admin-side-foot button { text-align: left; padding: .62rem .9rem; border-radius: 12px; border: 1px solid rgba(255,255,255,.09); background: rgba(255,255,255,.04); color: #c9c6e0; font-weight: 700; transition: background .18s ease, color .18s ease, border-color .18s ease; }
+      #screen-admin .admin-side-foot button:hover { background: rgba(255,255,255,.09); color: #fff; }
+      #screen-admin .admin-side-foot #adminDesktopLogoutBtn:hover { background: rgba(220,38,38,.16); border-color: rgba(220,38,38,.4); color: #fca5a5; }
+      #screen-admin .admin-topbar { background: #0d0919; border-bottom: 1px solid rgba(255,255,255,.08); padding: .75rem 1.2rem; gap: .8rem; }
+      #screen-admin .admin-topbar h2 { color: #fff; font-size: 1.2rem; letter-spacing: .01em; }
+      #screen-admin .admin-menu-btn { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); color: #fff; border-radius: 10px; transition: background .18s ease, border-color .18s ease; }
+      #screen-admin .admin-menu-btn:hover { background: rgba(255,255,255,.1); border-color: rgba(212,160,23,.4); }
+      #screen-admin .admin-top-search { position: relative; }
+      #screen-admin .admin-search-ico { position: absolute; left: .75rem; top: 50%; transform: translateY(-50%); color: #a5a3c0; display: flex; pointer-events: none; }
+      #screen-admin .admin-top-search input { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); color: #fff; border-radius: 12px; padding-left: 2.3rem; transition: border-color .18s ease, box-shadow .18s ease; }
+      #screen-admin .admin-top-search input::placeholder { color: #8a87a8; }
+      #screen-admin .admin-top-search input:focus { outline: none; border-color: #d4a017; box-shadow: 0 0 0 3px rgba(212,160,23,.18); }
+      #screen-admin .admin-bell { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); color: #fff; border-radius: 10px; transition: background .18s ease, border-color .18s ease; }
+      #screen-admin .admin-bell:hover { background: rgba(255,255,255,.1); border-color: rgba(212,160,23,.4); }
+      #screen-admin .admin-bell #adminBellCount { font-size: .7rem; font-weight: 800; background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #111; padding: .08rem .42rem; border-radius: 99px; margin-left: .15rem; }
+      #screen-admin .admin-bell #adminBellCount:empty { display: none; }
+      #screen-admin .admin-owner-chip { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); border-radius: 999px; padding: .3rem .8rem .3rem .35rem; color: #fff; }
+      #screen-admin .admin-owner-av { box-shadow: 0 0 0 2px rgba(251,191,36,.5); }
+      #screen-admin .admin-owner-badge { font-size: .6rem; letter-spacing: .08em; background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #111; padding: .14rem .42rem; border-radius: 99px; font-weight: 900; }
+      #screen-admin .admin-content { padding: 1.3rem 1.5rem 2rem; }
+      #screen-admin .admin-stats { gap: .85rem; margin-bottom: 1rem; }
+      #screen-admin .admin-stat { position: relative; overflow: hidden; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09); border-radius: 16px; padding: 1rem 1rem .95rem; display: flex; flex-direction: column; gap: .3rem; transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
+      #screen-admin .admin-stat::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--sc, #8b5cf6), transparent); }
+      #screen-admin .admin-stat:hover { transform: translateY(-2px); border-color: rgba(212,160,23,.35); box-shadow: 0 10px 24px rgba(0,0,0,.35); }
+      #screen-admin .admin-stat .st-ico { width: 2.4rem; height: 2.4rem; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--sc, #8b5cf6) 18%, transparent); color: var(--sc, #8b5cf6); border: 1px solid color-mix(in srgb, var(--sc, #8b5cf6) 35%, transparent); }
+      #screen-admin .admin-stat b { font-size: 1.55rem; line-height: 1.1; color: #fff; }
+      #screen-admin .admin-stat span { font-size: .8rem; color: #a5a3c0; font-weight: 600; }
+      #screen-admin .admin-stat.st-users { --sc: #8b5cf6; }
+      #screen-admin .admin-stat.st-live { --sc: #ec4899; }
+      #screen-admin .admin-stat.st-reports { --sc: #f59e0b; }
+      #screen-admin .admin-stat.st-banned { --sc: #ef4444; }
+      #screen-admin .admin-stat.st-gifts { --sc: #fbbf24; }
+      #screen-admin .admin-stat.st-coins { --sc: #22c55e; }
+      #screen-admin .admin-charts { gap: .85rem; margin-top: 1rem; }
+      #screen-admin .admin-chart-card { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09); border-radius: 16px; padding: 1.1rem 1.2rem; }
+      #screen-admin .admin-chart-card h3 { color: #fff; display: flex; align-items: center; gap: .55rem; }
+      #screen-admin .admin-chart-card h3::before { content: ""; width: 4px; height: 1.05rem; border-radius: 99px; background: linear-gradient(180deg, #fbbf24, #ec4899); flex: 0 0 auto; }
+      #screen-admin .admin-bar-row .bar-label { color: #c9c6e0; }
+      #screen-admin .admin-bar-row .bar-track { background: rgba(255,255,255,.09); height: 12px; }
+      #screen-admin .admin-bar-row .bar-val { color: #fff; }
+      #screen-admin #adminChartReasons .admin-bar-row .bar-fill { background: linear-gradient(90deg, #f59e0b, #ec4899); }
+      #screen-admin .admin-sec-title { color: #fff; display: flex; align-items: center; gap: .55rem; font-size: 1.15rem; }
+      #screen-admin .admin-sec-title::before { content: ""; width: 4px; height: 1.15rem; border-radius: 99px; background: linear-gradient(180deg, #fbbf24, #ec4899); flex: 0 0 auto; }
+      #screen-admin .admin-table { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09); border-radius: 16px; box-shadow: 0 10px 28px rgba(0,0,0,.25); min-width: 760px; }
+      #screen-admin .admin-table th { color: #a5a3c0; background: rgba(255,255,255,.04); }
+      #screen-admin .admin-table th, #screen-admin .admin-table td { border-bottom: 1px solid rgba(255,255,255,.07); color: #fff; }
+      #screen-admin .admin-table tbody tr { transition: background .15s ease; }
+      #screen-admin .admin-table tbody tr:hover { background: rgba(255,255,255,.045); }
+      #screen-admin #adminUsersList, #screen-admin #adminReportsList, #screen-admin #adminBannedList { overflow-x: auto; }
+      #screen-admin .au-status { display: inline-block; font-size: .72rem; font-weight: 800; padding: .22rem .6rem; border-radius: 999px; letter-spacing: .02em; }
+      #screen-admin .au-status.active { background: rgba(34,197,94,.16); color: #4ade80; border: 1px solid rgba(34,197,94,.35); }
+      #screen-admin .au-status.banned { background: rgba(220,38,38,.16); color: #fca5a5; border: 1px solid rgba(220,38,38,.4); }
+      #screen-admin .admin-table .au-actions button { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: #fff; transition: background .15s ease, border-color .15s ease, transform .12s ease; }
+      #screen-admin .admin-table .au-actions button:hover { background: rgba(255,255,255,.12); border-color: rgba(212,160,23,.45); }
+      #screen-admin .admin-table .au-actions button:active { transform: scale(.97); }
+      #screen-admin .admin-table .au-actions button[data-admin-addcoins] { border-color: rgba(251,191,36,.5); color: #fbbf24; }
+      #screen-admin .admin-table .au-actions button[data-admin-addcoins]:hover { background: rgba(251,191,36,.14); }
+      #screen-admin .admin-table .au-actions button.danger { background: #dc2626; border-color: transparent; }
+      #screen-admin .admin-table .au-actions button.danger:hover { background: #b91c1c; border-color: transparent; }
+      #screen-admin .au-badge.owner { background: linear-gradient(135deg, #7c3aed, #db2777); }
+      #screen-admin .au-badge.admin { background: #b45309; }
+      #screen-admin .admin-empty { text-align: center; padding: 2.4rem 1rem; color: #a5a3c0; }
+      #screen-admin .admin-empty .admin-empty-ico { margin: 0 auto .7rem; width: 3rem; height: 3rem; border-radius: 14px; display: grid; place-items: center; background: rgba(124,58,237,.16); color: #c084fc; border: 1px solid rgba(124,58,237,.35); }
+      #screen-admin .admin-empty b { display: block; color: #fff; font-size: 1rem; margin-bottom: .25rem; }
+      #screen-admin .admin-empty span { font-size: .85rem; }
+      #screen-admin .admin-err { color: #fca5a5; background: rgba(220,38,38,.12); border: 1px solid rgba(220,38,38,.3); border-radius: 12px; padding: .8rem 1rem; text-align: center; }
+      #screen-admin .admin-desktop .bal-line { color: #a5a3c0; }
       .pf-dm-thread { display: flex; flex-direction: column; gap: .5rem; max-height: 55dvh; overflow-y: auto; padding: .2rem 0; }
       .pf-dm-msg { max-width: 78%; padding: .55rem .8rem; border-radius: 14px; font-size: .9rem; line-height: 1.4; }
       .pf-dm-msg.me { align-self: flex-end; background: linear-gradient(135deg, #a855f7, #ec4899); color: #fff; border-bottom-right-radius: 4px; }
@@ -2001,10 +2082,10 @@
                 <span>Chai <b>Live</b></span>
               </div>
               <nav class="admin-side-nav" id="adminSideNav">
-                <button type="button" class="admin-tab on" data-atab="dashboard">Dashboard</button>
-                <button type="button" class="admin-tab" data-atab="users">Users</button>
-                <button type="button" class="admin-tab" data-atab="reports">Reports <span id="adminReportsCount"></span></button>
-                <button type="button" class="admin-tab" data-atab="banned">Banned</button>
+                <button type="button" class="admin-tab on" data-atab="dashboard"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span></button>
+                <button type="button" class="admin-tab" data-atab="users"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Users</span></button>
+                <button type="button" class="admin-tab" data-atab="reports"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg><span>Reports <span id="adminReportsCount"></span></span></button>
+                <button type="button" class="admin-tab" data-atab="banned"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="4.9" y1="4.9" x2="19.1" y2="19.1"/></svg><span>Banned</span></button>
               </nav>
               <div class="admin-side-foot">
                 <button type="button" id="adminCollapseBtn">‹ Hide sidebar</button>
@@ -2016,10 +2097,11 @@
                 <button type="button" class="admin-menu-btn" id="adminMenuBtn" aria-label="Toggle sidebar">☰</button>
                 <h2>Admin Panel</h2>
                 <div class="admin-top-search">
+                  <span class="admin-search-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
                   <input id="adminUserSearch" type="text" maxlength="30" placeholder="Search users by name, display name or ID…" />
                 </div>
                 <button type="button" class="admin-bell" id="adminBellBtn" aria-label="Reports">🔔 <span id="adminBellCount"></span></button>
-                <div class="admin-owner-chip"><span class="admin-owner-av">Y</span><span>Owner</span></div>
+                <div class="admin-owner-chip"><span class="admin-owner-av">Y</span><span>Owner</span><span class="admin-owner-badge">OWNER</span></div>
               </header>
               <div class="admin-content">
                 <div id="adminDashPane">
@@ -5514,17 +5596,23 @@
       function adminEsc(s){ return escHtml(String(s == null ? "" : s)); }
       function loadAdminStats(){
         adminFetch("/api/admin/stats").then(function(d){
-          if (!d || !d.ok) { $("adminStats").innerHTML = "<p class='bal-line'>Admin only.</p>"; return; }
+          if (!d || !d.ok) { $("adminStats").innerHTML = "<p class='bal-line admin-err'>Admin only.</p>"; return; }
+          var ICO_USERS = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+          var ICO_LIVE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10l7-3v10l-7-3z"/></svg>';
+          var ICO_FLAG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>';
+          var ICO_BAN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.9" y1="4.9" x2="19.1" y2="19.1"/></svg>';
+          var ICO_GIFT = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>';
+          var ICO_COIN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10"/><path d="M15.5 9.3c-.8-1-1.9-1.5-3.5-1.5-1.7 0-3 .9-3 2.2 0 2.9 6.5 1.6 6.5 4.4 0 1.3-1.4 2.3-3.5 2.3-1.6 0-2.7-.6-3.5-1.6"/></svg>';
           $("adminStats").innerHTML =
-            '<div class="admin-stat"><b>' + fmtFull(d.totalUsers) + '</b><span>Total users</span></div>' +
-            '<div class="admin-stat"><b>' + fmtFull(d.liveNow) + '</b><span>Live now</span></div>' +
-            '<div class="admin-stat"><b>' + fmtFull(d.totalReports) + '</b><span>Reports</span></div>' +
-            '<div class="admin-stat"><b>' + fmtFull(d.banned) + '</b><span>Banned users</span></div>' +
-            '<div class="admin-stat"><b>' + fmtFull(d.totalGifts) + '</b><span>Gifts sent</span></div>' +
-            '<div class="admin-stat"><b>' + fmtFull(d.totalCoins) + '</b><span>Coins in app</span></div>';
+            '<div class="admin-stat st-users"><span class="st-ico">' + ICO_USERS + '</span><b>' + fmtFull(d.totalUsers) + '</b><span>Total users</span></div>' +
+            '<div class="admin-stat st-live"><span class="st-ico">' + ICO_LIVE + '</span><b>' + fmtFull(d.liveNow) + '</b><span>Live now</span></div>' +
+            '<div class="admin-stat st-reports"><span class="st-ico">' + ICO_FLAG + '</span><b>' + fmtFull(d.totalReports) + '</b><span>Reports</span></div>' +
+            '<div class="admin-stat st-banned"><span class="st-ico">' + ICO_BAN + '</span><b>' + fmtFull(d.banned) + '</b><span>Banned users</span></div>' +
+            '<div class="admin-stat st-gifts"><span class="st-ico">' + ICO_GIFT + '</span><b>' + fmtFull(d.totalGifts) + '</b><span>Gifts sent</span></div>' +
+            '<div class="admin-stat st-coins"><span class="st-ico">' + ICO_COIN + '</span><b>' + fmtFull(d.totalCoins) + '</b><span>Coins in app</span></div>';
           $("adminReportsCount").textContent = d.totalReports ? "(" + d.totalReports + ")" : "";
           var _bell = $("adminBellCount"); if (_bell) _bell.textContent = d.totalReports ? d.totalReports : "";
-        }).catch(function(){ $("adminStats").innerHTML = "<p class='bal-line'>Could not load stats.</p>"; });
+        }).catch(function(){ $("adminStats").innerHTML = "<p class='bal-line admin-err'>Could not load stats.</p>"; });
       }
       function adminUserRow(u){
         var badges = "";
@@ -5536,10 +5624,13 @@
         var banBtn = !isOwner ? '<button type="button" class="' + (u.banned ? "" : "danger") + '" data-admin-ban="' + adminEsc(u.name) + '" data-banned="' + (u.banned ? "1" : "0") + '">' + (u.banned ? "Unban" : "Ban") + '</button>' : "";
         var resetBtn = !isOwner ? '<button type="button" data-admin-resetpass="' + adminEsc(u.name) + '">Reset Pass</button>' : "";
         var coinsBtn = '<button type="button" data-admin-addcoins="' + adminEsc(u.name) + '">Add Coins</button>';
-        return '<tr><td><span class="au-av">' + av + '</span><b>' + adminEsc(u.displayName) + '</b>' + badges + '<br><span style="color:var(--ink-soft);font-size:.82rem">@' + adminEsc(u.name) + '</span></td><td>' + adminEsc(u.id) + '</td><td>Lv.' + u.level + '</td><td>' + fmtFull(u.coins) + '</td><td>' + fmtFull(u.followers) + '</td><td>' + (u.banned ? "Banned" : "Active") + '</td><td><div class="au-actions"><button type="button" data-admin-view="' + adminEsc(u.name) + '">View</button>' + coinsBtn + banBtn + resetBtn + '</div></td></tr>';
+        return '<tr><td><span class="au-av">' + av + '</span><b>' + adminEsc(u.displayName) + '</b>' + badges + '<br><span style="color:var(--ink-soft);font-size:.82rem">@' + adminEsc(u.name) + '</span></td><td>' + adminEsc(u.id) + '</td><td>Lv.' + u.level + '</td><td>' + fmtFull(u.coins) + '</td><td>' + fmtFull(u.followers) + '</td><td><span class="au-status ' + (u.banned ? "banned" : "active") + '">' + (u.banned ? "Banned" : "Active") + '</span></td><td><div class="au-actions"><button type="button" data-admin-view="' + adminEsc(u.name) + '">View</button>' + coinsBtn + banBtn + resetBtn + '</div></td></tr>';
       }
-      function adminUsersTable(list){
-        if (!list.length) return "<p class='bal-line'>No users found.</p>";
+      function adminEmptyHTML(msg){
+        return '<div class="admin-empty"><span class="admin-empty-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span><b>' + adminEsc(msg) + '</b></div>';
+      }
+      function adminUsersTable(list, emptyMsg){
+        if (!list.length) return adminEmptyHTML(emptyMsg || "No users found.");
         return '<table class="admin-table"><thead><tr><th>User</th><th>ID</th><th>Level</th><th>Coins</th><th>Fans</th><th>Status</th><th>Actions</th></tr></thead><tbody>' + list.map(adminUserRow).join("") + '</tbody></table>';
       }
       var lastAdminUsers = [], lastAdminReports = [];
@@ -5567,35 +5658,37 @@
         var q = $("adminUserSearch").value.trim();
         $("adminUsersList").innerHTML = "<p class='bal-line'>Loading…</p>";
         adminFetch("/api/admin/users?q=" + encodeURIComponent(q)).then(function(d){
-          if (!d || !d.ok) { $("adminUsersList").innerHTML = "<p class='bal-line'>Admin only.</p>"; return; }
+          if (!d || !d.ok) { $("adminUsersList").innerHTML = "<p class='bal-line admin-err'>Admin only.</p>"; return; }
           var list = d.users || [];
           lastAdminUsers = list;
           $("adminUsersList").innerHTML = adminUsersTable(list);
           renderAdminCharts();
-        }).catch(function(){ $("adminUsersList").innerHTML = "<p class='bal-line'>Could not load users.</p>"; });
+        }).catch(function(){ $("adminUsersList").innerHTML = "<p class='bal-line admin-err'>Could not load users.</p>"; });
       }
       function loadAdminBanned(){
         adminFetch("/api/admin/users").then(function(d){
-          if (!d || !d.ok) { $("adminBannedList").innerHTML = "<p class='bal-line'>Admin only.</p>"; return; }
+          if (!d || !d.ok) { $("adminBannedList").innerHTML = "<p class='bal-line admin-err'>Admin only.</p>"; return; }
           var list = (d.users || []).filter(function(u){ return u.banned; });
-          $("adminBannedList").innerHTML = adminUsersTable(list);
-        }).catch(function(){ $("adminBannedList").innerHTML = "<p class='bal-line'>Could not load banned users.</p>"; });
+          $("adminBannedList").innerHTML = adminUsersTable(list, "No banned users found.");
+        }).catch(function(){ $("adminBannedList").innerHTML = "<p class='bal-line admin-err'>Could not load banned users.</p>"; });
       }
       function loadAdminReports(){
         $("adminReportsList").innerHTML = "<p class='bal-line'>Loading…</p>";
         adminFetch("/api/admin/reports").then(function(d){
-          if (!d || !d.ok) { $("adminReportsList").innerHTML = "<p class='bal-line'>Admin only.</p>"; return; }
+          if (!d || !d.ok) { $("adminReportsList").innerHTML = "<p class='bal-line admin-err'>Admin only.</p>"; return; }
           var list = d.reports || [];
           lastAdminReports = list;
-          if (!list.length) { $("adminReportsList").innerHTML = "<p class='bal-line'>No reports.</p>"; renderAdminCharts(); return; }
+          if (!list.length) { $("adminReportsList").innerHTML = adminEmptyHTML("No reports available."); renderAdminCharts(); return; }
           $("adminReportsList").innerHTML = '<table class="admin-table"><thead><tr><th>Reported user</th><th>Reported by</th><th>Reason</th><th>Details</th><th>Time</th><th>Actions</th></tr></thead><tbody>' + list.map(function(r){
             var when = r.time ? new Date(r.time).toLocaleString() : "";
             return '<tr><td><b>' + adminEsc(r.target) + '</b></td><td>' + adminEsc(r.by) + '</td><td>' + adminEsc(r.reason) + (r.room ? '<br><span style="color:var(--ink-soft);font-size:.82rem">Room: ' + adminEsc(r.room) + '</span>' : '') + '</td><td class="rep-text">' + adminEsc(r.text || "") + '</td><td>' + adminEsc(when) + '</td><td><div class="au-actions"><button type="button" class="danger" data-admin-repban="' + adminEsc(r.id || "") + '">Ban user</button><button type="button" data-admin-repdismiss="' + adminEsc(r.id || "") + '">Dismiss</button></div></td></tr>';
           }).join("") + '</tbody></table>';
           renderAdminCharts();
-        }).catch(function(){ $("adminReportsList").innerHTML = "<p class='bal-line'>Could not load reports.</p>"; });
+        }).catch(function(){ $("adminReportsList").innerHTML = "<p class='bal-line admin-err'>Could not load reports.</p>"; });
       }
       function loadAdminPanel(){
+        if (window.innerWidth < 1100) $("adminDesktop").classList.add("sidebar-hidden"); // V91: chhoti screen par sidebar pehle se band (☰ se khulta hai)
+        else $("adminDesktop").classList.remove("sidebar-hidden");
         loadAdminStats(); loadAdminUsers(); loadAdminReports(); loadAdminBanned();
       }
       function adminSwitchTab(tab){
