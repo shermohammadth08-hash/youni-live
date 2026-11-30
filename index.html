@@ -1356,6 +1356,40 @@
       #screen-admin .admin-host-link:hover { color: #fbbf24; text-decoration: underline; }
       #screen-admin .admin-table tr[data-admin-room-row] { cursor: pointer; }
       #screen-admin .admin-detail .admin-table { min-width: 0; }
+      /* V96: Notifications — sab kuch #screen-admin ke andar scoped (premium dark) */
+      #screen-admin .ntf-subtabs { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .8rem; }
+      #screen-admin .ntf-subtab { flex: 1; min-width: 130px; padding: .6rem .5rem; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); color: #c9c6e0; font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; }
+      #screen-admin .ntf-subtab.on { background: linear-gradient(135deg, #7c3aed, #db2777); color: #fff; border-color: transparent; box-shadow: 0 8px 20px rgba(219,39,119,.35); }
+      #screen-admin .ntf-create-grid { display: grid; grid-template-columns: 1fr 340px; gap: 1rem; align-items: start; }
+      #screen-admin .ntf-aud label { display: flex; align-items: center; gap: .5rem; font-weight: 600; color: #e6e3f5; margin: .35rem 0; cursor: pointer; }
+      #screen-admin .ntf-aud input[type="radio"] { width: auto; accent-color: #db2777; }
+      #screen-admin .ntf-aud input[type="number"] { width: 64px; }
+      #screen-admin .ntf-preview { background: linear-gradient(180deg, #1b1233, #120b22); border: 1px solid rgba(212,160,23,.45); border-radius: 18px; padding: 1rem; box-shadow: 0 10px 28px rgba(0,0,0,.35); position: sticky; top: .5rem; }
+      #screen-admin .ntf-preview .ntf-pv-head { display: flex; align-items: center; gap: .5rem; color: #fbbf24; font-weight: 800; font-size: .85rem; margin-bottom: .6rem; }
+      #screen-admin .ntf-preview .ntf-pv-head img { width: 26px; height: 26px; border-radius: 50%; }
+      #screen-admin .ntf-preview .ntf-pv-title { color: #fff; font-weight: 800; font-size: 1rem; margin: .2rem 0; }
+      #screen-admin .ntf-preview .ntf-pv-msg { color: #d8d5ec; font-size: .9rem; line-height: 1.45; word-break: break-word; }
+      #screen-admin .ntf-preview .ntf-pv-img { width: 100%; border-radius: 12px; margin-top: .6rem; max-height: 180px; object-fit: cover; }
+      #screen-admin .ntf-preview .ntf-pv-cat { display: inline-block; margin-top: .6rem; font-size: .72rem; font-weight: 800; background: rgba(124,58,237,.25); color: #d8b4fe; padding: .15rem .55rem; border-radius: 99px; }
+      #screen-admin .ntf-preview .ntf-pv-btn { display: inline-block; margin-top: .7rem; padding: .5rem 1rem; border-radius: 99px; background: linear-gradient(135deg, #7c3aed, #db2777); color: #fff; font-weight: 800; font-size: .85rem; }
+      #screen-admin .ntf-st { display: inline-block; font-size: .75rem; font-weight: 800; padding: .18rem .6rem; border-radius: 99px; }
+      #screen-admin .ntf-st-sent { background: rgba(34,197,94,.18); color: #86efac; }
+      #screen-admin .ntf-st-scheduled { background: rgba(251,191,36,.18); color: #fcd34d; }
+      #screen-admin .ntf-st-processing { background: rgba(59,130,246,.18); color: #93c5fd; }
+      #screen-admin .ntf-st-partially-failed { background: rgba(249,115,22,.18); color: #fdba74; }
+      #screen-admin .ntf-st-failed { background: rgba(220,38,38,.2); color: #fca5a5; }
+      #screen-admin .ntf-st-cancelled { background: rgba(255,255,255,.1); color: #a5a3c0; }
+      #screen-admin .ntf-push-banner { background: rgba(249,115,22,.12); border: 1px solid rgba(249,115,22,.4); color: #fed7aa; border-radius: 14px; padding: .8rem 1rem; font-size: .9rem; line-height: 1.5; }
+      #screen-admin #adminNotifAnalytics .admin-bar-row .bar-val { width: auto; flex: 0 0 12.5rem; font-size: .82rem; white-space: nowrap; } /* daily/weekly/monthly "Sent X · Read Y" — V94 tx-chart pattern, ek line mein bina clip */
+      #screen-admin .ntf-cat { display: inline-block; font-size: .75rem; font-weight: 700; background: rgba(124,58,237,.2); color: #d8b4fe; padding: .15rem .55rem; border-radius: 99px; white-space: nowrap; }
+      #screen-admin .admin-form textarea, #screen-admin .admin-form select { width: 100%; padding: .6rem .7rem; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #fff; font: inherit; font-size: .92rem; box-sizing: border-box; }
+      #screen-admin .admin-form select option { color: #111; }
+      @media (max-width: 1100px) { #screen-admin .ntf-create-grid { grid-template-columns: 1fr; } #screen-admin .ntf-preview { position: static; } }
+      /* V96: user notification sheet — unread entries bold + gold dot */
+      .ntf-item { cursor: pointer; }
+      .ntf-item.unread { background: rgba(124,58,237,.12); border-radius: 10px; }
+      .ntf-item .ntf-dot { width: 8px; height: 8px; border-radius: 50%; background: #d4a017; display: inline-block; margin-right: .4rem; flex: 0 0 auto; }
+      .ntf-sec-head { font-weight: 800; font-size: .85rem; color: var(--ink-soft); margin: .7rem 0 .3rem; text-transform: uppercase; letter-spacing: .04em; }
       #screen-admin .admin-danger-btn { background: #dc2626; color: #fff; border: 1px solid transparent; border-radius: 10px; padding: .55rem 1.1rem; font: inherit; font-size: .9rem; font-weight: 800; cursor: pointer; }
       #screen-admin .admin-danger-btn:hover { background: #b91c1c; }
       /* ============ V94: Coins, Wallet, Gifts, VIP, Levels, Transactions — same premium dark scope. ============ */
@@ -2167,6 +2201,7 @@
                 <button type="button" class="admin-tab" data-atab="vip"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 17.5l-1-9L8 13l4-7.5L16 13l5.5-4.5-1 9h-17z"/><rect x="3.5" y="18.5" width="17" height="2.2" rx="1"/></svg><span>VIP Membership</span></button>
                 <button type="button" class="admin-tab" data-atab="levels"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.9 6.2 6.6.8-4.9 4.6 1.3 6.6L12 17l-5.9 3.2 1.3-6.6L2.5 9l6.6-.8z"/></svg><span>Levels &amp; Rewards</span></button>
                 <button type="button" class="admin-tab" data-atab="transactions"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg><span>Transactions</span></button>
+                <button type="button" class="admin-tab" data-atab="notifications"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span>Notifications</span></button>
               </nav>
               <div class="admin-side-foot">
                 <button type="button" id="adminCollapseBtn">‹ Hide sidebar</button>
@@ -2282,6 +2317,73 @@
                   <div id="adminTxList" style="margin-top:.8rem"><p class="bal-line">Loading…</p></div>
                   <div class="admin-pager" id="adminTxPager" style="display:none"><button type="button" id="adminTxPrev">‹ Prev</button><span id="adminTxPageLabel"></span><button type="button" id="adminTxNext">Next ›</button></div>
                 </div>
+                <div id="adminNotifPane" style="display:none">
+                  <h3 class="admin-sec-title">Notifications &amp; Announcements</h3>
+                  <p class="admin-note">Delivery is <b style="color:#fff">in-app only</b> — push notifications are not configured yet (see Analytics for what push needs).</p>
+                  <div class="ntf-subtabs" id="adminNotifSubtabs">
+                    <button type="button" class="ntf-subtab on" data-ntf-sub="create">Create Notification</button>
+                    <button type="button" class="ntf-subtab" data-ntf-sub="history">Notification History</button>
+                    <button type="button" class="ntf-subtab" data-ntf-sub="scheduled">Scheduled</button>
+                    <button type="button" class="ntf-subtab" data-ntf-sub="analytics">Analytics</button>
+                  </div>
+                  <div id="adminNotifCreate" style="margin-top:.8rem">
+                    <div class="ntf-create-grid">
+                      <div class="admin-form" id="adminNotifForm">
+                        <h4>Create Notification</h4>
+                        <label>Title (1–100 characters) *</label><input id="ntfTitle" type="text" maxlength="100" placeholder="e.g. Weekend Live Event 🎉" />
+                        <label>Message (1–500 characters) *</label><textarea id="ntfMessage" maxlength="500" rows="3" placeholder="Write the announcement message…"></textarea>
+                        <label>Category *</label><select id="ntfCategory"><option value="general">General Announcement</option><option value="update">App Update</option><option value="maintenance">Maintenance</option><option value="gifts">Gifts</option><option value="vip">VIP Offers</option><option value="events">Events</option><option value="important">Important Notice</option></select>
+                        <label>Image (optional — URL or upload, under 200KB)</label><input id="ntfImageUrl" type="text" maxlength="500" placeholder="https://… (optional)" /><input id="ntfImageFile" type="file" accept="image/*" style="margin-top:.4rem" />
+                        <label>Action button label (optional, max 30)</label><input id="ntfActionLabel" type="text" maxlength="30" placeholder="e.g. Open Live" />
+                        <label>Destination / deep link (optional — https://, #route or chai-live://)</label><input id="ntfActionLink" type="text" maxlength="300" placeholder="e.g. https://chai-live.up.railway.app/ or #explore" />
+                        <h4 style="margin-top:.9rem">Audience</h4>
+                        <div class="ntf-aud" id="ntfAudience">
+                          <label><input type="radio" name="ntfAud" value="all" checked /> All registered users</label>
+                          <label><input type="radio" name="ntfAud" value="active" /> Active users (seen in the last 30 days)</label>
+                          <label><input type="radio" name="ntfAud" value="inactive" /> Inactive users (not seen in the last 30 days)</label>
+                          <label><input type="radio" name="ntfAud" value="vip" /> VIP users</label>
+                          <label><input type="radio" name="ntfAud" value="non-vip" /> Non-VIP users</label>
+                          <label><input type="radio" name="ntfAud" value="level" /> Users by level <input id="ntfLevelMin" type="number" min="1" max="100" value="1" style="width:64px" /> to <input id="ntfLevelMax" type="number" min="1" max="100" value="10" style="width:64px" /></label>
+                          <label><input type="radio" name="ntfAud" value="specific" /> Specific user IDs / names (one per line)</label>
+                          <textarea id="ntfSpecificIds" rows="3" placeholder="saad&#10;891079560&#10;younus" style="display:none"></textarea>
+                        </div>
+                        <div id="ntfPreviewCount" style="margin-top:.6rem"><p class="bal-line">Recipient count will appear here.</p></div>
+                        <label style="margin-top:.6rem">Schedule for later (optional — leave empty to send now)</label><input id="ntfScheduleAt" type="datetime-local" />
+                        <p class="admin-note" id="ntfTzNote"></p>
+                        <div class="admin-form-row"><button type="button" class="primary" id="ntfSendBtn">Send Now</button><button type="button" id="ntfScheduleBtn">Schedule for Later</button></div>
+                        <p class="admin-note">Max 10 campaigns per hour. Audiences over 50 recipients ask for confirmation. Banned, deactivated and opted-out users are always excluded.</p>
+                      </div>
+                      <div>
+                        <h4 style="margin:0 0 .5rem">Live preview — how it looks in the app</h4>
+                        <div class="ntf-preview" id="ntfLivePreview"><p class="bal-line">Type a title and message to see the preview.</p></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div id="adminNotifHistory" style="display:none;margin-top:.8rem">
+                    <div class="admin-controls">
+                      <select id="adminNotifStatus" aria-label="Filter by status"><option value="all">All statuses</option><option value="scheduled">Scheduled</option><option value="processing">Processing</option><option value="sent">Sent</option><option value="partially-failed">Partially Failed</option><option value="failed">Failed</option><option value="cancelled">Cancelled</option></select>
+                      <select id="adminNotifCategory" aria-label="Filter by category"><option value="all">All categories</option><option value="general">General Announcement</option><option value="update">App Update</option><option value="maintenance">Maintenance</option><option value="gifts">Gifts</option><option value="vip">VIP Offers</option><option value="events">Events</option><option value="important">Important Notice</option></select>
+                      <input id="adminNotifSearch" type="text" maxlength="40" placeholder="Search title, message or ID…" />
+                    </div>
+                    <div id="adminNotifHistList" style="margin-top:.8rem"><p class="bal-line">Loading…</p></div>
+                    <div class="admin-pager" id="adminNotifHistPager" style="display:none"><button type="button" id="adminNotifHistPrev">‹ Prev</button><span id="adminNotifHistPageLabel"></span><button type="button" id="adminNotifHistNext">Next ›</button></div>
+                    <div id="adminNotifDetail" style="display:none;margin-top:.8rem"></div>
+                  </div>
+                  <div id="adminNotifScheduled" style="display:none;margin-top:.8rem">
+                    <p class="admin-note">The server checks for due notifications every minute — a scheduled send can land up to ~1 minute after its time.</p>
+                    <div id="adminNotifSchedList"><p class="bal-line">Loading…</p></div>
+                  </div>
+                  <div id="adminNotifAnalytics" style="display:none;margin-top:.8rem">
+                    <div class="ntf-push-banner"><b>Push notifications are NOT configured.</b> Delivery is in-app only. What push needs: (1) a push provider — Firebase Cloud Messaging project + server key, or a Web Push VAPID key pair; (2) a device-token/subscription store + subscription endpoint (no device tokens exist today); (3) a <span style="font-family:monospace">push</span> + <span style="font-family:monospace">notificationclick</span> handler in sw.js (it only has install/activate/fetch today); (4) a push-permission flow in the app / native mobile app.</div>
+                    <div class="admin-controls" style="margin-top:.8rem"><input id="adminNotifAnFrom" type="date" aria-label="From date" /><input id="adminNotifAnTo" type="date" aria-label="To date" /><button type="button" id="adminNotifAnApply" class="admin-gold-btn">Apply</button></div>
+                    <div class="admin-stats" id="adminNotifAnStats" style="margin-top:.8rem"></div>
+                    <div class="admin-chart-card" style="margin-top:.8rem"><h3>Daily activity (last 30 days)</h3><div id="adminNotifAnDaily"><p class="bal-line">Loading…</p></div></div>
+                    <div class="admin-charts" style="margin-top:.8rem">
+                      <div class="admin-chart-card"><h3>Weekly summary</h3><div id="adminNotifAnWeekly"><p class="bal-line">Loading…</p></div></div>
+                      <div class="admin-chart-card"><h3>Monthly summary</h3><div id="adminNotifAnMonthly"><p class="bal-line">Loading…</p></div></div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -2326,7 +2428,7 @@
               <button class="menu-row" id="accountRow" type="button">Account management <span class="val" id="accountVal">View</span><span class="chev">›</span></button>
               <button class="menu-row" id="videoQualityRow" type="button">Video Quality <span class="val" id="videoQualityVal">Auto (recommended)</span><span class="chev">›</span></button>
               <button class="menu-row" id="darkModeRow" type="button">Dark Mode <span class="val" id="darkModeVal">Use device settings</span><span class="chev">›</span></button>
-              <button class="menu-row" id="notificationsRow" type="button">Notifications <span class="val">Mobile app only</span><span class="chev">›</span></button>
+              <button class="menu-row" id="notificationsRow" type="button">Notifications <span class="val" id="notifAnnVal">On</span><span class="chev">›</span></button>
               <button class="menu-row" id="languageRow" type="button">Language <span class="val" id="languageVal">English</span><span class="chev">›</span></button>
               <button class="menu-row" id="soundRow" type="button">Sound <span class="val" id="soundVal">On</span><span class="chev">›</span></button>
               <button class="menu-row" id="clearCacheRow" type="button">Clear Cache <span class="val">Free up space</span><span class="chev">›</span></button>
@@ -3088,8 +3190,10 @@
             var _lsb = $("locationSheetBtn"); if (_lsb) _lsb.checked = !!d.locationOn;
             var _lv = $("languageVal"); if (_lv) _lv.textContent = (d.lang === "ur") ? "اردو" : "English"; // v73: language setting
             var _sv = $("soundVal"); if (_sv) _sv.textContent = (d.soundOn !== false) ? "On" : "Off"; // v73: sound setting
+            var _nv = $("notifAnnVal"); if (_nv) _nv.textContent = (d.notifAnnouncements !== false) ? "On" : "Off"; // V96: announcements toggle
             if (d.lang === "ur" && typeof v73ApplyLang === "function") v73ApplyLang("ur");
             refreshDmBadge(); // v73: Messages badge taaza karein
+            if (typeof refreshNotifBadge === "function") refreshNotifBadge(); // V96: bell badge = inbox unread count
             /* v14: asli Level + XP bar + privacy toggles. */
             $("levelFill").style.width = (d.level >= 100 ? 100 : ((d.xp || 0) % 100)) + "%";
             $("levelText").textContent = (d.xp || 0) + " XP · " + (d.level >= 100 ? "Max level reached" : (d.xpToNext + " XP to Level " + (d.level + 1)));
@@ -6311,6 +6415,223 @@
           }).join("") : "<p class='bal-line'>No transactions in the last 30 days.</p>";
         }).catch(function(){ $("adminTxChart").innerHTML = "<p class='bal-line admin-err'>Could not load analytics.</p>"; });
       }
+      /* ===== V96: Notifications & Announcements — admin (in-app only, push NAHI) ===== */
+      var adminNotifSub = "create", adminNotifDetailId = null, adminNotifFormImage = "";
+      var adminNotifHistState = { q: "", status: "all", category: "all", page: 1, pages: 1 };
+      var adminNotifAnState = { from: "", to: "" };
+      var NOTIF_CAT_LABELS = { general: "General Announcement", update: "App Update", maintenance: "Maintenance", gifts: "Gifts", vip: "VIP Offers", events: "Events", important: "Important Notice" };
+      function adminNotifCatLabel(c){ return NOTIF_CAT_LABELS[c] || c || "—"; }
+      function adminNotifStatusBadge(s){
+        var map = { sent: "ntf-st-sent", scheduled: "ntf-st-scheduled", processing: "ntf-st-processing", "partially-failed": "ntf-st-partially-failed", failed: "ntf-st-failed", cancelled: "ntf-st-cancelled" };
+        var label = { sent: "Sent", scheduled: "Scheduled", processing: "Processing", "partially-failed": "Partially Failed", failed: "Failed", cancelled: "Cancelled" }[s] || s || "—";
+        return '<span class="ntf-st ' + (map[s] || "ntf-st-cancelled") + '">' + label + '</span>';
+      }
+      function adminNotifAudLabel(a){
+        if (!a) return "—";
+        if (a.type === "all") return "All users";
+        if (a.type === "active") return "Active users";
+        if (a.type === "inactive") return "Inactive users";
+        if (a.type === "vip") return "VIP users";
+        if (a.type === "non-vip") return "Non-VIP users";
+        if (a.type === "level") return "Level " + (a.levelMin || 1) + "–" + (a.levelMax || 100);
+        if (a.type === "specific") return "Specific (" + ((a.ids || []).length) + " IDs)";
+        return a.type || "—";
+      }
+      function adminNotifSwitchSub(sub){
+        adminNotifSub = sub;
+        document.querySelectorAll("#adminNotifSubtabs .ntf-subtab").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-ntf-sub") === sub); });
+        $("adminNotifCreate").style.display = sub === "create" ? "" : "none";
+        $("adminNotifHistory").style.display = sub === "history" ? "" : "none";
+        $("adminNotifScheduled").style.display = sub === "scheduled" ? "" : "none";
+        $("adminNotifAnalytics").style.display = sub === "analytics" ? "" : "none";
+        if (sub === "history") { adminNotifDetailId = null; $("adminNotifDetail").style.display = "none"; loadAdminNotifHistory(); }
+        if (sub === "scheduled") loadAdminNotifScheduled();
+        if (sub === "analytics") loadAdminNotifAnalytics();
+        if (sub === "create") adminNotifUpdatePreview();
+      }
+      function adminNotifCollectAudience(){
+        var type = "all";
+        var radios = document.querySelectorAll('#ntfAudience input[name="ntfAud"]');
+        radios.forEach(function(r){ if (r.checked) type = r.value; });
+        var aud = { type: type };
+        if (type === "level") { aud.levelMin = parseInt($("ntfLevelMin").value, 10) || 1; aud.levelMax = parseInt($("ntfLevelMax").value, 10) || 100; }
+        if (type === "specific") { aud.ids = $("ntfSpecificIds").value.split("\n").map(function(x){ return x.trim(); }).filter(function(x){ return !!x; }); }
+        return aud;
+      }
+      function adminNotifCollectForm(){
+        return {
+          title: $("ntfTitle").value.trim(),
+          message: $("ntfMessage").value.trim(),
+          category: $("ntfCategory").value,
+          image: adminNotifFormImage || $("ntfImageUrl").value.trim(),
+          actionLabel: $("ntfActionLabel").value.trim(),
+          actionLink: $("ntfActionLink").value.trim(),
+          audience: adminNotifCollectAudience()
+        };
+      }
+      function adminNotifValidateClient(f){
+        if (!f.title) return "Please enter a notification title.";
+        if (f.title.length > 100) return "Title must be 100 characters or less.";
+        if (!f.message) return "Please enter a notification message.";
+        if (f.message.length > 500) return "Message must be 500 characters or less.";
+        if (!NOTIF_CAT_LABELS[f.category]) return "Please choose a valid category.";
+        if (f.actionLabel && f.actionLabel.length > 30) return "Action button label must be 30 characters or less.";
+        if (f.actionLink) {
+          var l = f.actionLink;
+          if (!(l.charAt(0) === "#" || l.indexOf("chai-live://") === 0 || l.indexOf("https://") === 0)) return "Destination link must be an https:// link, an in-app #route, or a chai-live:// link.";
+        }
+        if (f.image) {
+          if (!(f.image.indexOf("https://") === 0 || f.image.indexOf("data:image/") === 0)) return "Image must be an https:// URL or an uploaded image.";
+          if (f.image.indexOf("data:image/") === 0 && f.image.length > 200 * 1024) return "Image must be under 200KB.";
+        }
+        if (f.audience.type === "level" && (f.audience.levelMin < 1 || f.audience.levelMax > 100 || f.audience.levelMin > f.audience.levelMax)) return "Level range must be between 1 and 100 (min ≤ max).";
+        if (f.audience.type === "specific" && !(f.audience.ids && f.audience.ids.length)) return "Please enter at least one user ID or name.";
+        return "";
+      }
+      function adminNotifRenderPreview(f){
+        var box = $("ntfLivePreview");
+        if (!box) return;
+        if (!f.title && !f.message) { box.innerHTML = "<p class='bal-line'>Type a title and message to see the preview.</p>"; return; }
+        var img = f.image ? '<img class="ntf-pv-img" src="' + adminEsc(f.image) + '" alt="" />' : "";
+        var btn = f.actionLabel ? '<span class="ntf-pv-btn">' + adminEsc(f.actionLabel) + '</span>' : "";
+        box.innerHTML = '<div class="ntf-pv-head"><img src="/icon-192.png" alt="" /> Chai Live · now</div>' +
+          '<div class="ntf-pv-title">' + adminEsc(f.title || "Title…") + '</div>' +
+          '<div class="ntf-pv-msg">' + adminEsc(f.message || "Message…") + '</div>' + img +
+          '<div><span class="ntf-pv-cat">' + adminEsc(adminNotifCatLabel(f.category)) + '</span></div>' + (btn ? '<div>' + btn + '</div>' : "");
+      }
+      var _ntfCountTimer = null;
+      function adminNotifUpdatePreview(){
+        var f = adminNotifCollectForm();
+        adminNotifRenderPreview(f);
+        var box = $("ntfPreviewCount");
+        if (!box) return;
+        if (_ntfCountTimer) clearTimeout(_ntfCountTimer);
+        box.innerHTML = "<p class='bal-line'>Counting recipients…</p>";
+        _ntfCountTimer = setTimeout(function(){
+          adminFetch("/api/admin/notifications/preview", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ audience: f.audience }) })
+            .then(function(d){
+              if (!d || !d.ok) { box.innerHTML = "<p class='bal-line admin-err'>Could not count recipients.</p>"; return; }
+              var extra = (d.unresolved && d.unresolved.length) ? ' · <span style="color:#fca5a5">' + d.unresolved.length + ' ID(s) not found: ' + adminEsc(d.unresolved.slice(0, 5).join(", ")) + (d.unresolved.length > 5 ? "…" : "") + '</span>' : "";
+              box.innerHTML = '<p class="admin-note">Estimated recipients: <b style="color:#fff">' + fmtFull(d.count) + '</b> of ' + fmtFull(d.totalUsers || 0) + ' users · ' + fmtFull(d.skippedBanned || 0) + ' banned excluded · ' + fmtFull(d.skippedOptOut || 0) + ' opted out · ' + fmtFull(d.skippedDeactivated || 0) + ' deactivated excluded' + extra + '</p>';
+              box.setAttribute("data-count", String(d.count));
+            })
+            .catch(function(){ box.innerHTML = "<p class='bal-line admin-err'>Could not count recipients.</p>"; });
+        }, 400);
+      }
+      function adminNotifSend(mode){
+        var f = adminNotifCollectForm();
+        var err = adminNotifValidateClient(f);
+        if (err) { toast(err); return; }
+        var count = parseInt(($("ntfPreviewCount").getAttribute("data-count") || "0"), 10) || 0;
+        if (mode === "schedule") {
+          var sv = $("ntfScheduleAt").value;
+          if (!sv) { toast("Please choose a schedule time, or use Send Now."); return; }
+          var st = new Date(sv).getTime();
+          if (!Number.isFinite(st) || st <= Date.now()) { toast("Schedule time must be in the future."); return; }
+        }
+        if (count > 50 && !confirm("Send this notification to " + count + " users?")) return;
+        var btn = mode === "schedule" ? $("ntfScheduleBtn") : $("ntfSendBtn");
+        if (btn) btn.disabled = true;
+        var body = { title: f.title, message: f.message, category: f.category, image: f.image, actionLabel: f.actionLabel, actionLink: f.actionLink, audience: f.audience, mode: mode, idempotencyKey: "ntf_" + Date.now().toString(36) + Math.floor(Math.random() * 100000).toString(36) };
+        if (mode === "schedule") { body.scheduledAt = new Date($("ntfScheduleAt").value).toISOString(); try { body.scheduledTz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { body.scheduledTz = ""; } }
+        adminFetch("/api/admin/notifications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+          .then(function(d){
+            if (btn) btn.disabled = false;
+            if (!d || !d.ok) { toast(d && d.error ? d.error : "Could not send."); return; }
+            var c = d.campaign || {};
+            if (mode === "schedule") { toast("Notification scheduled for " + (c.scheduledAt ? new Date(c.scheduledAt).toLocaleString() : "later") + "."); }
+            else { toast(d.duplicate ? "Already sent (duplicate blocked)." : "Notification sent to " + fmtFull(c.deliveredCount || 0) + " users" + (c.failedCount ? " · " + c.failedCount + " failed" : "") + "."); }
+            $("ntfTitle").value = ""; $("ntfMessage").value = ""; $("ntfImageUrl").value = ""; $("ntfActionLabel").value = ""; $("ntfActionLink").value = ""; $("ntfScheduleAt").value = ""; $("ntfSpecificIds").value = "";
+            adminNotifFormImage = "";
+            adminNotifSwitchSub(mode === "schedule" ? "scheduled" : "history");
+            loadAdminStats();
+          })
+          .catch(function(){ if (btn) btn.disabled = false; toast("Could not send — check your connection."); });
+      }
+      function loadAdminNotifHistory(){
+        var q = "/api/admin/notifications?status=" + encodeURIComponent(adminNotifHistState.status) + "&category=" + encodeURIComponent(adminNotifHistState.category) + "&q=" + encodeURIComponent(adminNotifHistState.q) + "&limit=20&offset=" + ((adminNotifHistState.page - 1) * 20);
+        var box = $("adminNotifHistList");
+        box.innerHTML = "<p class='bal-line'>Loading…</p>";
+        if (adminNotifDetailId) { renderAdminNotifDetail(); return; }
+        adminFetch(q).then(function(d){
+          if (adminNotifDetailId) return; // detail tab khul gaya jab fetch chal raha tha — stale list detail ko daba na de
+          if (!d || !d.ok) { box.innerHTML = "<p class='bal-line admin-err'>Admin only.</p>"; return; }
+          var list = d.notifications || [];
+          adminNotifHistState.pages = Math.max(1, Math.ceil((d.total || 0) / 20));
+          var pager = $("adminNotifHistPager");
+          if (pager) { pager.style.display = (d.total || 0) ? "" : "none"; $("adminNotifHistPageLabel").textContent = "Page " + adminNotifHistState.page + " of " + adminNotifHistState.pages + " (" + (d.total || 0) + " total)"; $("adminNotifHistPrev").disabled = adminNotifHistState.page <= 1; $("adminNotifHistNext").disabled = adminNotifHistState.page >= adminNotifHistState.pages; }
+          if (!list.length) { box.innerHTML = adminEmptyHTML("No notifications yet."); return; }
+          box.innerHTML = '<table class="admin-table"><thead><tr><th>ID</th><th>Title</th><th>Category</th><th>Audience</th><th>Recipients</th><th>Status</th><th>Created by</th><th>Created</th><th>Actions</th></tr></thead><tbody>' + list.map(function(n){
+            return '<tr data-admin-ntf-detail="' + adminEsc(n.id) + '" style="cursor:pointer"><td><span style="font-size:.82rem">' + adminEsc(n.id) + '</span></td><td><b>' + adminEsc(n.title) + '</b><br><span style="color:var(--ink-soft);font-size:.82rem">' + adminEsc((n.message || "").slice(0, 60)) + ((n.message || "").length > 60 ? "…" : "") + '</span></td><td><span class="ntf-cat">' + adminEsc(n.categoryLabel || adminNotifCatLabel(n.category)) + '</span></td><td>' + adminEsc(adminNotifAudLabel(n.audience)) + '</td><td><b>' + fmtFull(n.recipientCount == null ? 0 : n.recipientCount) + '</b><br><span style="color:var(--ink-soft);font-size:.82rem">Read ' + fmtFull(n.readCount || 0) + '</span></td><td>' + adminNotifStatusBadge(n.status) + '</td><td>' + adminEsc(n.createdBy || "—") + '</td><td>' + adminEsc(adminFmtWhen(n.createdAt)) + '<br><span style="color:var(--ink-soft);font-size:.82rem">' + (n.sentAt ? "Sent " + adminFmtWhen(n.sentAt) : (n.scheduledAt ? "Send " + adminFmtWhen(n.scheduledAt) : "")) + '</span></td><td><div class="au-actions"><button type="button" data-admin-ntf-detail="' + adminEsc(n.id) + '">View</button></div></td></tr>';
+          }).join("") + '</tbody></table>';
+        }).catch(function(){ if (adminNotifDetailId) return; box.innerHTML = "<p class='bal-line admin-err'>Could not load notifications.</p>"; });
+      }
+      function renderAdminNotifDetail(){
+        var id = adminNotifDetailId;
+        var box = $("adminNotifDetail");
+        $("adminNotifHistList").innerHTML = "";
+        box.style.display = "";
+        box.innerHTML = '<button type="button" class="admin-back-btn" data-admin-ntf-back>← Back to History</button><div class="admin-detail"><h4>Notification — ' + adminEsc(id) + '</h4><div id="adminNotifDetailBody"><p class="bal-line">Loading…</p></div></div>';
+        adminFetch("/api/admin/notifications?id=" + encodeURIComponent(id)).then(function(d){
+          var body = $("adminNotifDetailBody"); if (!body) return;
+          if (!d || !d.ok) { body.innerHTML = "<p class='bal-line admin-err'>Could not load notification.</p>"; return; }
+          var c = d.campaign, recips = d.recipients || [];
+          var retryBtn = (c.status === "failed" || c.status === "partially-failed") ? '<button type="button" class="admin-gold-btn" data-admin-ntf-retry="' + adminEsc(c.id) + '">Retry failed deliveries</button>' : "";
+          body.innerHTML =
+            '<p><b>' + adminEsc(c.title) + '</b> ' + adminNotifStatusBadge(c.status) + ' <span class="ntf-cat">' + adminEsc(c.categoryLabel || adminNotifCatLabel(c.category)) + '</span></p>' +
+            '<p style="color:#d8d5ec">' + adminEsc(c.message) + '</p>' +
+            (c.image ? '<p><img src="' + adminEsc(c.image) + '" alt="" style="max-width:320px;border-radius:12px" /></p>' : "") +
+            '<p class="admin-note">Audience: <b style="color:#fff">' + adminEsc(adminNotifAudLabel(c.audience)) + '</b> · Targeted <b style="color:#fff">' + fmtFull(c.recipientCount == null ? 0 : c.recipientCount) + '</b> · Delivered <b style="color:#fff">' + fmtFull(c.deliveredCount || 0) + '</b> · Failed <b style="color:#fff">' + fmtFull(c.failedCount || 0) + '</b> · Read <b style="color:#fff">' + fmtFull(d.readCount || 0) + '</b> · Banned excluded ' + fmtFull(c.skippedBanned || 0) + ' · Opted out ' + fmtFull(c.skippedOptOut || 0) + '<br>Created by ' + adminEsc(c.createdBy || "—") + ' · Created ' + adminEsc(adminFmtWhen(c.createdAt)) + (c.scheduledAt ? ' · Scheduled ' + adminEsc(adminFmtWhen(c.scheduledAt)) + (c.scheduledTz ? ' (' + adminEsc(c.scheduledTz) + ')' : "") : "") + (c.sentAt ? ' · Sent ' + adminEsc(adminFmtWhen(c.sentAt)) : "") + '</p>' +
+            (c.actionLabel ? '<p>Action: <b>' + adminEsc(c.actionLabel) + '</b> → ' + adminEsc(c.actionLink || "") + '</p>' : "") +
+            retryBtn +
+            (recips.length ? '<table class="admin-table" style="margin-top:.8rem"><thead><tr><th>User</th><th>Status</th><th>Delivered</th><th>Read at</th></tr></thead><tbody>' + recips.map(function(r){
+              return '<tr><td><b>' + adminEsc(r.user) + '</b></td><td>' + (r.status === "read" ? '<span class="au-status active">Read</span>' : '<span class="au-status">Sent</span>') + '</td><td>' + adminEsc(adminFmtWhen(r.createdAt)) + '</td><td>' + (r.readAt ? adminEsc(adminFmtWhen(r.readAt)) : "—") + '</td></tr>';
+            }).join("") + '</tbody></table>' : adminEmptyHTML("No recipients yet."));
+        }).catch(function(){ var body = $("adminNotifDetailBody"); if (body) body.innerHTML = "<p class='bal-line admin-err'>Could not load notification.</p>"; });
+      }
+      function loadAdminNotifScheduled(){
+        var box = $("adminNotifSchedList");
+        box.innerHTML = "<p class='bal-line'>Loading…</p>";
+        adminFetch("/api/admin/notifications?status=scheduled&limit=100").then(function(d){
+          if (!d || !d.ok) { box.innerHTML = "<p class='bal-line admin-err'>Admin only.</p>"; return; }
+          var list = d.notifications || [];
+          if (!list.length) { box.innerHTML = adminEmptyHTML("No scheduled notifications."); return; }
+          box.innerHTML = '<table class="admin-table"><thead><tr><th>Title</th><th>Category</th><th>Audience</th><th>Recipients (est.)</th><th>Send time</th><th>Actions</th></tr></thead><tbody>' + list.map(function(n){
+            return '<tr><td><b>' + adminEsc(n.title) + '</b><br><span style="color:var(--ink-soft);font-size:.82rem">' + adminEsc(n.id) + '</span></td><td><span class="ntf-cat">' + adminEsc(n.categoryLabel || adminNotifCatLabel(n.category)) + '</span></td><td>' + adminEsc(adminNotifAudLabel(n.audience)) + '</td><td><b>' + fmtFull(n.recipientCount == null ? 0 : n.recipientCount) + '</b></td><td>' + adminEsc(n.scheduledAt ? new Date(n.scheduledAt).toLocaleString() : "—") + (n.scheduledTz ? '<br><span style="color:var(--ink-soft);font-size:.82rem">' + adminEsc(n.scheduledTz) + '</span>' : "") + '</td><td><div class="au-actions"><button type="button" data-admin-ntf-detail="' + adminEsc(n.id) + '">View</button><button type="button" class="danger" data-admin-ntf-cancel="' + adminEsc(n.id) + '">Cancel</button></div></td></tr>';
+          }).join("") + '</tbody></table>';
+        }).catch(function(){ box.innerHTML = "<p class='bal-line admin-err'>Could not load scheduled notifications.</p>"; });
+      }
+      function loadAdminNotifAnalytics(){
+        var q = "/api/admin/notifications-analytics" + ((adminNotifAnState.from || adminNotifAnState.to) ? "?from=" + encodeURIComponent(adminNotifAnState.from) + "&to=" + encodeURIComponent(adminNotifAnState.to) : "");
+        $("adminNotifAnStats").innerHTML = "";
+        $("adminNotifAnDaily").innerHTML = "<p class='bal-line'>Loading…</p>";
+        $("adminNotifAnWeekly").innerHTML = "<p class='bal-line'>Loading…</p>";
+        $("adminNotifAnMonthly").innerHTML = "<p class='bal-line'>Loading…</p>";
+        adminFetch(q).then(function(d){
+          if (!d || !d.ok) { $("adminNotifAnDaily").innerHTML = "<p class='bal-line admin-err'>Admin only.</p>"; return; }
+          var a = d.analytics || {};
+          $("adminNotifAnStats").innerHTML =
+            '<div class="admin-stat st-users"><span class="st-ico">✉</span><b>' + fmtFull(a.totalCampaigns || 0) + '</b><span>Total notifications</span></div>' +
+            '<div class="admin-stat st-live"><span class="st-ico">◉</span><b>' + fmtFull(a.totalTargeted || 0) + '</b><span>Total targeted</span></div>' +
+            '<div class="admin-stat st-gifts"><span class="st-ico">✓</span><b>' + fmtFull(a.delivered || 0) + '</b><span>Delivered (in-app)</span></div>' +
+            '<div class="admin-stat st-banned"><span class="st-ico">✕</span><b>' + fmtFull(a.failed || 0) + '</b><span>Failed</span></div>' +
+            '<div class="admin-stat st-coins"><span class="st-ico">👁</span><b>' + fmtFull(a.read || 0) + '</b><span>Read</span><small>Unread ' + fmtFull(a.unread || 0) + '</small></div>' +
+            '<div class="admin-stat st-reports"><span class="st-ico">%</span><b>' + (a.readRate || 0) + '%</b><span>Read rate</span></div>';
+          var daily = a.daily || [];
+          var maxD = Math.max.apply(null, daily.map(function(x){ return x.sent || 0; }).concat([1]));
+          $("adminNotifAnDaily").innerHTML = daily.length ? daily.map(function(x){
+            return '<div class="admin-bar-row"><span class="bar-label">' + adminEsc(String(x.date || "").slice(5)) + '</span><div class="bar-track"><div class="bar-fill" style="width:' + Math.round((x.sent || 0) / maxD * 100) + '%"></div></div><span class="bar-val">Sent ' + fmtFull(x.sent || 0) + ' · Read ' + fmtFull(x.read || 0) + '</span></div>';
+          }).join("") : "<p class='bal-line'>No notifications in the last 30 days.</p>";
+          var weekly = a.weekly || [];
+          $("adminNotifAnWeekly").innerHTML = weekly.length ? weekly.map(function(x){
+            return '<div class="admin-bar-row"><span class="bar-label">w/c ' + adminEsc(String(x.week || "").slice(5)) + '</span><div class="bar-track"><div class="bar-fill" style="width:' + Math.round((x.sent || 0) / Math.max.apply(null, weekly.map(function(y){ return y.sent || 0; }).concat([1])) * 100) + '%"></div></div><span class="bar-val">Sent ' + fmtFull(x.sent || 0) + ' · Read ' + fmtFull(x.read || 0) + '</span></div>';
+          }).join("") : "<p class='bal-line'>No weekly data yet.</p>";
+          var monthly = a.monthly || [];
+          $("adminNotifAnMonthly").innerHTML = monthly.length ? monthly.map(function(x){
+            return '<div class="admin-bar-row"><span class="bar-label">' + adminEsc(x.month || "") + '</span><div class="bar-track"><div class="bar-fill" style="width:' + Math.round((x.sent || 0) / Math.max.apply(null, monthly.map(function(y){ return y.sent || 0; }).concat([1])) * 100) + '%"></div></div><span class="bar-val">Sent ' + fmtFull(x.sent || 0) + ' · Read ' + fmtFull(x.read || 0) + '</span></div>';
+          }).join("") : "<p class='bal-line'>No monthly data yet.</p>";
+        }).catch(function(){ $("adminNotifAnDaily").innerHTML = "<p class='bal-line admin-err'>Could not load analytics.</p>"; });
+      }
       var adminUserDetailName = null, adminUserDetailReq = 0; // V95: user detail — kaun sa user khula hai + stale-response guard (ppTarget jaisa pattern)
       function adminNA(v){ return (v === null || v === undefined || v === "") ? "Not available" : v; } // V95: khaali field ke liye "Not available" (0/false nahi)
       function openAdminUserDetail(name){ // V95: View button — naya admin detail (panel ke ANDAR, #adminUsersPane mein — z-index ka masla hi nahi)
@@ -6400,6 +6721,7 @@
         $("adminVipPane").style.display = tab === "vip" ? "" : "none";
         $("adminLevelsPane").style.display = tab === "levels" ? "" : "none";
         $("adminTxPane").style.display = tab === "transactions" ? "" : "none";
+        $("adminNotifPane").style.display = tab === "notifications" ? "" : "none";
         if (tab === "live-rooms") { adminRoomDetailId = null; loadAdminLiveRooms(); adminStartLiveTimers(); }
         else adminStopLiveTimers();
         if (tab === "users") { closeAdminUserDetail(true); loadAdminUsers(); } // V95: Users tab = list wapas (detail band, dobara load nahi — neeche loadAdminUsers hi karta hai)
@@ -6411,6 +6733,7 @@
         if (tab === "vip") loadAdminVip();
         if (tab === "levels") { loadAdminLevels(); loadAdminRewards(); }
         if (tab === "transactions") { loadAdminTransactions(); loadAdminTxAnalytics(); }
+        if (tab === "notifications") { adminNotifSwitchSub(adminNotifSub); } // V96: Notifications — sub-tab ke hisab se load
         if (tab === "dashboard") { loadAdminStats(); renderAdminCharts(); }
       }
       // Desktop sidebar nav + topbar + mobile notice buttons
@@ -6481,12 +6804,72 @@
       $("adminTxTo").addEventListener("change", adminTxSearchChanged);
       $("adminTxPrev").addEventListener("click", function(){ if (adminTxState.page > 1) { adminTxState.page--; loadAdminTransactions(); } });
       $("adminTxNext").addEventListener("click", function(){ if (adminTxState.page < adminTxState.pages) { adminTxState.page++; loadAdminTransactions(); } });
+      /* V96: Notifications controls — sub-tabs / composer / history / scheduled / analytics */
+      document.querySelectorAll("#adminNotifSubtabs .ntf-subtab").forEach(function(b){
+        b.addEventListener("click", function(){ adminNotifSwitchSub(b.getAttribute("data-ntf-sub")); });
+      });
+      ["ntfTitle", "ntfMessage", "ntfCategory", "ntfImageUrl", "ntfActionLabel", "ntfActionLink"].forEach(function(id){
+        var el = $(id); if (el) el.addEventListener("input", adminNotifUpdatePreview);
+      });
+      document.querySelectorAll('#ntfAudience input[name="ntfAud"]').forEach(function(r){
+        r.addEventListener("change", function(){
+          $("ntfSpecificIds").style.display = (r.value === "specific" && r.checked) ? "" : "none";
+          adminNotifUpdatePreview();
+        });
+      });
+      ["ntfLevelMin", "ntfLevelMax"].forEach(function(id){ var el = $(id); if (el) el.addEventListener("input", adminNotifUpdatePreview); });
+      var _ntfSpecTimer = null;
+      $("ntfSpecificIds").addEventListener("input", function(){
+        if (_ntfSpecTimer) clearTimeout(_ntfSpecTimer);
+        _ntfSpecTimer = setTimeout(adminNotifUpdatePreview, 400);
+      });
+      var _ntfImgFile = $("ntfImageFile");
+      if (_ntfImgFile) _ntfImgFile.addEventListener("change", function(){
+        var f = _ntfImgFile.files && _ntfImgFile.files[0];
+        if (!f) return;
+        if (typeof FileReader === "undefined") { toast("Image upload is not supported in this browser."); return; }
+        var rd = new FileReader();
+        rd.onload = function(){ var v = String(rd.result || ""); if (v.length > 200 * 1024) { toast("Image must be under 200KB."); _ntfImgFile.value = ""; return; } adminNotifFormImage = v; $("ntfImageUrl").value = ""; adminNotifUpdatePreview(); };
+        rd.readAsDataURL(f);
+      });
+      $("ntfSendBtn").addEventListener("click", function(){ adminNotifSend("now"); });
+      $("ntfScheduleBtn").addEventListener("click", function(){ adminNotifSend("schedule"); });
+      try { var _tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; $("ntfTzNote").textContent = _tz ? "Times are in your browser timezone: " + _tz + " (stored as UTC on the server)." : ""; } catch (e) {}
+      $("adminNotifStatus").addEventListener("change", function(){ adminNotifHistState.status = $("adminNotifStatus").value; adminNotifHistState.page = 1; loadAdminNotifHistory(); });
+      $("adminNotifCategory").addEventListener("change", function(){ adminNotifHistState.category = $("adminNotifCategory").value; adminNotifHistState.page = 1; loadAdminNotifHistory(); });
+      var _adminNotifSearchTimer = null;
+      $("adminNotifSearch").addEventListener("input", function(){
+        if (_adminNotifSearchTimer) clearTimeout(_adminNotifSearchTimer);
+        _adminNotifSearchTimer = setTimeout(function(){ adminNotifHistState.q = $("adminNotifSearch").value; adminNotifHistState.page = 1; loadAdminNotifHistory(); }, 300);
+      });
+      $("adminNotifHistPrev").addEventListener("click", function(){ if (adminNotifHistState.page > 1) { adminNotifHistState.page--; loadAdminNotifHistory(); } });
+      $("adminNotifHistNext").addEventListener("click", function(){ if (adminNotifHistState.page < adminNotifHistState.pages) { adminNotifHistState.page++; loadAdminNotifHistory(); } });
+      $("adminNotifAnApply").addEventListener("click", function(){ adminNotifAnState.from = $("adminNotifAnFrom").value; adminNotifAnState.to = $("adminNotifAnTo").value; loadAdminNotifAnalytics(); });
       // Admin actions — event delegation (lists dobara banti hain).
       document.addEventListener("click", function(e){
-        var t = e.target && e.target.closest ? e.target.closest("[data-admin-ban],[data-admin-view],[data-admin-userback],[data-admin-repban],[data-admin-resetpass],[data-admin-addcoins],[data-admin-room],[data-admin-room-row],[data-admin-roomback],[data-admin-mute],[data-admin-kick],[data-admin-end-live],[data-admin-repview],[data-admin-repreview],[data-admin-repback],[data-admin-repfilter],[data-admin-unban],[data-admin-banhist],[data-admin-banback],[data-admin-wallet-add],[data-admin-wallet-deduct],[data-admin-wallet-tx],[data-admin-gift-edit],[data-admin-gift-toggle],[data-admin-gift-save],[data-admin-gift-cancel],[data-admin-vip-plan-edit],[data-admin-vip-plan-toggle],[data-admin-vip-plan-save],[data-admin-vip-plan-cancel],[data-admin-vip-grant-save],[data-admin-vip-revoke]") : null;
+        var t = e.target && e.target.closest ? e.target.closest("[data-admin-ban],[data-admin-view],[data-admin-userback],[data-admin-repban],[data-admin-resetpass],[data-admin-addcoins],[data-admin-room],[data-admin-room-row],[data-admin-roomback],[data-admin-mute],[data-admin-kick],[data-admin-end-live],[data-admin-repview],[data-admin-repreview],[data-admin-repback],[data-admin-repfilter],[data-admin-unban],[data-admin-banhist],[data-admin-banback],[data-admin-wallet-add],[data-admin-wallet-deduct],[data-admin-wallet-tx],[data-admin-gift-edit],[data-admin-gift-toggle],[data-admin-gift-save],[data-admin-gift-cancel],[data-admin-vip-plan-edit],[data-admin-vip-plan-toggle],[data-admin-vip-plan-save],[data-admin-vip-plan-cancel],[data-admin-vip-grant-save],[data-admin-vip-revoke],[data-admin-ntf-detail],[data-admin-ntf-back],[data-admin-ntf-cancel],[data-admin-ntf-retry]") : null;
         if (!t) return;
         if (t.hasAttribute("data-admin-view")) { openAdminUserDetail(t.getAttribute("data-admin-view")); return; } // V95: View — naya admin user detail (openUserProfile NAHI — wo live-room popup hai, z-index 60 panel ke peeche)
         if (t.hasAttribute("data-admin-userback")) { closeAdminUserDetail(); return; } // V95: user detail se wapas Users list par
+        /* V96: Notifications — detail / back / cancel / retry */
+        if (t.hasAttribute("data-admin-ntf-detail")) { var _nid = t.getAttribute("data-admin-ntf-detail"); adminNotifSwitchSub("history"); adminNotifDetailId = _nid; renderAdminNotifDetail(); return; }
+        if (t.hasAttribute("data-admin-ntf-back")) { adminNotifDetailId = null; $("adminNotifDetail").style.display = "none"; loadAdminNotifHistory(); return; }
+        if (t.hasAttribute("data-admin-ntf-cancel")) {
+          var ncid = t.getAttribute("data-admin-ntf-cancel");
+          if (!confirm("Cancel this scheduled notification? It will not be sent.")) return;
+          adminFetch("/api/admin/notifications/cancel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: ncid }) })
+            .then(function(d){ if (d && d.ok) { toast("Scheduled notification cancelled."); loadAdminNotifScheduled(); } else toast(d && d.error ? d.error : "Could not cancel."); })
+            .catch(function(){ toast("Could not cancel — check your connection."); });
+          return;
+        }
+        if (t.hasAttribute("data-admin-ntf-retry")) {
+          var nrid = t.getAttribute("data-admin-ntf-retry");
+          if (!confirm("Retry the failed deliveries for this notification? Users who already got it will not get a duplicate.")) return;
+          adminFetch("/api/admin/notifications/retry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: nrid }) })
+            .then(function(d){ if (d && d.ok) { toast("Retry done — delivered " + fmtFull((d.campaign && d.campaign.deliveredCount) || 0) + "."); renderAdminNotifDetail(); } else toast(d && d.error ? d.error : "Could not retry."); })
+            .catch(function(){ toast("Could not retry — check your connection."); });
+          return;
+        }
         /* V93: Live Rooms — open room detail / back */
         if (t.hasAttribute("data-admin-room") || t.hasAttribute("data-admin-room-row")) {
           adminRoomDetailId = t.getAttribute("data-admin-room") || t.getAttribute("data-admin-room-row");
@@ -6754,28 +7137,75 @@
         openSheet("levelSheet");
       });
 
-      /* --- v73: Notifications (bell) --- */
+      /* --- v73: Notifications (bell) — V96: asal announcements (in-app) upar, neeche Activity --- */
+      function openNotifLink(link){
+        if (!link) return;
+        if (link.indexOf("https://") === 0) { window.open(link, "_blank"); return; }
+        var route = "";
+        if (link.charAt(0) === "#") route = link.slice(1);
+        else if (link.indexOf("chai-live://") === 0) route = link.slice("chai-live://".length).replace(/^\/+/, "");
+        if (route) { closeSheets(); try { showScreen(route); } catch (e) {} }
+      }
+      function refreshNotifBadge(){ // V96: bell badge = inbox unread count (DM count msgNavBadge par rehta hai)
+        if (v73NeedLogin()) return;
+        v73Fetch("/api/notifications/unread-count?name=" + encodeURIComponent(myName())).then(function(d){
+          var bell = $("profileBellBadge");
+          if (!bell) return;
+          var n = (d && d.ok) ? (d.unread || 0) : 0;
+          bell.textContent = n > 99 ? "99+" : String(n);
+          bell.style.display = n > 0 ? "" : "none";
+        }).catch(function(){});
+      }
       $("profileBellBtn").addEventListener("click", function(){
         if (v73NeedLogin()) return;
         $("notifList").innerHTML = "<p class='bal-line'>Loading…</p>";
         openSheet("notifSheet");
-        var items = [];
-        v73Fetch("/api/profile?name=" + encodeURIComponent(myName()) + "&viewer=" + encodeURIComponent(myName())).then(function(d){
+        var anns = [];
+        v73Fetch("/api/notifications?name=" + encodeURIComponent(myName()) + "&limit=20").then(function(d){
+          if (d && d.ok) anns = d.notifications || [];
+          return v73Fetch("/api/profile?name=" + encodeURIComponent(myName()) + "&viewer=" + encodeURIComponent(myName()));
+        }).then(function(d){
+          var items = [];
           if (d && d.ok) {
             (d.followersList || []).slice(0, 8).forEach(function(n){ items.push({ t: n + " started following you", s: "New follower" }); });
             if ((d.followersList || []).length > 8) items.push({ t: "+" + ((d.followersList || []).length - 8) + " more followers", s: "Fans" });
           }
-          return v73Fetch("/api/gifts-received?name=" + encodeURIComponent(myName()));
-        }).then(function(g){
+          return v73Fetch("/api/gifts-received?name=" + encodeURIComponent(myName())).then(function(g){ return { items: items, g: g }; });
+        }).then(function(r){
+          var items = r.items, g = r.g;
           if (g && g.ok) {
             (g.gifts || []).slice(0, 8).forEach(function(x){ items.push({ t: x.from + " sent you a " + x.gift + " (" + fmtFull(x.cost || 0) + " coins)", s: fmtDate(x.time) }); });
           }
-          if (!items.length) { $("notifList").innerHTML = "<p class='bal-line'>No notifications yet. When someone follows you or sends a gift, it will appear here.</p>"; return; }
-          $("notifList").innerHTML = items.map(function(it){
+          var html = "";
+          if (anns.length) {
+            html += '<div class="ntf-sec-head">Announcements</div>';
+            html += '<button class="pf-edit-btn" type="button" id="notifMarkAllBtn" style="margin-bottom:.4rem">Mark all read</button>';
+            html += anns.map(function(a){
+              return '<div class="pf-row ntf-item' + (a.status === "read" ? "" : " unread") + '" data-ntf-id="' + escHtml(a.id) + '" data-ntf-link="' + escHtml(a.actionLink || "") + '"><div class="pf-mid"><b>' + (a.status === "read" ? "" : '<span class="ntf-dot"></span>') + escHtml(a.title) + '</b><span>' + escHtml(a.message) + '</span><span> · ' + escHtml((typeof NOTIF_CAT_LABELS !== "undefined" && NOTIF_CAT_LABELS[a.category]) ? NOTIF_CAT_LABELS[a.category] : (a.category || "")) + ' · ' + fmtDate(a.createdAt) + (a.actionLabel ? ' · ' + escHtml(a.actionLabel) : "") + '</span></div></div>';
+            }).join("");
+          }
+          html += '<div class="ntf-sec-head">Activity</div>';
+          if (!items.length && !anns.length) { $("notifList").innerHTML = "<p class='bal-line'>No notifications yet. When someone follows you or sends a gift, it will appear here.</p>"; return; }
+          html += items.length ? items.map(function(it){
             return '<div class="pf-row"><div class="pf-mid"><b>' + escHtml(it.t) + '</b><span>' + escHtml(it.s) + '</span></div></div>';
-          }).join("");
-          var badge = $("profileBellBadge");
-          if (badge) { badge.style.display = "none"; }
+          }).join("") : "<p class='bal-line'>No activity yet.</p>";
+          $("notifList").innerHTML = html;
+          var mab = $("notifMarkAllBtn");
+          if (mab) mab.addEventListener("click", function(){
+            fetch("/api/notifications/read-all", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName() }) })
+              .then(function(r){ return r.json(); }).then(function(dd){ if (dd && dd.ok) { refreshNotifBadge(); $("profileBellBtn").click(); } });
+          });
+          document.querySelectorAll("#notifList [data-ntf-id]").forEach(function(row){
+            row.addEventListener("click", function(){
+              var id = row.getAttribute("data-ntf-id"), link = row.getAttribute("data-ntf-link");
+              fetch("/api/notifications/read", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), id: id }) }).catch(function(){});
+              refreshNotifBadge();
+              row.classList.remove("unread");
+              var dot = row.querySelector(".ntf-dot"); if (dot) dot.remove();
+              if (link) openNotifLink(link);
+            });
+          });
+          refreshNotifBadge();
         }).catch(function(){ $("notifList").innerHTML = "<p class='bal-line'>Could not load notifications — check your connection.</p>"; });
       });
 
@@ -7239,8 +7669,7 @@
           var total = (d.conversations || []).reduce(function(s, c){ return s + (c.unread || 0); }, 0);
           var badge = $("msgNavBadge");
           if (badge) { badge.textContent = total > 99 ? "99+" : String(total); badge.style.display = total > 0 ? "" : "none"; }
-          var bell = $("profileBellBadge");
-          if (bell) { bell.textContent = total > 99 ? "99+" : String(total); bell.style.display = total > 0 ? "" : "none"; }
+          refreshNotifBadge(); // V96: bell badge ab inbox unread dikhata hai (DM count nahi)
         }).catch(function(){});
       }
       function loadDmList(){
@@ -8519,9 +8948,13 @@
         applyVideoQualityLabel();
         toast("Video quality: " + (next === "high" ? "High (720p)" : next === "medium" ? "Medium (480p)" : "Auto"));
       });
-      /* v15: Notifications — sirf mobile app mein (web mein nahi ho sakti). */
+      /* v15: Notifications — V96: asal toggle (admin announcements on/off). Push abhi bhi mobile app ka kaam hai. */
       $("notificationsRow").addEventListener("click", function(){
-        toast("Notifications come with the mobile app. This web version can't send them yet.");
+        if (!currentUser) { toast("Log in first."); return; }
+        var next = !(lastProfile && lastProfile.notifAnnouncements !== false);
+        v73SaveSettings({ notifAnnouncements: next });
+        var nv = $("notifAnnVal"); if (nv) nv.textContent = next ? "On" : "Off";
+        toast(next ? "Announcements on — you will receive admin announcements." : "Announcements off — you will not receive admin announcements.");
       });
       /* v73: Settings additions — Language, Sound, Clear Cache, Terms, Community Guidelines. */
       function v73SaveSettings(patch){

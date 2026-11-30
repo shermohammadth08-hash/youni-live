@@ -231,6 +231,7 @@ function normalizeUser(u, users) {
   if (typeof u.notifGifts !== "boolean") { u.notifGifts = true; changed = true; }
   if (typeof u.notifLikes !== "boolean") { u.notifLikes = true; changed = true; }
   if (typeof u.notifMessages !== "boolean") { u.notifMessages = true; changed = true; }
+  if (typeof u.notifAnnouncements !== "boolean") { u.notifAnnouncements = true; changed = true; } // V96: admin announcements receive karein ya nahi (default ON)
   if (typeof u.soundOn !== "boolean") { u.soundOn = true; changed = true; } // v73: sound setting
   return changed ? u : null;
 }
@@ -353,6 +354,390 @@ function vipStatus(u){ // V94: active = expiresAt future mein; expired = record 
   const exp = new Date(u.vip.expiresAt || "").getTime();
   const active = Number.isFinite(exp) && Date.now() < exp;
   return { status: active ? "active" : "expired", planId: u.vip.planId || "", planName: u.vip.planName || "", since: u.vip.since || "", expiresAt: u.vip.expiresAt || "" };
+}
+
+// ===== V96: Notifications & Announcements — ASAL in-app system (push NAHI hai) =====
+// Push notifications configure nahi hain aur V96 mein deliver nahi hoti (koi FCM/VAPID/
+// device-token infra maujood nahi — README mein "What push needs" dekhein). Ye system
+// in-app announcements bhejta hai: campaign (notifications.json) + per-user inbox
+// entries (notification-inbox.json). Dono files NAYI hain, backup list mein hain, cap 5000.
+const NOTIFICATIONS_FILE = path.join(DATA_DIR, "notifications.json");
+const NOTIF_INBOX_FILE = path.join(DATA_DIR, "notification-inbox.json");
+function loadNotifCampaigns(){ try { const s = JSON.parse(fs.readFileSync(NOTIFICATIONS_FILE, "utf8")); return Array.isArray(s) ? s : []; } catch (e) { return []; } }
+function saveNotifCampaigns(list){ try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(NOTIFICATIONS_FILE, JSON.stringify(list, null, 2)); return true; } catch (e) { console.error("notifications.json save nahi hua:", e.message); return false; } }
+function loadNotifInbox(){ try { const s = JSON.parse(fs.readFileSync(NOTIF_INBOX_FILE, "utf8")); return Array.isArray(s) ? s : []; } catch (e) { return []; } }
+function saveNotifInbox(list){ try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(NOTIF_INBOX_FILE, JSON.stringify(list, null, 2)); return true; } catch (e) { console.error("notification-inbox.json save nahi hua:", e.message); return false; } }
+let notifCampaignsCache = loadNotifCampaigns();
+let notifInboxCache = loadNotifInbox();
+if (!fs.existsSync(NOTIFICATIONS_FILE)) saveNotifCampaigns(notifCampaignsCache);
+if (!fs.existsSync(NOTIF_INBOX_FILE)) saveNotifInbox(notifInboxCache);
+function ntfId(){ return "ntf_" + Date.now().toString(36) + Math.floor(Math.random() * 100000).toString(36); }
+function ntfiId(){ return "ntfi_" + Date.now().toString(36) + Math.floor(Math.random() * 100000).toString(36); }
+const NOTIF_CATEGORIES = { general: "General Announcement", update: "App Update", maintenance: "Maintenance", gifts: "Gifts", vip: "VIP Offers", events: "Events", important: "Important Notice" };
+const NOTIF_ACTIVE_DAYS = 30; // "active user" = aakhri 30 din mein lastSeen
+function isValidNotifLink(link){
+  if (!link) return true;
+  if (typeof link !== "string") return false;
+  const l = link.trim();
+  if (!l) return true;
+  if (l.charAt(0) === "#") return true; // in-app route (#home, #profile, ...)
+  if (l.indexOf("chai-live://") === 0) return true;
+  if (l.indexOf("https://") === 0) return true;
+  return false; // javascript:, data:, http:, ftp: waghera sab reject
+}
+function isValidNotifImage(img){
+  if (!img) return true;
+  if (typeof img !== "string") return false;
+  const s = img.trim();
+  if (!s) return true;
+  if (s.indexOf("https://") === 0) return true;
+  if (s.indexOf("data:image/") === 0) return s.length <= 200 * 1024; // 200KB data URL (avatar/cover wala pattern)
+  return false;
+}
+function validateNotifContent(d){
+  const title = typeof d.title === "string" ? d.title.trim() : "";
+  const message = typeof d.message === "string" ? d.message.trim() : "";
+  if (!title) return "Please enter a notification title.";
+  if (title.length > 100) return "Title must be 100 characters or less.";
+  if (!message) return "Please enter a notification message.";
+  if (message.length > 500) return "Message must be 500 characters or less.";
+  if (!d.category || !NOTIF_CATEGORIES[d.category]) return "Please choose a valid category.";
+  if (d.actionLink !== undefined && d.actionLink !== null && String(d.actionLink).trim() && !isValidNotifLink(String(d.actionLink))) return "Destination link must be an https:// link, an in-app #route, or a chai-live:// link.";
+  if (d.actionLabel !== undefined && d.actionLabel !== null && String(d.actionLabel).length > 30) return "Action button label must be 30 characters or less.";
+  if (d.image !== undefined && d.image !== null && String(d.image).trim() && !isValidNotifImage(String(d.image))) return "Image must be an https:// URL or an image upload up to 200KB.";
+  return "";
+}
+// V96: audience resolution — preview AUR send dono ke liye EK hi function (single source of truth).
+// Hamesha banned + deactivated + opted-out (notifAnnouncements === false) users ko nikaalta hai.
+function resolveNotificationAudience(audience, users){
+  users = users || loadUsers();
+  const all = Object.keys(users).filter(function(k){ return users[k] && typeof users[k] === "object"; });
+  const totalUsers = all.length;
+  const type = (audience && audience.type) || "all";
+  let levelMin = audience ? parseInt(audience.levelMin, 10) : NaN;
+  let levelMax = audience ? parseInt(audience.levelMax, 10) : NaN;
+  if (!Number.isFinite(levelMin)) levelMin = 1;
+  if (!Number.isFinite(levelMax)) levelMax = 100;
+  const now = Date.now();
+  const activeCutoff = now - NOTIF_ACTIVE_DAYS * 24 * 3600 * 1000;
+  let candidates = [];
+  let unresolved = [];
+  if (type === "specific") {
+    const ids = Array.isArray(audience.ids) ? audience.ids : [];
+    ids.forEach(function(raw){
+      const q = String(raw || "").trim();
+      if (!q) return;
+      let key = findUserKey(users, q);
+      if (!key) key = Object.keys(users).find(function(k){ return users[k] && String(users[k].id) === q; }) || null;
+      if (key) candidates.push(key);
+      else unresolved.push(q);
+    });
+    candidates = candidates.filter(function(v, i, a){ return a.indexOf(v) === i; }); // duplicate IDs ek dafa
+  } else {
+    candidates = all.filter(function(k){
+      const u = users[k];
+      if (type === "active") return (typeof u.lastSeen === "number" && u.lastSeen > 0 && u.lastSeen >= activeCutoff);
+      if (type === "inactive") return !(typeof u.lastSeen === "number" && u.lastSeen > 0 && u.lastSeen >= activeCutoff);
+      if (type === "vip") return vipStatus(u).status === "active";
+      if (type === "non-vip") return vipStatus(u).status !== "active";
+      if (type === "level") { const lv = levelFor(u.xp || 0); return lv >= levelMin && lv <= levelMax; }
+      return true; // "all"
+    });
+  }
+  let skippedBanned = 0, skippedOptOut = 0, skippedDeactivated = 0;
+  const recipients = [];
+  candidates.forEach(function(k){
+    const u = users[k];
+    if (!u) return;
+    if (u.banned) { skippedBanned++; return; }
+    if (u.deactivated) { skippedDeactivated++; return; }
+    if (u.notifAnnouncements === false) { skippedOptOut++; return; }
+    recipients.push(k);
+  });
+  return { recipients: recipients, skippedBanned: skippedBanned, skippedOptOut: skippedOptOut, skippedDeactivated: skippedDeactivated, totalUsers: totalUsers, unresolved: unresolved };
+}
+// V96: campaign deliver karein — idempotent (campaignId+user ki entry pehle se ho to dobara nahi likhte).
+// Recipients 100 ke chunks mein likhe jate hain (har chunk par ek save) taake bulk send app ko block na kare.
+function deliverNotificationCampaign(camp){
+  if (!camp || !camp.id) return null;
+  const users = loadUsers();
+  const res = resolveNotificationAudience(camp.audience, users);
+  const have = {};
+  notifInboxCache.forEach(function(e){ if (e && e.campaignId === camp.id) have[String(e.user).toLowerCase()] = true; });
+  const missing = res.recipients.filter(function(k){ return !have[k.toLowerCase()]; });
+  const CHUNK = 100;
+  for (let i = 0; i < missing.length; i += CHUNK) {
+    const chunk = missing.slice(i, i + CHUNK);
+    chunk.forEach(function(k){
+      notifInboxCache.push({ id: ntfiId(), campaignId: camp.id, user: k, title: camp.title, message: camp.message, category: camp.category, image: camp.image || "", actionLabel: camp.actionLabel || "", actionLink: camp.actionLink || "", status: "sent", createdAt: Date.now(), readAt: null });
+    });
+    if (notifInboxCache.length > 5000) notifInboxCache.splice(0, notifInboxCache.length - 5000);
+    saveNotifInbox(notifInboxCache);
+  }
+  const delivered = res.recipients.length; // jo recipients resolve hue, sab ko entry mili (missing + pehle wali)
+  const failed = res.unresolved.length;
+  camp.recipientCount = delivered;
+  camp.deliveredCount = delivered;
+  camp.failedCount = failed;
+  camp.skippedBanned = res.skippedBanned;
+  camp.skippedOptOut = res.skippedOptOut;
+  camp.skippedDeactivated = res.skippedDeactivated;
+  camp.sentAt = new Date().toISOString();
+  if (delivered === 0) camp.status = "failed";
+  else if (failed > 0) camp.status = "partially-failed";
+  else camp.status = "sent";
+  if (notifCampaignsCache.length > 5000) notifCampaignsCache.splice(0, notifCampaignsCache.length - 5000);
+  saveNotifCampaigns(notifCampaignsCache);
+  return camp;
+}
+// V96: scheduled campaigns ka processor — har 60s tick (room EXP wala pattern).
+// Claim pehle (status "processing" + save), phir deliver — dobara tick aaye to bhi duplicate nahi.
+function processDueNotifications(){
+  try {
+    const now = Date.now();
+    let due = notifCampaignsCache.filter(function(c){
+      if (!c) return false;
+      if (c.status === "scheduled" && c.scheduledAt) { const t = new Date(c.scheduledAt).getTime(); return Number.isFinite(t) && t <= now; }
+      if (c.status === "processing") return true; // crash ke baad reh gaya — resume (idempotent)
+      return false;
+    });
+    due.forEach(function(c){
+      c.status = "processing";
+      saveNotifCampaigns(notifCampaignsCache);
+      deliverNotificationCampaign(c);
+      try { logModeration("notification_send", "system", c.id, "notification", "", { title: c.title, delivered: c.deliveredCount, failed: c.failedCount }); } catch (e) {}
+    });
+    return due.length;
+  } catch (e) { console.error("processDueNotifications failed:", e.message); return 0; }
+}
+// V96: crash recovery — server start par: "processing" mein phansi campaign jiske 0 inbox
+// entries hain, wapas "scheduled" (kabhi bheji hi nahi gayi); kuch entries hain to "processing"
+// hi rehne dein — agla tick sirf missing recipients ko bhejega.
+function recoverNotifications(){
+  try {
+    let changed = false;
+    notifCampaignsCache.forEach(function(c){
+      if (!c || c.status !== "processing") return;
+      const sent = notifInboxCache.filter(function(e){ return e && e.campaignId === c.id; }).length;
+      if (sent === 0) { c.status = "scheduled"; changed = true; }
+    });
+    if (changed) saveNotifCampaigns(notifCampaignsCache);
+  } catch (e) { console.error("recoverNotifications failed:", e.message); }
+}
+// V96: mass-send guard — ek admin, ek ghante mein zyada se zyada 10 campaigns (in-memory, V89 rate-limit jaisa).
+const notifRateMap = {};
+function notifRateLimited(email){
+  const now = Date.now();
+  const arr = (notifRateMap[email] || []).filter(function(t){ return now - t < 3600 * 1000; });
+  notifRateMap[email] = arr;
+  if (arr.length >= 10) return true;
+  arr.push(now);
+  notifRateMap[email] = arr;
+  return false;
+}
+function notifCampaignPublic(c){
+  return { id: c.id, title: c.title, message: c.message, category: c.category, categoryLabel: NOTIF_CATEGORIES[c.category] || c.category, image: c.image || "", actionLabel: c.actionLabel || "", actionLink: c.actionLink || "", audience: c.audience || { type: "all" }, status: c.status, recipientCount: (typeof c.recipientCount === "number" ? c.recipientCount : null), deliveredCount: c.deliveredCount || 0, failedCount: c.failedCount || 0, skippedBanned: c.skippedBanned || 0, skippedOptOut: c.skippedOptOut || 0, skippedDeactivated: c.skippedDeactivated || 0, readCount: c.readCount || 0, createdBy: c.createdBy || "", createdAt: c.createdAt || "", scheduledAt: c.scheduledAt || "", scheduledTz: c.scheduledTz || "", sentAt: c.sentAt || "" };
+}
+function handleAdminNotifPreview(data, res){
+  const session = requireAdminToken(null, data, res);
+  if (!session) return;
+  const audience = (data && data.audience && typeof data.audience === "object") ? data.audience : { type: "all" };
+  const r = resolveNotificationAudience(audience, loadUsers());
+  sendJSON(res, 200, { ok: true, count: r.recipients.length, skippedBanned: r.skippedBanned, skippedOptOut: r.skippedOptOut, skippedDeactivated: r.skippedDeactivated, totalUsers: r.totalUsers, unresolved: r.unresolved });
+}
+function handleAdminNotifCreate(data, res){
+  const session = requireAdminToken(null, data, res);
+  if (!session) return;
+  const err = validateNotifContent(data || {});
+  if (err) return sendJSON(res, 400, { ok: false, error: err });
+  const mode = data.mode === "schedule" ? "schedule" : "now";
+  const audience = (data.audience && typeof data.audience === "object") ? data.audience : { type: "all" };
+  const audType = ["all", "active", "inactive", "vip", "non-vip", "level", "specific"].indexOf(audience.type) !== -1 ? audience.type : "all";
+  if (audType === "level") {
+    const mn = parseInt(audience.levelMin, 10), mx = parseInt(audience.levelMax, 10);
+    if (!Number.isFinite(mn) || !Number.isFinite(mx) || mn < 1 || mx > 100 || mn > mx) return sendJSON(res, 400, { ok: false, error: "Level range must be between 1 and 100 (min ≤ max)." });
+  }
+  if (audType === "specific") {
+    const ids = Array.isArray(audience.ids) ? audience.ids.map(function(x){ return String(x || "").trim(); }).filter(function(x){ return !!x; }) : [];
+    if (!ids.length) return sendJSON(res, 400, { ok: false, error: "Please enter at least one user ID or name." });
+    if (ids.length > 500) return sendJSON(res, 400, { ok: false, error: "Specific audience is limited to 500 users per notification." });
+  }
+  // V94 idempotency pattern: wahi key + wahi admin dobara aaye to pehli campaign wapas dein, doosri na banayein.
+  const idemKey = typeof data.idempotencyKey === "string" ? data.idempotencyKey.trim().slice(0, 80) : "";
+  if (idemKey) {
+    const existing = notifCampaignsCache.find(function(c){ return c && c.idempotencyKey === idemKey && c.createdBy === session.email; });
+    if (existing) return sendJSON(res, 200, { ok: true, campaign: notifCampaignPublic(existing), duplicate: true });
+  }
+  // V96: schedule-time validation rate-limit SE PEHLE — ghalat request quota na khaye.
+  let scheduledAt = "";
+  let scheduledTz = "";
+  if (mode === "schedule") {
+    const t = new Date(data.scheduledAt || "").getTime();
+    if (!Number.isFinite(t)) return sendJSON(res, 400, { ok: false, error: "Please choose a valid schedule time." });
+    if (t <= Date.now()) return sendJSON(res, 400, { ok: false, error: "Schedule time must be in the future." });
+    scheduledAt = new Date(t).toISOString();
+    scheduledTz = typeof data.scheduledTz === "string" ? data.scheduledTz.slice(0, 60) : "";
+  }
+  if (notifRateLimited(session.email)) return sendJSON(res, 429, { ok: false, error: "Too many notifications — max 10 campaigns per hour. Please try again later." });
+  const preview = resolveNotificationAudience({ type: audType, ids: audience.ids, levelMin: audience.levelMin, levelMax: audience.levelMax }, loadUsers());
+  const camp = {
+    id: ntfId(), title: String(data.title).trim(), message: String(data.message).trim(),
+    category: data.category, image: (typeof data.image === "string" ? data.image.trim() : ""),
+    actionLabel: (typeof data.actionLabel === "string" ? data.actionLabel.trim().slice(0, 30) : ""),
+    actionLink: (typeof data.actionLink === "string" ? data.actionLink.trim() : ""),
+    audience: { type: audType, ids: (audType === "specific" ? (Array.isArray(audience.ids) ? audience.ids.map(function(x){ return String(x || "").trim(); }).filter(function(x){ return !!x; }) : []) : undefined), levelMin: (audType === "level" ? parseInt(audience.levelMin, 10) : undefined), levelMax: (audType === "level" ? parseInt(audience.levelMax, 10) : undefined) },
+    status: (mode === "schedule" ? "scheduled" : "processing"),
+    recipientCount: (mode === "schedule" ? preview.recipients.length : 0), deliveredCount: 0, failedCount: 0,
+    skippedBanned: preview.skippedBanned, skippedOptOut: preview.skippedOptOut, skippedDeactivated: preview.skippedDeactivated,
+    readCount: 0, createdBy: session.email, createdAt: new Date().toISOString(),
+    scheduledAt: scheduledAt, scheduledTz: scheduledTz, sentAt: "",
+    idempotencyKey: idemKey
+  };
+  notifCampaignsCache.push(camp);
+  if (notifCampaignsCache.length > 5000) notifCampaignsCache.splice(0, notifCampaignsCache.length - 5000);
+  if (!saveNotifCampaigns(notifCampaignsCache)) return sendJSON(res, 500, { ok: false, error: "Could not be saved — please try again." });
+  logModeration(mode === "schedule" ? "notification_schedule" : "notification_create", session.email, camp.id, "notification", "", { title: camp.title, category: camp.category, audience: camp.audience, scheduledAt: scheduledAt });
+  if (mode === "now") {
+    deliverNotificationCampaign(camp);
+    logModeration("notification_send", session.email, camp.id, "notification", "", { title: camp.title, delivered: camp.deliveredCount, failed: camp.failedCount });
+  }
+  sendJSON(res, 200, { ok: true, campaign: notifCampaignPublic(camp) });
+}
+function handleAdminNotifList(req, res){
+  if (!requireAdminToken(req, null, res)) return;
+  const q = req.url.includes("?") ? req.url.split("?")[1] : "";
+  const params = new URLSearchParams(q);
+  const id = (params.get("id") || "").trim();
+  if (id) {
+    const c = notifCampaignsCache.find(function(x){ return x && x.id === id; });
+    if (!c) return sendJSON(res, 400, { ok: false, error: "No notification with this ID." });
+    const entries = notifInboxCache.filter(function(e){ return e && e.campaignId === id; }).slice().sort(function(a, b){ return (a.createdAt || 0) - (b.createdAt || 0); });
+    const readCount = entries.filter(function(e){ return e.status === "read"; }).length;
+    sendJSON(res, 200, { ok: true, campaign: notifCampaignPublic(c), readCount: readCount, recipients: entries.map(function(e){ return { user: e.user, status: e.status, createdAt: e.createdAt, readAt: e.readAt }; }) });
+    return;
+  }
+  const status = (params.get("status") || "all").trim();
+  const category = (params.get("category") || "all").trim();
+  const search = (params.get("q") || "").trim().toLowerCase();
+  const limit = Math.max(1, Math.min(100, parseInt(params.get("limit"), 10) || 20));
+  const offset = Math.max(0, parseInt(params.get("offset"), 10) || 0);
+  let list = notifCampaignsCache.slice().sort(function(a, b){ return (b.createdAt || "") < (a.createdAt || "") ? -1 : 1; });
+  if (status !== "all") list = list.filter(function(c){ return c.status === status; });
+  if (category !== "all") list = list.filter(function(c){ return c.category === category; });
+  if (search) list = list.filter(function(c){ return (c.title || "").toLowerCase().indexOf(search) !== -1 || (c.message || "").toLowerCase().indexOf(search) !== -1 || (c.id || "").toLowerCase().indexOf(search) !== -1; });
+  const total = list.length;
+  const page = list.slice(offset, offset + limit).map(function(c){
+    const p = notifCampaignPublic(c);
+    p.readCount = notifInboxCache.filter(function(e){ return e && e.campaignId === c.id && e.status === "read"; }).length;
+    return p;
+  });
+  sendJSON(res, 200, { ok: true, notifications: page, total: total });
+}
+function handleAdminNotifCancel(data, res){
+  const session = requireAdminToken(null, data, res);
+  if (!session) return;
+  const id = typeof data.id === "string" ? data.id.trim() : "";
+  const c = notifCampaignsCache.find(function(x){ return x && x.id === id; });
+  if (!c) return sendJSON(res, 400, { ok: false, error: "No notification with this ID." });
+  if (c.status !== "scheduled") return sendJSON(res, 400, { ok: false, error: "Only a scheduled notification can be cancelled." });
+  c.status = "cancelled";
+  saveNotifCampaigns(notifCampaignsCache);
+  logModeration("notification_cancel", session.email, c.id, "notification", "", { title: c.title });
+  sendJSON(res, 200, { ok: true, campaign: notifCampaignPublic(c) });
+}
+function handleAdminNotifRetry(data, res){
+  const session = requireAdminToken(null, data, res);
+  if (!session) return;
+  const id = typeof data.id === "string" ? data.id.trim() : "";
+  const c = notifCampaignsCache.find(function(x){ return x && x.id === id; });
+  if (!c) return sendJSON(res, 400, { ok: false, error: "No notification with this ID." });
+  if (c.status !== "failed" && c.status !== "partially-failed") return sendJSON(res, 400, { ok: false, error: "Only a failed or partially-failed notification can be retried." });
+  c.status = "processing";
+  saveNotifCampaigns(notifCampaignsCache);
+  deliverNotificationCampaign(c);
+  logModeration("notification_retry", session.email, c.id, "notification", "", { title: c.title, delivered: c.deliveredCount, failed: c.failedCount });
+  sendJSON(res, 200, { ok: true, campaign: notifCampaignPublic(c) });
+}
+function handleAdminNotifAnalytics(req, res){
+  if (!requireAdminToken(req, null, res)) return;
+  const q = req.url.includes("?") ? req.url.split("?")[1] : "";
+  const params = new URLSearchParams(q);
+  const from = params.get("from") ? new Date(params.get("from") + "T00:00:00").getTime() : 0;
+  const to = params.get("to") ? new Date(params.get("to") + "T23:59:59").getTime() : Date.now();
+  const inRange = function(t){ return Number.isFinite(t) && t >= from && t <= to; };
+  const camps = notifCampaignsCache.filter(function(c){ return c && inRange(new Date(c.createdAt || 0).getTime()); });
+  const inbox = notifInboxCache.filter(function(e){ return e && inRange(e.createdAt || 0); });
+  const delivered = inbox.length;
+  const read = inbox.filter(function(e){ return e.status === "read"; }).length;
+  const failed = camps.reduce(function(s, c){ return s + (c.failedCount || 0); }, 0);
+  const targeted = camps.reduce(function(s, c){ return s + (c.recipientCount || 0); }, 0);
+  function dayKey(t){ return new Date(t).toISOString().slice(0, 10); }
+  const dailyMap = {};
+  for (let i = 29; i >= 0; i--) { const d = new Date(Date.now() - i * 86400000); dailyMap[dayKey(d.getTime())] = { date: dayKey(d.getTime()), sent: 0, read: 0 }; }
+  inbox.forEach(function(e){ const k = dayKey(e.createdAt || 0); if (dailyMap[k]) { dailyMap[k].sent++; if (e.status === "read") dailyMap[k].read++; } });
+  const daily = Object.keys(dailyMap).sort().map(function(k){ return dailyMap[k]; });
+  function weekKey(t){ const d = new Date(t); const dow = (d.getDay() + 6) % 7; d.setDate(d.getDate() - dow); return dayKey(d.getTime()); }
+  const weeklyMap = {};
+  inbox.forEach(function(e){ const k = weekKey(e.createdAt || 0); if (!weeklyMap[k]) weeklyMap[k] = { week: k, sent: 0, read: 0 }; weeklyMap[k].sent++; if (e.status === "read") weeklyMap[k].read++; });
+  const weekly = Object.keys(weeklyMap).sort().slice(-12).map(function(k){ return weeklyMap[k]; });
+  const monthlyMap = {};
+  inbox.forEach(function(e){ const k = new Date(e.createdAt || 0).toISOString().slice(0, 7); if (!monthlyMap[k]) monthlyMap[k] = { month: k, sent: 0, read: 0 }; monthlyMap[k].sent++; if (e.status === "read") monthlyMap[k].read++; });
+  const monthly = Object.keys(monthlyMap).sort().slice(-12).map(function(k){ return monthlyMap[k]; });
+  sendJSON(res, 200, { ok: true, analytics: {
+    totalCampaigns: camps.length, totalTargeted: targeted, delivered: delivered, failed: failed,
+    read: read, unread: delivered - read, readRate: delivered > 0 ? Math.round(read / delivered * 1000) / 10 : 0,
+    daily: daily, weekly: weekly, monthly: monthly
+  }});
+}
+// V96: user inbox — app ka ?name= pattern (DMs/gifts jaisa). Koi password/OTP/device token kabhi nahi bhejta.
+function handleGetUserNotifications(req, res){
+  const q = req.url.includes("?") ? req.url.split("?")[1] : "";
+  const params = new URLSearchParams(q);
+  const name = cleanName(params.get("name") || "");
+  if (!name) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
+  const users = loadUsers();
+  const key = findUserKey(users, name);
+  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name — please sign up first." });
+  const limit = Math.max(1, Math.min(100, parseInt(params.get("limit"), 10) || 50));
+  const offset = Math.max(0, parseInt(params.get("offset"), 10) || 0);
+  const list = notifInboxCache.filter(function(e){ return e && String(e.user).toLowerCase() === key.toLowerCase(); }).slice().sort(function(a, b){ return (b.createdAt || 0) - (a.createdAt || 0); });
+  const total = list.length;
+  const unread = list.filter(function(e){ return e.status !== "read"; }).length;
+  sendJSON(res, 200, { ok: true, notifications: list.slice(offset, offset + limit).map(function(e){ return { id: e.id, campaignId: e.campaignId, title: e.title, message: e.message, category: e.category, image: e.image || "", actionLabel: e.actionLabel || "", actionLink: e.actionLink || "", status: e.status, createdAt: e.createdAt, readAt: e.readAt }; }), total: total, unread: unread });
+}
+function handleNotifRead(data, res){
+  const name = cleanName(data.name);
+  const id = typeof data.id === "string" ? data.id.trim() : "";
+  if (!name || !id) return sendJSON(res, 400, { ok: false, error: "Invalid request." });
+  const users = loadUsers();
+  const key = findUserKey(users, name);
+  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name." });
+  const e = notifInboxCache.find(function(x){ return x && x.id === id && String(x.user).toLowerCase() === key.toLowerCase(); });
+  if (!e) return sendJSON(res, 400, { ok: false, error: "No notification with this ID." });
+  if (e.status !== "read") { e.status = "read"; e.readAt = Date.now(); saveNotifInbox(notifInboxCache); }
+  sendJSON(res, 200, { ok: true });
+}
+function handleNotifReadAll(data, res){
+  const name = cleanName(data.name);
+  if (!name) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
+  const users = loadUsers();
+  const key = findUserKey(users, name);
+  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name." });
+  let changed = 0;
+  notifInboxCache.forEach(function(e){ if (e && String(e.user).toLowerCase() === key.toLowerCase() && e.status !== "read") { e.status = "read"; e.readAt = Date.now(); changed++; } });
+  if (changed) saveNotifInbox(notifInboxCache);
+  sendJSON(res, 200, { ok: true, marked: changed });
+}
+function handleNotifUnreadCount(req, res){
+  const q = req.url.includes("?") ? req.url.split("?")[1] : "";
+  const params = new URLSearchParams(q);
+  const name = cleanName(params.get("name") || "");
+  if (!name) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
+  const users = loadUsers();
+  const key = findUserKey(users, name);
+  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name." });
+  const unread = notifInboxCache.filter(function(e){ return e && String(e.user).toLowerCase() === key.toLowerCase() && e.status !== "read"; }).length;
+  sendJSON(res, 200, { ok: true, unread: unread });
 }
 
 // V93: Temp ban expiry sweep — waqt khatam ho to ban khud-ba-khud khatam.
@@ -928,6 +1313,7 @@ function handleSettings(data, res) {
   if (typeof data.notifGifts === "boolean") users[key].notifGifts = data.notifGifts;
   if (typeof data.notifLikes === "boolean") users[key].notifLikes = data.notifLikes;
   if (typeof data.notifMessages === "boolean") users[key].notifMessages = data.notifMessages;
+  if (typeof data.notifAnnouncements === "boolean") users[key].notifAnnouncements = data.notifAnnouncements; // V96: admin announcements on/off
   if (typeof data.soundOn === "boolean") users[key].soundOn = data.soundOn;
   if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Settings could not be saved — please try again." });
   sendJSON(res, 200, { ok: true });
@@ -1106,7 +1492,7 @@ function backupDatabase() {
     const stamp = today + "-" + new Date().toISOString().slice(11, 19).replace(/:/g, "");
     const dir = path.join(BACKUP_DIR, stamp);
     fs.mkdirSync(dir, { recursive: true });
-    ["users.json", "blocks.json", "reports.json", "gifts.json", "daily.json", "lives.json", "dms.json", "transactions.json", "tickets.json", "schedules.json", "otps.json", "admin.json", "admin-sessions.json", "moderation.json", "gift-catalog.json", "vip-plans.json"].forEach((f) => { // V93: moderation log bhi backup mein; V94: gift catalog + VIP plans bhi
+    ["users.json", "blocks.json", "reports.json", "gifts.json", "daily.json", "lives.json", "dms.json", "transactions.json", "tickets.json", "schedules.json", "otps.json", "admin.json", "admin-sessions.json", "moderation.json", "gift-catalog.json", "vip-plans.json", "notifications.json", "notification-inbox.json"].forEach((f) => { // V93: moderation log bhi backup mein; V94: gift catalog + VIP plans bhi; V96: notifications + inbox bhi
       const src = path.join(DATA_DIR, f);
       if (fs.existsSync(src)) { try { fs.copyFileSync(src, path.join(dir, f)); } catch (e) {} }
     });
@@ -2503,7 +2889,7 @@ function handleGetProfile(req, res) {
     followingList: hidden ? [] : following.slice(0, 200),
     beans: u.beans || 0, giftsReceived: u.giftsReceived || 0,
     bio: u.bio || "", cover: u.cover || "", likesReceived: u.likesReceived || 0, activeBadge: u.activeBadge || "",
-    lang: u.lang || "en", notifFollows: u.notifFollows !== false, notifGifts: u.notifGifts !== false, notifLikes: u.notifLikes !== false, notifMessages: u.notifMessages !== false, soundOn: u.soundOn !== false,
+    lang: u.lang || "en", notifFollows: u.notifFollows !== false, notifGifts: u.notifGifts !== false, notifLikes: u.notifLikes !== false, notifMessages: u.notifMessages !== false, notifAnnouncements: u.notifAnnouncements !== false, soundOn: u.soundOn !== false,
     country: (u.locationOn && !hidden) ? (u.country || "") : "",
     city: (u.locationOn && !hidden) ? (u.city || "") : "",
     locationOn: !!u.locationOn && !hidden, isFollowing: isFollowing,
@@ -2694,7 +3080,7 @@ function handleHeartbeat(data, res) {
 function handleRequest(req, res) {
   const url = req.url.split("?")[0];
 
-  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/profile" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim" || url === "/api/admin/ban" || url === "/api/admin/report-action" || url === "/api/auth/check-identifier" || url === "/api/auth/send-otp" || url === "/api/auth/verify-otp" || url === "/api/auth/signup" || url === "/api/auth/login" || url === "/api/auth/forgot-send-otp" || url === "/api/auth/reset-password" || url === "/api/auth/google" || url === "/api/auth/google-complete" || url === "/api/auth/link-email" || url === "/api/admin/setup" || url === "/api/admin/login" || url === "/api/admin/logout" || url === "/api/admin/reset-user-password" || url === "/api/admin/add-coins" || url === "/api/admin/deduct-coins" || url === "/api/admin/gift" || url === "/api/admin/vip-plan" || url === "/api/admin/vip-grant" || url === "/api/admin/vip-revoke" || url === "/api/admin/end-live" || url === "/api/admin/kick-participant" || url === "/api/admin/mute-participant" || url === "/api/admin/report-review")) {
+  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/profile" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim" || url === "/api/admin/ban" || url === "/api/admin/report-action" || url === "/api/auth/check-identifier" || url === "/api/auth/send-otp" || url === "/api/auth/verify-otp" || url === "/api/auth/signup" || url === "/api/auth/login" || url === "/api/auth/forgot-send-otp" || url === "/api/auth/reset-password" || url === "/api/auth/google" || url === "/api/auth/google-complete" || url === "/api/auth/link-email" || url === "/api/admin/setup" || url === "/api/admin/login" || url === "/api/admin/logout" || url === "/api/admin/reset-user-password" || url === "/api/admin/add-coins" || url === "/api/admin/deduct-coins" || url === "/api/admin/gift" || url === "/api/admin/vip-plan" || url === "/api/admin/vip-grant" || url === "/api/admin/vip-revoke" || url === "/api/admin/end-live" || url === "/api/admin/kick-participant" || url === "/api/admin/mute-participant" || url === "/api/admin/report-review" || url === "/api/admin/notifications/preview" || url === "/api/admin/notifications" || url === "/api/admin/notifications/cancel" || url === "/api/admin/notifications/retry" || url === "/api/notifications/read" || url === "/api/notifications/read-all")) { // V96: notifications
     readBody(req).then((data) => {
       if (url === "/api/register") handleRegister(data, res);
       else if (url === "/api/login") handleLogin(data, res);
@@ -2747,6 +3133,12 @@ function handleRequest(req, res) {
       else if (url === "/api/admin/kick-participant") handleAdminKickParticipant(data, res); // V93: admin guest/viewer nikale
       else if (url === "/api/admin/mute-participant") handleAdminMuteParticipant(data, res); // V93: admin guest mute/unmute kare
       else if (url === "/api/admin/report-review") handleAdminReportReview(data, res); // V93: report lifecycle (review/resolve/dismiss)
+      else if (url === "/api/admin/notifications/preview") handleAdminNotifPreview(data, res); // V96: recipient count preview
+      else if (url === "/api/admin/notifications") handleAdminNotifCreate(data, res); // V96: notification create (now/schedule)
+      else if (url === "/api/admin/notifications/cancel") handleAdminNotifCancel(data, res); // V96: scheduled cancel
+      else if (url === "/api/admin/notifications/retry") handleAdminNotifRetry(data, res); // V96: failed retry (missing only)
+      else if (url === "/api/notifications/read") handleNotifRead(data, res); // V96: mark one read
+      else if (url === "/api/notifications/read-all") handleNotifReadAll(data, res); // V96: mark all read
       else if (url === "/api/settings") handleSettings(data, res); // v73
       else handleReport(data, res);
     }).catch(() => sendJSON(res, 400, { ok: false, error: "Invalid data sent." }));
@@ -2790,6 +3182,10 @@ function handleRequest(req, res) {
   if (req.method === "GET" && url.startsWith("/api/admin/vip-users")) { handleAdminVipUsers(req, res); return; } // V94: VIP users
   if (req.method === "GET" && url.startsWith("/api/admin/levels")) { handleAdminLevels(req, res); return; } // V94: level distribution
   if (req.method === "GET" && url.startsWith("/api/admin/rewards")) { handleAdminRewards(req, res); return; } // V94: daily tasks + claim stats
+  if (req.method === "GET" && url.startsWith("/api/admin/notifications-analytics")) { handleAdminNotifAnalytics(req, res); return; } // V96: notification analytics (real data only)
+  if (req.method === "GET" && url.startsWith("/api/admin/notifications")) { if (url === "/api/admin/notifications" || url.startsWith("/api/admin/notifications?")) handleAdminNotifList(req, res); else sendJSON(res, 404, { ok: false, error: "Not found." }); return; } // V96: list + detail (?id=)
+  if (req.method === "GET" && url.startsWith("/api/notifications/unread-count")) { handleNotifUnreadCount(req, res); return; } // V96: bell badge
+  if (req.method === "GET" && url.startsWith("/api/notifications")) { handleGetUserNotifications(req, res); return; } // V96: user inbox
 
   if (req.method !== "GET") {
     res.writeHead(405);
@@ -3051,6 +3447,8 @@ function addRoomExp(roomId, amount){
 }
 // v55: har 1 minute live rehne par +2 Room EXP (har live room ko)
 setInterval(() => { for (const rid of Object.keys(liveRooms)) addRoomExp(rid, 2); }, 60000);
+// V96: scheduled notifications — har 60s due campaigns bhejein (claim pehle, phir deliver).
+setInterval(processDueNotifications, 60000);
 
 // v12: Gift room ke sab viewers ko — jis ne sender ko block kiya hai use nahi.
 function emitGiftToRoom(roomId, gift){
@@ -3677,6 +4075,7 @@ io.on("connection", (sock) => {
 
 // V76-new: Database backup PEHLE (kisi bhi migration se pehle) — taake backup mein asal data ho, reset ke baad wala nahi.
 backupDatabase(); // roz ek dafa
+recoverNotifications(); // V96: crash ke baad "processing" mein phansi campaigns ko theek karein
 
 // v58: Ek dafa ka migration — sab ke wallet mein 5000 coins (user ki hidayat:
 // jitne bhi login hain aur jo aayenge, sab ke wallet saaf karke 5000 daal do).
