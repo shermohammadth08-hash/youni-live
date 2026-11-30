@@ -1300,7 +1300,6 @@
               <div class="auth-divider">or</div>
               <button class="btn-auth-secondary" id="guestBtn" type="button">Explore as Guest <span>›</span></button>
               <p class="auth-terms">By continuing, you agree to our <button id="termsLink" type="button">Terms &amp; Privacy Policy</button></p>
-              <button class="auth-link muted" id="adminLoginLink" type="button">Admin Login</button>
             </div>
           </div>
         </section>
@@ -6568,7 +6567,6 @@
       $("termsLink").addEventListener("click", function(){ toast("Terms & Privacy Policy — coming soon."); });
       $("forgotLink").addEventListener("click", function(){ authShow("auth-forgot"); });
       $("guestBtn").addEventListener("click", function(){ enterAsGuest(); });
-      $("adminLoginLink").addEventListener("click", function(){ openAdminLogin(); });
       // --- Email / username (V77: signup + login modes, Google/Email tabs) ---
       function setAuthEmailMode(mode){
         authEmailMode = mode;
@@ -6951,6 +6949,18 @@
       }
       $("googleBtn").addEventListener("click", googleBtnClicked);
       $("authGoogleBtn2").addEventListener("click", googleBtnClicked);
+      // V88: Admin Panel sirf verified owner token se khulta hai — seedha URL ya purana/expired token kaam nahi karta.
+      function verifyAdminAccess() {
+        var t = getAdminToken();
+        if (!t) return Promise.resolve(false);
+        return adminFetch("/api/admin/verify").then(function(d){ return !!(d && d.ok); }).catch(function(){ return false; });
+      }
+      function openAdminPanel() {
+        verifyAdminAccess().then(function(ok){
+          if (ok) { authShow("admin"); loadAdminPanel(); }
+          else { saveAdminToken(""); authShow("admin-login"); setAuthErr("adminLoginError", "Access denied. Only the app owner can access the Admin Panel."); }
+        });
+      }
       // --- Admin Login (separate route — owner only) ---
       function openAdminLogin(){
         setAuthErr("adminLoginError", "");
@@ -6959,12 +6969,12 @@
         $("adminSetupWrap").style.display = "none";
         $("adminSetupBtn").style.display = "";
         authShow("admin-login");
-        // Pehle se valid token ho to seedha dashboard kholein.
+        // Pehle se valid token ho to seedha dashboard kholein — warna Access Denied.
         if (getAdminToken()) {
-          adminFetch("/api/admin/stats").then(function(d){
-            if (d && d.ok) { authShow("admin"); loadAdminPanel(); }
-            else saveAdminToken("");
-          }).catch(function(){});
+          verifyAdminAccess().then(function(ok){
+            if (ok) { authShow("admin"); loadAdminPanel(); }
+            else { saveAdminToken(""); setAuthErr("adminLoginError", "Access denied. Only the app owner can access the Admin Panel."); }
+          });
         }
       }
       function adminLogout(){
@@ -6986,7 +6996,7 @@
           if (d && d.ok) {
             saveAdminToken(d.token);
             var ok = $("adminLoginOk"); if (ok) ok.textContent = "Logged in as Admin.";
-            authShow("admin"); loadAdminPanel();
+            openAdminPanel(); // V88: panel verify ke baad hi khulta hai
           } else setAuthErr("adminLoginError", d && d.error ? d.error : "Login failed.");
         }).catch(function(){ btn.disabled = false; setAuthErr("adminLoginError", "Can't reach the server — please try again."); });
       });
@@ -7008,7 +7018,7 @@
           if (d && d.ok) {
             saveAdminToken(d.token);
             var ok = $("adminLoginOk"); if (ok) ok.textContent = "Admin account created. Welcome, Owner!";
-            authShow("admin"); loadAdminPanel();
+            openAdminPanel(); // V88: panel verify ke baad hi khulta hai
           } else setAuthErr("adminLoginError", d && d.error ? d.error : "Setup failed.");
         }).catch(function(){ btn.disabled = false; setAuthErr("adminLoginError", "Can't reach the server — please try again."); });
       });

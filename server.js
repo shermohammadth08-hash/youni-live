@@ -1514,6 +1514,13 @@ function handleAdminLogout(data, res) {
   if (token && adminSessions[token]) delete adminSessions[token];
   sendJSON(res, 200, { ok: true });
 }
+// V88: admin token verify — panel khulne se pehle client token check karta hai (bina data bheje).
+// Token ghalat/expired ho to 401 — panel kabhi nahi khulta.
+function handleAdminVerify(req, res) {
+  const s = requireAdminToken(req, null, res);
+  if (!s) return;
+  sendJSON(res, 200, { ok: true, email: s.email });
+}
 function handleAdminResetUserPassword(data, res) {
   const session = requireAdminToken(null, data, res);
   if (!session) return;
@@ -1988,6 +1995,7 @@ function handleRequest(req, res) {
   if (req.method === "GET" && url === "/api/referral") { handleGetReferral(req, res); return; } // v73: Invite Friends
   if (req.method === "GET" && url === "/api/leaderboard") { handleGetLeaderboard(req, res); return; } // v73: Ranking (hosts/gifters/fans, weekly/monthly)
   if (req.method === "GET" && url === "/api/reports") { handleGetReports(req, res); return; }
+  if (req.method === "GET" && url.startsWith("/api/admin/verify")) { handleAdminVerify(req, res); return; } // V88: admin token verify (panel guard)
   if (req.method === "GET" && url.startsWith("/api/admin/stats")) { handleAdminStats(req, res); return; } // v77: Admin Panel
   if (req.method === "GET" && url.startsWith("/api/admin/users")) { handleAdminUsers(req, res); return; } // v77: Admin Panel
   if (req.method === "GET" && url.startsWith("/api/admin/reports")) { handleAdminReports(req, res); return; } // v77: Admin Panel
