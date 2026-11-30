@@ -39,6 +39,8 @@ const selfsigned = require("selfsigned");
 const { Server } = require("socket.io");
 // V76-new: Complete Authentication + Single Admin Owner.
 // V81: OTP email — Resend (RESEND_API_KEY) pehle, phir Gmail SMTP (SMTP_*); koi provider nahi to saaf error.
+// V83: Brevo (BREVO_API_KEY) SAB SE PEHLE — kisi bhi email ko bhejta hai (300/day free, hamesha free, na card na domain);
+// Brevo fail ho to Resend fallback, phir SMTP. Brevo HTTP API use hota hai (Railway Free par SMTP band hai).
 // mein code screen par dikhaya jata hai (sirf dev ke liye — production mein provider set karein).
 let nodemailer = null;
 try { nodemailer = require("nodemailer"); } catch (e) { nodemailer = null; }
@@ -1086,7 +1088,52 @@ function sendOtpEmailViaResend(email, code, purpose) {
     });
   }).catch(function(e){ console.error("Resend OTP email failed:", e.message); return { sent: false, error: "email_send_failed" }; });
 }
+// V83: Brevo — Railway variable BREVO_API_KEY (API key kabhi frontend JavaScript mein nahi aati).
+// Sender: BREVO_FROM variable, warna malikyounus825@gmail.com — Brevo mein verified sender hona chahiye
+// (Brevo dashboard → Senders → Add sender → confirmation link par click). Bina verified sender ke Brevo 403 deta hai.
+// Brevo API: POST https://api.brevo.com/v3/smtp/email, header "api-key", sender + to + subject + htmlContent + textContent.
+// Success: 201 + messageId. Koi domain nahi chahiye, koi card nahi chahiye, 300 emails/day free hamesha.
+function sendOtpEmailViaBrevo(email, code, purpose) {
+  const apiKey = process.env.BREVO_API_KEY || "";
+  if (!apiKey) return null; // Brevo set nahi — neeche Resend/SMTP dekhein
+  const subject = purpose === "forgot" ? "Chai Live — Password reset code" : "Chai Live — Your verification code";
+  const text = "Your Chai Live verification code is: " + code + "\n\nThis code expires in 10 minutes. If you did not request it, please ignore this email.";
+  const html = "<p>Your Chai Live verification code is:</p><p style=\"font-size:28px;font-weight:700;letter-spacing:4px\">" + code + "</p><p>This code expires in 10 minutes. If you did not request it, please ignore this email.</p>";
+  const base = (process.env.BREVO_API_URL || "https://api.brevo.com").replace(/\/+$/, "");
+  return fetch(base + "/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": apiKey, "Content-Type": "application/json", "Accept": "application/json" },
+    body: JSON.stringify({ sender: { name: "Chai Live", email: process.env.BREVO_FROM || "malikyounus825@gmail.com" }, to: [{ email: email }], subject: subject, htmlContent: html, textContent: text })
+  }).then(function(r){
+    if (r.ok) {
+      // V83: Brevo ka messageId log karein (Railway logs mein delivery check ke liye) — code/key kabhi log nahi hota.
+      return r.text().then(function(t){
+        let id = "";
+        try { id = (JSON.parse(t) || {}).messageId || ""; } catch (e) {}
+        console.log("Brevo OTP email sent:", id || "(no id)");
+        return { sent: true };
+      });
+    }
+    return r.text().then(function(t){
+      let msg = "";
+      try { const j = JSON.parse(t); msg = (j && j.message) || ""; } catch (e) {}
+      console.error("Brevo OTP email failed:", r.status, msg || String(t).slice(0, 200));
+      return { sent: false, error: "email_send_failed", status: r.status };
+    });
+  }).catch(function(e){ console.error("Brevo OTP email failed:", e.message); return { sent: false, error: "email_send_failed" }; });
+}
 function sendOtpEmail(email, code, purpose) {
+  const viaBrevo = sendOtpEmailViaBrevo(email, code, purpose);
+  if (viaBrevo) {
+    return viaBrevo.then(function(r){
+      if (r.sent) return r;
+      // V83: Brevo fail ho to Resend/SMTP fallback (Resend sirf account ki apni email ko bhejta hai).
+      return sendOtpEmailViaResendOrSmtp(email, code, purpose);
+    });
+  }
+  return sendOtpEmailViaResendOrSmtp(email, code, purpose);
+}
+function sendOtpEmailViaResendOrSmtp(email, code, purpose) {
   const viaResend = sendOtpEmailViaResend(email, code, purpose);
   if (viaResend) return viaResend;
   const host = process.env.SMTP_HOST || "";
@@ -1201,7 +1248,7 @@ function handleAuthSendOtp(data, res) {
   sendOtpEmail(email, r.code, purpose).then(function(result){
     if (result.sent) return sendJSON(res, 200, { ok: true, sent: true });
     // V81: code kabhi wapas nahi bhejte — fail par saaf error.
-    if (result.error === "no_provider") return sendJSON(res, 502, { ok: false, error: "Email sending is not set up yet. Please add the Resend API key in Railway." });
+    if (result.error === "no_provider") return sendJSON(res, 502, { ok: false, error: "Email sending is not set up yet. Please add the Brevo API key in Railway." });
     return sendJSON(res, 502, { ok: false, error: "Could not send the email. Please check the email address and try again." });
   }).catch(function(){
     return sendJSON(res, 502, { ok: false, error: "Could not send the email. Please try again." });
@@ -1275,7 +1322,7 @@ function handleAuthForgotSendOtp(data, res) {
   if (!r.ok) return sendJSON(res, 400, { ok: false, error: r.error, waitSec: r.waitSec || 0 });
   sendOtpEmail(email, r.code, "forgot").then(function(result){
     if (result.sent) return sendJSON(res, 200, { ok: true, sent: true });
-    if (result.error === "no_provider") return sendJSON(res, 502, { ok: false, error: "Email sending is not set up yet. Please add the Resend API key in Railway." });
+    if (result.error === "no_provider") return sendJSON(res, 502, { ok: false, error: "Email sending is not set up yet. Please add the Brevo API key in Railway." });
     return sendJSON(res, 502, { ok: false, error: "Could not send the email. Please check the email address and try again." });
   }).catch(function(){
     return sendJSON(res, 502, { ok: false, error: "Could not send the email. Please try again." });
