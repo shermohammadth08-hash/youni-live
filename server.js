@@ -2083,6 +2083,51 @@ function handleAdminUsers(req, res) {
   sendJSON(res, 200, { ok: true, users: list.slice(0, 200) });
 }
 
+// V95: Admin Panel — ek user ki poori detail (View button). Sirf owner ka admin token.
+// Root cause fix ka backend hissa: pehle View live-room profile popup kholta tha (public
+// /api/profile — email/coins/VIP/ban history chhupata hai, aur z-index 60 popup z-index 300
+// panel ke peeche khulta tha). Ye endpoint asal database se poora admin-safe record deta hai.
+function handleAdminUser(req, res) {
+  if (!requireAdminToken(req, null, res)) return; // V76-new: sirf owner ka admin token
+  const q = req.url.includes("?") ? req.url.split("?")[1] : "";
+  const params = new URLSearchParams(q);
+  const name = (params.get("name") || "").trim();
+  const id = (params.get("id") || "").trim();
+  if (!name && !id) return sendJSON(res, 400, { ok: false, error: "Please enter a user name or ID." });
+  const users = loadUsers();
+  if (sweepExpiredBans(users)) saveUsers(users); // V93: temp ban ki expiry (pehle check karein)
+  let key = null;
+  if (name) key = findUserKey(users, name);
+  if (!key && id) key = Object.keys(users).find(function(k){ return users[k] && String(users[k].id) === id; }) || null;
+  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name or ID." });
+  normalizeUser(users[key], users);
+  const u = users[key];
+  const xp = u.xp || 0;
+  const level = levelFor(xp);
+  const vip = vipStatus(u);
+  // Online: is waqt koi socket is naam se connected hai ya nahi (asal socket data).
+  let online = false;
+  try { for (const [, s] of io.sockets.sockets) { if (s && s.data && s.data.userName && String(s.data.userName).toLowerCase() === key.toLowerCase()) { online = true; break; } } } catch (e) {}
+  const giftHistory = (giftLogCache || []).filter(function(g){ return g && ((g.from && g.from.toLowerCase() === key.toLowerCase()) || (g.to && g.to.toLowerCase() === key.toLowerCase())); }).slice().reverse().slice(0, 50).map(function(g){ return { from: g.from || "", to: g.to || "", gift: g.gift || "", cost: (typeof g.cost === "number" ? g.cost : null), time: g.time || 0 }; });
+  const transactions = loadTx().filter(function(t){ return t && t.user && String(t.user).toLowerCase() === key.toLowerCase(); }).slice().reverse().slice(0, 50).map(function(t){ return { id: t.id || "", type: t.type || "", amount: (typeof t.amount === "number" ? t.amount : null), prevBalance: (typeof t.prevBalance === "number" ? t.prevBalance : null), newBalance: (typeof t.newBalance === "number" ? t.newBalance : null), text: t.text || "", time: t.time || 0 }; });
+  const moderationHistory = loadModeration().filter(function(m){ return m && m.target && String(m.target).toLowerCase() === key.toLowerCase(); }).slice().reverse().slice(0, 50);
+  // NOTE: pass / passHash kabhi response mein nahi aate — user record se sirf neeche wale fields bheje jate hain.
+  sendJSON(res, 200, { ok: true, user: {
+    name: key, displayName: (u.displayName && u.displayName.trim()) ? u.displayName : key, id: u.id,
+    avatar: u.avatar || "", cover: u.cover || "", bio: u.bio || "",
+    email: (u.email && String(u.email).trim()) ? u.email : null, authProvider: u.authProvider || "",
+    created: u.created || "", isOwner: key.toLowerCase() === APP_OWNER,
+    banned: !!u.banned, banReason: u.banReason || "", bannedBy: u.bannedBy || "", bannedAt: u.bannedAt || "", banExpiresAt: (u.banExpiresAt === null ? null : (u.banExpiresAt || "")),
+    online: online, lastSeen: (typeof u.lastSeen === "number" ? u.lastSeen : 0),
+    level: level, xp: xp, xpToNext: (level >= 100 ? 0 : 100 - (xp % 100)),
+    livesHosted: u.livesHosted || 0, likesReceived: u.likesReceived || 0, giftsReceived: u.giftsReceived || 0,
+    coins: (typeof u.coins === "number" ? u.coins : 0), beans: (typeof u.beans === "number" ? u.beans : 0),
+    followers: Array.isArray(u.followers) ? u.followers.slice(0, 200) : [], following: Array.isArray(u.following) ? u.following.slice(0, 200) : [],
+    vip: { status: vip.status, planId: vip.planId, planName: vip.planName, since: vip.since, expiresAt: vip.expiresAt, grantedBy: (u.vip && u.vip.grantedBy) ? u.vip.grantedBy : "" },
+    giftHistory: giftHistory, transactions: transactions, moderationHistory: moderationHistory
+  }});
+}
+
 function handleAdminReports(req, res) {
   if (!requireAdminToken(req, null, res)) return; // V76-new: sirf owner ka admin token
   const users = loadUsers();
@@ -2731,6 +2776,7 @@ function handleRequest(req, res) {
   if (req.method === "GET" && url.startsWith("/api/admin/verify")) { handleAdminVerify(req, res); return; } // V88: admin token verify (panel guard)
   if (req.method === "GET" && url.startsWith("/api/admin/stats")) { handleAdminStats(req, res); return; } // v77: Admin Panel
   if (req.method === "GET" && url.startsWith("/api/admin/users")) { handleAdminUsers(req, res); return; } // v77: Admin Panel
+  if (req.method === "GET" && (url === "/api/admin/user" || url.startsWith("/api/admin/user?"))) { handleAdminUser(req, res); return; } // V95: ek user ki poori detail (View button) — "/api/admin/users" se pehle NA rakhein (prefix takraar)
   if (req.method === "GET" && url.startsWith("/api/admin/reports")) { handleAdminReports(req, res); return; } // v77: Admin Panel
   if (req.method === "GET" && url.startsWith("/api/admin/live-rooms")) { handleAdminLiveRooms(req, res); return; } // V93: admin live rooms
   if (req.method === "GET" && url.startsWith("/api/admin/moderation")) { handleAdminModeration(req, res); return; } // V93: moderation audit log

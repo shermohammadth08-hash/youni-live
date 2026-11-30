@@ -1373,6 +1373,18 @@
       #screen-admin .admin-form .admin-form-row button.primary { background: linear-gradient(135deg, #7c3aed, #db2777); border-color: transparent; color: #fff; }
       #screen-admin .au-status.st-vip { background: rgba(251,191,36,.16); color: #fbbf24; border: 1px solid rgba(251,191,36,.45); }
       #screen-admin .au-status.st-expired { background: rgba(245,158,11,.16); color: #fbbf24; border: 1px solid rgba(245,158,11,.4); }
+      /* ============ V95: Admin user detail (View button) — same premium dark scope, inside #screen-admin. ============ */
+      #screen-admin .admin-detail-top { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .9rem; }
+      #screen-admin .admin-detail-top .admin-back-btn { margin-bottom: 0; }
+      #screen-admin .admin-user-close { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: #fff; border-radius: 10px; width: 2rem; height: 2rem; font: inherit; font-size: 1.1rem; font-weight: 800; line-height: 1; cursor: pointer; flex: 0 0 auto; }
+      #screen-admin .admin-user-close:hover { background: rgba(220,38,38,.18); border-color: rgba(220,38,38,.45); }
+      #screen-admin .admin-user-head { display: flex; align-items: center; gap: .9rem; padding: .2rem 0 .4rem; flex-wrap: wrap; }
+      #screen-admin .admin-user-av { width: 4rem; height: 4rem; border-radius: 50%; background: linear-gradient(135deg, #7c3aed, #db2777); color: #fff; font-weight: 800; font-size: 1.6rem; display: flex; align-items: center; justify-content: center; overflow: hidden; flex: 0 0 auto; box-shadow: 0 6px 18px rgba(219,39,119,.35); }
+      #screen-admin .admin-user-av img { width: 100%; height: 100%; object-fit: cover; }
+      #screen-admin .admin-user-head h3 { color: #fff; font-size: 1.25rem; margin: 0; }
+      #screen-admin .admin-user-head .admin-user-sub { color: #a5a3c0; font-size: .88rem; margin-top: .15rem; }
+      #screen-admin .admin-xp-bar { height: .55rem; background: rgba(255,255,255,.09); border-radius: 99px; overflow: hidden; margin-top: .45rem; }
+      #screen-admin .admin-xp-fill { height: 100%; background: linear-gradient(90deg, #7c3aed, #db2777); border-radius: 99px; }
       #screen-admin .admin-gift-ico { width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.4rem; background: rgba(124,58,237,.16); border: 1px solid rgba(124,58,237,.35); overflow: hidden; vertical-align: middle; margin-right: .5rem; }
       #screen-admin .admin-gift-ico img { width: 100%; height: 100%; object-fit: cover; }
       #screen-admin .admin-gift-ico svg { width: 24px; height: 24px; }
@@ -2193,6 +2205,7 @@
                 <div id="adminUsersPane" style="display:none">
                   <h3 class="admin-sec-title">All Users</h3>
                   <div id="adminUsersList"><p class="bal-line">Loading…</p></div>
+                  <div id="adminUserDetail" style="display:none"></div>
                 </div>
                 <div id="adminReportsPane" style="display:none">
                   <h3 class="admin-sec-title">Reports</h3>
@@ -6298,6 +6311,77 @@
           }).join("") : "<p class='bal-line'>No transactions in the last 30 days.</p>";
         }).catch(function(){ $("adminTxChart").innerHTML = "<p class='bal-line admin-err'>Could not load analytics.</p>"; });
       }
+      var adminUserDetailName = null, adminUserDetailReq = 0; // V95: user detail — kaun sa user khula hai + stale-response guard (ppTarget jaisa pattern)
+      function adminNA(v){ return (v === null || v === undefined || v === "") ? "Not available" : v; } // V95: khaali field ke liye "Not available" (0/false nahi)
+      function openAdminUserDetail(name){ // V95: View button — naya admin detail (panel ke ANDAR, #adminUsersPane mein — z-index ka masla hi nahi)
+        if (!name) return;
+        adminSwitchTab("users"); // Users tab dikhao + detail state reset (list peeche load hoti hai, detail ke peeche chhupi)
+        adminUserDetailName = name;
+        var req = ++adminUserDetailReq;
+        var box = $("adminUserDetail"), list = $("adminUsersList");
+        list.style.display = "none"; box.style.display = "";
+        box.innerHTML = "<p class='bal-line'>Loading…</p>";
+        adminFetch("/api/admin/user?name=" + encodeURIComponent(name)).then(function(d){
+          if (req !== adminUserDetailReq) return; // purana response — dobara click ho chuka, ignore karein
+          if (!d || !d.ok || !d.user) {
+            box.innerHTML = '<div class="admin-detail-top"><button type="button" class="admin-back-btn" data-admin-userback>← Back to Users</button><button type="button" class="admin-user-close" data-admin-userback aria-label="Close">×</button></div><p class="bal-line admin-err">' + adminEsc((d && d.error) || "Could not load user.") + '</p>';
+            return;
+          }
+          box.innerHTML = renderAdminUserDetail(d.user);
+        }).catch(function(){
+          if (req !== adminUserDetailReq) return;
+          box.innerHTML = '<div class="admin-detail-top"><button type="button" class="admin-back-btn" data-admin-userback>← Back to Users</button><button type="button" class="admin-user-close" data-admin-userback aria-label="Close">×</button></div><p class="bal-line admin-err">Could not load user — check your connection.</p>';
+        });
+      }
+      function closeAdminUserDetail(silent){ // V95: detail band — Users list wapas (silent = list dobara load NA karein, caller khud karta hai)
+        adminUserDetailName = null;
+        adminUserDetailReq++; // in-flight fetch ka response ab stale hai — render nahi hoga
+        var box = $("adminUserDetail"), list = $("adminUsersList");
+        if (box) { box.style.display = "none"; box.innerHTML = ""; }
+        if (list) list.style.display = "";
+        if (!silent) loadAdminUsers();
+      }
+      function renderAdminUserDetail(u){ // V95: user detail HTML — sirf asal data, khaali field = "Not available"
+        var av = u.avatar ? '<img src="' + adminEsc(u.avatar) + '" alt="">' : adminEsc(String(u.displayName || u.name || "?").charAt(0).toUpperCase());
+        var badges = "";
+        if (u.isOwner) badges += '<span class="au-badge owner">OWNER</span>';
+        if (u.banned) badges += '<span class="au-badge banned">BANNED</span>';
+        var vip = u.vip || {};
+        var vipTxt = (!vip || vip.status === "none") ? "Not available" : (vip.planName || "VIP") + " · " + (vip.status === "active" ? "Active" : "Expired") + (vip.expiresAt ? " · expires " + adminFmtWhen(vip.expiresAt) : "");
+        var xpInto = (u.level >= 100) ? 100 : ((u.xp || 0) % 100);
+        var gifts = u.giftHistory || [], txs = u.transactions || [], mods = u.moderationHistory || [];
+        var giftRows = gifts.length ? gifts.map(function(g){
+          var dir = (g.from && String(g.from).toLowerCase() === String(u.name).toLowerCase()) ? "Sent" : "Received";
+          return '<tr><td>' + adminEsc(g.gift || "") + '</td><td>' + adminEsc(dir) + (g.from && g.to ? ' (' + adminEsc(g.from) + ' → ' + adminEsc(g.to) + ')' : '') + '</td><td>' + (typeof g.cost === "number" ? fmtFull(g.cost) : "—") + '</td><td>' + adminEsc(adminFmtWhen(g.time)) + '</td></tr>';
+        }).join("") : "";
+        var txRows = txs.length ? txs.map(function(t){
+          return '<tr><td>' + adminEsc(t.id || "—") + '</td><td>' + adminEsc(t.type || "") + '</td><td>' + (typeof t.amount === "number" ? (t.amount >= 0 ? "+" : "") + fmtFull(t.amount) : "—") + '</td><td>' + (typeof t.prevBalance === "number" ? fmtFull(t.prevBalance) : "—") + '</td><td>' + (typeof t.newBalance === "number" ? fmtFull(t.newBalance) : "—") + '</td><td>' + adminEsc(adminFmtWhen(t.time)) + '</td></tr>';
+        }).join("") : "";
+        return '<div class="admin-detail-top"><button type="button" class="admin-back-btn" data-admin-userback>← Back to Users</button><button type="button" class="admin-user-close" data-admin-userback aria-label="Close">×</button></div><div class="admin-detail">' +
+          '<div class="admin-user-head"><span class="admin-user-av">' + av + '</span><div><h3>' + adminEsc(u.displayName || u.name) + badges + '</h3><div class="admin-user-sub">@' + adminEsc(u.name) + ' · ID ' + adminEsc(u.id) + '</div></div></div>' +
+          '<div class="admin-detail-grid">' +
+          '<div class="admin-kv"><span>Email</span><b>' + adminEsc(adminNA(u.email)) + '</b></div>' +
+          '<div class="admin-kv"><span>Account status</span><b>' + (u.banned ? '<span class="au-status banned">Banned</span>' : '<span class="au-status active">Active</span>') + (u.online ? ' · Online' : '') + '</b></div>' +
+          (u.banned ? '<div class="admin-kv"><span>Ban reason</span><b>' + adminEsc(adminNA(u.banReason)) + '</b></div><div class="admin-kv"><span>Banned by</span><b>' + adminEsc(adminNA(u.bannedBy)) + '</b></div><div class="admin-kv"><span>Banned on</span><b>' + adminEsc(u.bannedAt ? adminFmtWhen(u.bannedAt) : "Not available") + '</b></div><div class="admin-kv"><span>Ban expires</span><b>' + adminEsc(u.banExpiresAt === null ? "Never (permanent)" : (u.banExpiresAt ? adminFmtWhen(u.banExpiresAt) : "Not available")) + '</b></div>' : '') +
+          '<div class="admin-kv"><span>Level</span><b>Lv.' + (u.level || 1) + ' · ' + fmtFull(u.xp || 0) + ' XP</b><div class="admin-xp-bar"><div class="admin-xp-fill" style="width:' + xpInto + '%"></div></div><span style="text-transform:none;letter-spacing:0">' + (u.level >= 100 ? 'Max level' : fmtFull(u.xpToNext || 0) + ' XP to next level') + '</span></div>' +
+          '<div class="admin-kv"><span>Coins</span><b>' + fmtFull(u.coins || 0) + '</b></div>' +
+          '<div class="admin-kv"><span>Beans</span><b>' + fmtFull(u.beans || 0) + '</b></div>' +
+          '<div class="admin-kv"><span>Followers</span><b>' + fmtFull((u.followers || []).length) + '</b></div>' +
+          '<div class="admin-kv"><span>Following</span><b>' + fmtFull((u.following || []).length) + '</b></div>' +
+          '<div class="admin-kv"><span>VIP</span><b>' + adminEsc(vipTxt) + '</b></div>' +
+          '<div class="admin-kv"><span>Account created</span><b>' + adminEsc(u.created ? adminFmtWhen(u.created) : "Not available") + '</b></div>' +
+          '<div class="admin-kv"><span>Sign-in</span><b>' + adminEsc(adminNA(u.authProvider)) + '</b></div>' +
+          '<div class="admin-kv"><span>Lives hosted</span><b>' + fmtFull(u.livesHosted || 0) + '</b></div>' +
+          '<div class="admin-kv"><span>Likes received</span><b>' + fmtFull(u.likesReceived || 0) + '</b></div>' +
+          '<div class="admin-kv"><span>Gifts received</span><b>' + fmtFull(u.giftsReceived || 0) + '</b></div>' +
+          '<div class="admin-kv"><span>Last seen</span><b>' + adminEsc(u.lastSeen ? adminFmtWhen(u.lastSeen) : "Not available") + '</b></div>' +
+          '</div>' +
+          (u.bio ? '<h4>Bio</h4><p style="color:#fff;white-space:pre-wrap">' + adminEsc(u.bio) + '</p>' : '<h4>Bio</h4><p class="admin-note">Not available</p>') +
+          '<h4>Gift history (' + gifts.length + ')</h4>' + (giftRows ? '<table class="admin-table"><thead><tr><th>Gift</th><th>Direction</th><th>Cost</th><th>Date</th></tr></thead><tbody>' + giftRows + '</tbody></table>' : adminEmptyHTML("No gifts yet.")) +
+          '<h4>Transactions (' + txs.length + ')</h4>' + (txRows ? '<table class="admin-table"><thead><tr><th>ID</th><th>Type</th><th>Amount</th><th>Prev balance</th><th>New balance</th><th>Date</th></tr></thead><tbody>' + txRows + '</tbody></table>' : adminEmptyHTML("No transactions yet.")) +
+          '<h4>Moderation history (' + mods.length + ')</h4>' + (mods.length ? adminModTable(mods) : adminEmptyHTML("No moderation actions.")) +
+          '</div>';
+      }
       function loadAdminPanel(){
         if (window.innerWidth < 1100) $("adminDesktop").classList.add("sidebar-hidden"); // V91: chhoti screen par sidebar pehle se band (☰ se khulta hai)
         else $("adminDesktop").classList.remove("sidebar-hidden");
@@ -6318,7 +6402,7 @@
         $("adminTxPane").style.display = tab === "transactions" ? "" : "none";
         if (tab === "live-rooms") { adminRoomDetailId = null; loadAdminLiveRooms(); adminStartLiveTimers(); }
         else adminStopLiveTimers();
-        if (tab === "users") loadAdminUsers();
+        if (tab === "users") { closeAdminUserDetail(true); loadAdminUsers(); } // V95: Users tab = list wapas (detail band, dobara load nahi — neeche loadAdminUsers hi karta hai)
         if (tab === "reports") { adminReportDetailId = null; loadAdminReports(); }
         if (tab === "moderation") loadAdminModeration();
         if (tab === "banned") { adminBannedDetailName = null; loadAdminBanned(); }
@@ -6399,9 +6483,10 @@
       $("adminTxNext").addEventListener("click", function(){ if (adminTxState.page < adminTxState.pages) { adminTxState.page++; loadAdminTransactions(); } });
       // Admin actions — event delegation (lists dobara banti hain).
       document.addEventListener("click", function(e){
-        var t = e.target && e.target.closest ? e.target.closest("[data-admin-ban],[data-admin-view],[data-admin-repban],[data-admin-resetpass],[data-admin-addcoins],[data-admin-room],[data-admin-room-row],[data-admin-roomback],[data-admin-mute],[data-admin-kick],[data-admin-end-live],[data-admin-repview],[data-admin-repreview],[data-admin-repback],[data-admin-repfilter],[data-admin-unban],[data-admin-banhist],[data-admin-banback],[data-admin-wallet-add],[data-admin-wallet-deduct],[data-admin-wallet-tx],[data-admin-gift-edit],[data-admin-gift-toggle],[data-admin-gift-save],[data-admin-gift-cancel],[data-admin-vip-plan-edit],[data-admin-vip-plan-toggle],[data-admin-vip-plan-save],[data-admin-vip-plan-cancel],[data-admin-vip-grant-save],[data-admin-vip-revoke]") : null;
+        var t = e.target && e.target.closest ? e.target.closest("[data-admin-ban],[data-admin-view],[data-admin-userback],[data-admin-repban],[data-admin-resetpass],[data-admin-addcoins],[data-admin-room],[data-admin-room-row],[data-admin-roomback],[data-admin-mute],[data-admin-kick],[data-admin-end-live],[data-admin-repview],[data-admin-repreview],[data-admin-repback],[data-admin-repfilter],[data-admin-unban],[data-admin-banhist],[data-admin-banback],[data-admin-wallet-add],[data-admin-wallet-deduct],[data-admin-wallet-tx],[data-admin-gift-edit],[data-admin-gift-toggle],[data-admin-gift-save],[data-admin-gift-cancel],[data-admin-vip-plan-edit],[data-admin-vip-plan-toggle],[data-admin-vip-plan-save],[data-admin-vip-plan-cancel],[data-admin-vip-grant-save],[data-admin-vip-revoke]") : null;
         if (!t) return;
-        if (t.hasAttribute("data-admin-view")) { openUserProfile({ name: t.getAttribute("data-admin-view") }); return; }
+        if (t.hasAttribute("data-admin-view")) { openAdminUserDetail(t.getAttribute("data-admin-view")); return; } // V95: View — naya admin user detail (openUserProfile NAHI — wo live-room popup hai, z-index 60 panel ke peeche)
+        if (t.hasAttribute("data-admin-userback")) { closeAdminUserDetail(); return; } // V95: user detail se wapas Users list par
         /* V93: Live Rooms — open room detail / back */
         if (t.hasAttribute("data-admin-room") || t.hasAttribute("data-admin-room-row")) {
           adminRoomDetailId = t.getAttribute("data-admin-room") || t.getAttribute("data-admin-room-row");
