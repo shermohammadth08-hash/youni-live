@@ -1100,6 +1100,11 @@ function sendOtpEmail(email, code, purpose) {
       port: parseInt(process.env.SMTP_PORT || "587", 10),
       secure: (process.env.SMTP_PORT || "587") === "465",
       auth: { user: user, pass: pass },
+      // V82: Railway Free plan par outbound SMTP band hai — connection atak jata hai.
+      // Timeout lagaya taake 2 minute atakne ke bajaye ~10 second mein saaf error aaye.
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 20000,
     });
   } catch (e) { return Promise.resolve({ sent: false, error: e.message }); }
   const subject = purpose === "forgot" ? "Chai Live — Password reset code" : "Chai Live — Your verification code";
