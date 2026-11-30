@@ -56,7 +56,10 @@ const OTP_RESEND_MS = 60 * 1000; // V81: dobara OTP 60 second ke baad (user ki r
 const OTP_MAX_SEND_PER_HOUR = 5; // ek email par ghante mein zyada se zyada 5 OTP
 const OTP_MAX_ATTEMPTS = 5; // ek OTP par zyada se zyada 5 ghalat koshishein
 const VERIFY_TOKEN_MS = 15 * 60 * 1000; // OTP verify ke baad ka token 15 minute
-const ADMIN_TOKEN_MS = 24 * 60 * 60 * 1000; // admin session 24 ghante
+// V92: admin session ki koi expiry NAHI — ek dafa login to jab tak owner khud
+// logout na kare, session khatam nahi hota (refresh / deploy / Railway sleep-wake
+// par bhi nahi). Logout (panel se) token foran revoke kar deta hai — wahi ek tareeqa
+// hai session khatam karne ka. (ADMIN_TOKEN_MS hata diya gaya — V91 tak 24 ghante tha.)
 const MIN_SIGNUP_AGE = 13; // sign up ke liye kam se kam umar
 
 const PORT = 3000;
@@ -1465,7 +1468,9 @@ function saveAdmin(a) { try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.wr
 // V90: admin sessions disk par mehfooz (DATA_DIR/admin-sessions.json) — server restart
 // (deploy / Railway sleep-wake) par owner ka session nahi tootta. Pehle sirf memory mein tha:
 // restart par token dead ho jata tha aur panel ke saare tabs "Admin only." dikhate the.
-// 24h expiry waisi hi; logout aur expiry par file se bhi delete hota hai.
+// V92: session PERMANENT hai — koi expiry nahi. Purane (V90/V91) sessions jin ki expiry
+// likhi hai, load par permanent kar diye jate hain; sirf pehle se expired ya kharab
+// entries delete hoti hain. Logout par file se bhi delete hota hai.
 const ADMIN_SESSIONS_FILE = path.join(DATA_DIR, "admin-sessions.json");
 function loadAdminSessions() {
   try {
@@ -1473,13 +1478,17 @@ function loadAdminSessions() {
     if (!s || typeof s !== "object" || Array.isArray(s)) return {};
     const now = Date.now();
     let pruned = false;
-    Object.keys(s).forEach(function(k){ if (!s[k] || !s[k].expiresAt || s[k].expiresAt <= now) { delete s[k]; pruned = true; } });
+    Object.keys(s).forEach(function(k){
+      if (!s[k] || !s[k].email) { delete s[k]; pruned = true; }
+      else if (s[k].expiresAt && s[k].expiresAt <= now) { delete s[k]; pruned = true; } // pehle se expired — delete
+      else if (s[k].expiresAt) { s[k].expiresAt = null; pruned = true; } // V92: purana session bhi permanent
+    });
     if (pruned) { try { fs.writeFileSync(ADMIN_SESSIONS_FILE, JSON.stringify(s)); } catch (e) {} }
     return s;
   } catch (e) { return {}; }
 }
 function saveAdminSessions() { try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(ADMIN_SESSIONS_FILE, JSON.stringify(adminSessions)); return true; } catch (e) { console.error("admin-sessions.json save nahi hua:", e.message); return false; } }
-const adminSessions = loadAdminSessions(); // token -> { email, createdAt, expiresAt } (V90: disk se load — restart-proof)
+const adminSessions = loadAdminSessions(); // token -> { email, createdAt, expiresAt: null = permanent (V92) } (V90: disk se load — restart-proof)
 // V89: Admin login rate limiting — brute-force rokne ke liye (free, in-memory, koi paid service nahi).
 // 5 ghalat koshishein (ek email + ek IP se) → 15 minute block (429). Kamyab login par counter clear.
 // Note: counters memory mein hain — server restart (deploy/sleep) par clear ho jate hain; password
@@ -1514,7 +1523,7 @@ function adminLoginFail(req, email) {
 function adminLoginOk(req, email) { delete adminLoginAttempts[adminLoginKey(req, email)]; }
 function newAdminToken(email) {
   const token = crypto.randomBytes(32).toString("hex");
-  adminSessions[token] = { email: email, createdAt: Date.now(), expiresAt: Date.now() + ADMIN_TOKEN_MS };
+  adminSessions[token] = { email: email, createdAt: Date.now(), expiresAt: null }; // V92: no expiry — permanent
   saveAdminSessions();
   return token;
 }
@@ -1522,7 +1531,7 @@ function validAdminToken(token) {
   if (!token || typeof token !== "string") return null;
   const s = adminSessions[token];
   if (!s) return null;
-  if (Date.now() > s.expiresAt) { delete adminSessions[token]; saveAdminSessions(); return null; }
+  if (s.expiresAt && Date.now() > s.expiresAt) { delete adminSessions[token]; saveAdminSessions(); return null; } // V92: sirf purane expiry wale (agar koi reh gaya ho)
   return s;
 }
 function adminTokenFrom(req, data) {

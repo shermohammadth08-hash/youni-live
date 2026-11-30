@@ -5591,7 +5591,7 @@
         adminSessionBounce = true;
         saveAdminToken("");
         lockApp(); authShow("admin-login");
-        setAuthErr("adminLoginError", "Your admin session expired. Please log in again.");
+        setAuthErr("adminLoginError", "Your admin session ended. Please log in again.");
       }
       function adminEsc(s){ return escHtml(String(s == null ? "" : s)); }
       function loadAdminStats(){
