@@ -4346,7 +4346,7 @@ io.on("connection", (sock) => {
     const cat = typeof data.cat === "string" ? data.cat.slice(0, 20) : "Chat";
     const rawCover = typeof data.cover === "string" ? data.cover : "singer"; // v32: gallery DP (data URL) ya built-in cover
     const cover = (rawCover.startsWith("data:image/") && rawCover.length <= 200000) ? rawCover : (rawCover.length <= 30 ? rawCover : "singer");
-    liveRooms[roomId] = { hostId: sock.id, title: title, host: host, cat: cat, cover: cover, theme: (typeof data.theme === "string" && data.theme.length <= 20) ? data.theme.slice(0, 20) : cover, multiGuest: data.multiGuest !== false, mode: typeof data.mode === "string" ? data.mode.slice(0, 10) : "video", tag: "", cameraOn: true, roomExp: 0, roomLevel: 1, boostedUntil: 0, startedAt: Date.now(), roomMode: data.roomMode === "invite" ? "invite" : "open", speakFree: data.speakFree !== false, chatOn: data.chatOn !== false, joinRequests: [], likes: 0 }; // v23, v26 theme; v55: Room Level Lv.1 se shuru; v57: Boost; v66: startedAt — Gifts sent "Live" filter ke liye; v67: roomMode/speakFree/joinRequests — Settings (Open/Invitation + Guests can speak freely); v70: likes — guest ke likes ka count, host ko dikhe; v73: Go Live setup se roomMode/speakFree/chatOn
+    liveRooms[roomId] = { hostId: sock.id, title: title, host: host, cat: cat, cover: cover, theme: (typeof data.theme === "string" && data.theme.length <= 20) ? data.theme.slice(0, 20) : cover, multiGuest: data.multiGuest !== false, mode: typeof data.mode === "string" ? data.mode.slice(0, 10) : "video", tag: "", cameraOn: true, roomExp: 0, roomLevel: 1, boostedUntil: 0, startedAt: Date.now(), roomMode: (data.roomMode === "invite" || data.roomMode === "invitation") ? "invitation" : "open", speakFree: data.speakFree !== false, chatOn: data.chatOn !== false, joinRequests: [], likes: 0 }; // v23, v26 theme; v55: Room Level Lv.1 se shuru; v57: Boost; v66: startedAt — Gifts sent "Live" filter ke liye; v67: roomMode/speakFree/joinRequests — Settings (Open/Invitation + Guests can speak freely); v70: likes — guest ke likes ka count, host ko dikhe; v73: Go Live setup se roomMode/speakFree/chatOn; v107: "invite" (Go Live tab) ko "invitation" mein normalize karein — warna guest-request gate (4522, "invitation" check) kabhi nahi chalta aur Invitation room mein guest seedha seat par baith jata hai
     if (!sock.data.userName) sock.data.userName = host;
     emitLiveStarted(Object.assign({ room: roomId, hostAvatar: avatarFor(host) }, liveRooms[roomId])); // v34: guest ko host ki photo dikhe
     io.to(roomId).emit("guest seats", { room: roomId, seats: seatsPayload(roomId) }); // v66: go-live par host ko seats bhej dein — warna host ka roomSeats khaali rehta (join room, go live se PEHLE aata hai) aur seat invite "No empty seat" kehta
@@ -4386,7 +4386,7 @@ io.on("connection", (sock) => {
     const roomId = typeof data.room === "string" ? data.room : "";
     if (!isHostOf(sock.id, roomId) || !liveRooms[roomId]) return;
     const live = liveRooms[roomId];
-    if (data.roomMode === "open" || data.roomMode === "invitation") live.roomMode = data.roomMode;
+    if (data.roomMode === "open" || data.roomMode === "invitation" || data.roomMode === "invite") live.roomMode = data.roomMode === "invite" ? "invitation" : data.roomMode; // v107: "invite" bhi "invitation" mein normalize karein (Go Live tab ka purana value)
     if (typeof data.speakFree === "boolean") live.speakFree = data.speakFree;
     io.to(roomId).emit("room settings", { room: roomId, roomMode: live.roomMode, speakFree: live.speakFree });
   });

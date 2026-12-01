@@ -641,6 +641,100 @@
       #roomView.audio-mode .chat { flex: 0 1 auto; min-height: 0; } /* v44: chat dabao — jagah kam ho to chat chhoti hogi, seats ko jagah milegi */
       #roomView.audio-mode #hostActions, #roomView.audio-mode #viewerActions { flex-shrink: 0; }
       #roomView.audio-mode .chat { max-height: 18dvh; mask-image: none; -webkit-mask-image: none; } /* v45: chat thodi chhoti — seats ko jagah mile */ /* v41: chat thodi unchi + upar wala fade hata diya — line aadhi/kati hui na dikhe */
+      /* ================= v107: Premium Audio Room (audio-mode ONLY — Multi/LIVE untouched) ================= */
+      /* --- background readability: stronger scrim so text stays readable on bright backgrounds --- */
+      #roomView.audio-mode .bg-shade { background: linear-gradient(to bottom, rgba(0,0,0,.62) 0%, rgba(0,0,0,.08) 26%, rgba(0,0,0,.05) 55%, rgba(0,0,0,.85) 100%); }
+      /* --- header: premium glass pills --- */
+      #roomView.audio-mode .room-info-head { background: rgba(12,8,24,.72); border: 1px solid rgba(255,215,0,.28); box-shadow: 0 4px 18px rgba(0,0,0,.45); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+      #roomView.audio-mode .rih-dp { border: 1.5px solid rgba(255,215,0,.65); box-shadow: 0 0 10px rgba(255,215,0,.25); }
+      #roomView.audio-mode .rih-title { font-weight: 800; letter-spacing: .01em; }
+      #roomView.audio-mode .room-viewers, #roomView.audio-mode .room-likes, #roomView.audio-mode .close-btn { background: rgba(12,8,24,.72); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+      #roomView.audio-mode .room-viewers:active, #roomView.audio-mode .close-btn:active { background: rgba(255,255,255,.22); }
+      #roomView.audio-mode .rih-bolt { box-shadow: 0 0 12px rgba(255,176,32,.55); }
+      /* --- ON AIR timer as a premium pill --- */
+      #roomView.audio-mode .live-timer { margin: .35rem .85rem 0; padding: .28rem .7rem; width: fit-content; background: rgba(12,8,24,.72); border: 1px solid rgba(255,255,255,.14); border-radius: 999px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-weight: 700; }
+      #roomView.audio-mode .live-timer .rec { background: #ff3b30; box-shadow: 0 0 8px rgba(255,59,48,.9); }
+      /* --- host area: premium frame + speaking ring + mic badge --- */
+      #roomView.audio-mode #audioHostCircle .ah-frame { position: relative; width: fit-content; margin: 0 auto; }
+      #roomView.audio-mode #audioHostCircle .ah-av { width: 4.6rem; height: 4.6rem; font-size: 1.9rem; border: 3px solid transparent; background: linear-gradient(#7a4fd0,#7a4fd0) padding-box, linear-gradient(135deg,#ffd700,#c084fc 55%,#ec4899) border-box; box-shadow: 0 0 0 3px rgba(192,132,252,.25), 0 0 28px rgba(192,132,252,.55); }
+      #roomView.audio-mode #audioHostCircle .ah-ring { position: absolute; inset: -8px; border-radius: 50%; border: 2px solid rgba(255,215,0,.9); opacity: .3; pointer-events: none; transition: transform .12s linear, opacity .12s linear; box-shadow: 0 0 16px rgba(255,215,0,.35); }
+      #roomView.audio-mode #audioHostCircle.speaking .ah-frame { filter: drop-shadow(0 0 14px rgba(255,215,0,.45)); }
+      #roomView.audio-mode #audioHostCircle .ah-geq { display: none; position: absolute; right: -4px; bottom: 2px; gap: 2px; align-items: flex-end; height: 12px; background: rgba(12,8,24,.85); border: 1px solid rgba(255,255,255,.2); border-radius: 999px; padding: 2px 5px; }
+      #roomView.audio-mode #audioHostCircle.speaking .ah-geq { display: inline-flex; }
+      #roomView.audio-mode #audioHostCircle .ah-geq i { width: 3px; background: #ffd700; border-radius: 2px; height: 2px; }
+      #roomView.audio-mode #audioHostCircle .ah-mic { position: absolute; top: -2px; right: -6px; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #dc2626; border: 2px solid #fff; display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
+      #roomView.audio-mode #audioHostCircle .ah-mic svg { width: .8rem; height: .8rem; }
+      #roomView.audio-mode #audioHostCircle .ah-name-row { margin-top: .45rem; display: flex; align-items: center; justify-content: center; gap: .35rem; }
+      #roomView.audio-mode #audioHostCircle .ah-name { margin-top: 0; font-size: 1rem; }
+      #roomView.audio-mode #audioHostCircle .ah-badge { background: linear-gradient(135deg,#f6d365,#b8860b); color: #1a0f00; font-size: .6rem; font-weight: 800; letter-spacing: .06em; border-radius: 999px; padding: .14rem .45rem; }
+      #roomView.audio-mode #audioHostCircle .ah-live { color: #f0abfc; }
+      /* --- seats: premium circular avatars + speaking rings --- */
+      .guest-tile .g-ring { display: none; }
+      #roomView.audio-mode .guest-tiles.audio-mode { gap: 8px; }
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile { border-radius: 16px; border: 1.5px solid rgba(255,255,255,.22); background: linear-gradient(160deg, rgba(58,43,92,.85), rgba(28,26,46,.9)); box-shadow: 0 4px 16px rgba(0,0,0,.4); transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.on { animation: v107TileIn .35s ease both; }
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.speaking { border-color: rgba(255,215,0,.85); box-shadow: 0 0 0 2px rgba(255,215,0,.25), 0 0 18px rgba(255,215,0,.35); }
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.audio .gavatar { inset: auto; top: 34%; left: 50%; transform: translate(-50%,-50%); width: 3.3rem; height: 3.3rem; border-radius: 50%; border: 2px solid rgba(255,215,0,.55); box-shadow: 0 0 12px rgba(0,0,0,.4); font-size: 1.5rem; overflow: hidden; background: linear-gradient(135deg,#7a4fd0,#1c1a2e); }
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.audio .gavatar img { width: 100% !important; height: 100% !important; border-radius: 50% !important; }
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.audio .g-ring { display: block; position: absolute; top: 34%; left: 50%; width: 3.85rem; height: 3.85rem; transform: translate(-50%,-50%) scale(1); border-radius: 50%; border: 2px solid rgba(255,215,0,.9); opacity: 0; pointer-events: none; transition: transform .12s linear, opacity .12s linear; }
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile .gname { font-size: .68rem; padding: 3px 6px; background: linear-gradient(transparent, rgba(0,0,0,.8)); }
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.empty { background: rgba(255,255,255,.07); border: 1.5px dashed rgba(255,215,0,.45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.empty .seat-chair { color: rgba(255,215,0,.85); }
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.empty .seat-chair svg { width: 1.7rem; height: 1.7rem; }
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile .geq { right: 6px; bottom: 20px; background: rgba(12,8,24,.8); border: 1px solid rgba(255,255,255,.18); border-radius: 999px; padding: 2px 4px; }
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile .geq i { background: #ffd700; }
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile .gmute { top: 4px; right: 4px; width: 22px; height: 22px; }
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile .gadmin { background: linear-gradient(135deg,#f6d365,#b8860b); color: #1a0f00; }
+      @keyframes v107TileIn { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: scale(1); } }
+      /* --- chat: premium glass bubbles + gold send --- */
+      #roomView.audio-mode .chat-msg { background: rgba(12,8,24,.62); border: 1px solid rgba(255,255,255,.1); border-radius: 14px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 2px 10px rgba(0,0,0,.3); }
+      #roomView.audio-mode .chat-msg.mine { background: rgba(168,85,247,.45); border-color: rgba(192,132,252,.5); }
+      #roomView.audio-mode .chat-msg.gift-msg { background: rgba(217,147,13,.4); border-color: rgba(255,215,0,.45); }
+      #roomView.audio-mode .chat-input { background: rgba(12,8,24,.72); border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+      #roomView.audio-mode .chat-input button { color: #ffd700; }
+      #roomView.audio-mode .chat-input:focus-within { border-color: rgba(255,215,0,.6); box-shadow: 0 0 0 2px rgba(255,215,0,.2); }
+      /* --- round buttons: premium glass --- */
+      #roomView.audio-mode .round-btn { background: rgba(12,8,24,.72); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+      #roomView.audio-mode .round-btn:active { background: rgba(255,255,255,.22); }
+      /* v107 fix: closed bottom-sheet trays are only pushed off-screen with translateY(105%) — when #roomView scrolls (e.g. chat input focus with messages present), the "hidden" tray scrolls into view as a phantom panel. Hide closed trays for real in audio mode; the slide still animates because visibility flips with the same timing (open: at once, close: after the .28s slide-down). Reduced-motion keeps transition:none, so visibility flips instantly there too. */
+      #roomView.audio-mode .gift-tray { visibility: hidden; transition: transform .28s ease, visibility 0s linear .28s; }
+      #roomView.audio-mode .gift-tray.open { visibility: visible; transition: transform .28s ease, visibility 0s linear 0s; }
+      /* v107: #sideMenuBtn/#roomPanelBtn use translateY(-50%) for centring — a bare scale(.94) :active would drop it, the button would jump 22px while pressed and the tap would land on #roomBg instead (menu never opened). Keep the translate. */
+      #roomView.audio-mode #sideMenuBtn:active, #roomView.audio-mode #roomPanelBtn:active { transform: translateY(-50%) scale(.94); }
+      #roomView.audio-mode .round-btn.guest-on { background: #e8334d; border-color: #e8334d; }
+      #roomView.audio-mode #sideMenuBtn { background: rgba(12,8,24,.72); border: 1px solid rgba(255,255,255,.16); }
+      #roomView.audio-mode #roomPanelBtn { background: rgba(12,8,24,.72); border: 1px solid rgba(45,212,191,.5); }
+      #roomView.audio-mode #sideMenu { background: rgba(12,8,24,.95); border: 1px solid rgba(192,132,252,.35); }
+      /* --- gift panel (audio-mode only) --- */
+      #roomView.audio-mode #giftTray { background: linear-gradient(180deg,#17102a,#0d0a18); color: #fff; border-top: 1px solid rgba(255,215,0,.35); }
+      #roomView.audio-mode #giftTray h3 { color: #fff; }
+      #roomView.audio-mode #giftTray .bal-line { color: rgba(255,255,255,.7); }
+      #roomView.audio-mode #giftTray .tray-x { color: #fff; border-color: rgba(255,255,255,.3); background: rgba(255,255,255,.1); }
+      #roomView.audio-mode #giftTray .gift { background: linear-gradient(160deg, rgba(255,255,255,.09), rgba(255,255,255,.03)); border: 1px solid rgba(192,132,252,.35); color: #fff; }
+      #roomView.audio-mode #giftTray .gift:active { transform: scale(.95); border-color: rgba(255,215,0,.8); }
+      #roomView.audio-mode #giftTray .gift .gcost { color: #ffd700; }
+      /* --- background gallery panel: SHARED component (same tray serves Audio + Multi) — dark premium in every mode --- */
+      #themeTray { background: linear-gradient(180deg,#17102a,#0d0a18); color: #fff; border-top: 1px solid rgba(255,215,0,.35); max-height: 86dvh; overflow-y: auto; }
+      #themeTray h3 { color: #fff; }
+      #themeTray .bal-line { color: rgba(255,255,255,.7); }
+      #themeTray .tray-x { color: #fff; border-color: rgba(255,255,255,.3); background: rgba(255,255,255,.1); }
+      .v107-tp-cats { display: flex; gap: .4rem; overflow-x: auto; padding-bottom: .55rem; margin-bottom: .55rem; scrollbar-width: none; }
+      .v107-tp-cats::-webkit-scrollbar { display: none; }
+      .v107-tp-cat { flex: 0 0 auto; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.07); color: #fff; font-size: .78rem; font-weight: 700; border-radius: 999px; padding: .42rem .75rem; cursor: pointer; white-space: nowrap; }
+      .v107-tp-cat.on { background: linear-gradient(135deg,#a855f7,#ec4899); border-color: transparent; }
+      .v107-tp-preview { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.14); border-radius: 16px; padding: .6rem; margin-bottom: .6rem; }
+      .v107-tp-big { position: relative; height: 110px; border-radius: 12px; overflow: hidden; border: 2px solid rgba(255,215,0,.55); background-size: cover; background-position: center; }
+      .v107-tp-big img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .v107-tp-big-name { position: absolute; left: .6rem; bottom: .45rem; font-weight: 800; font-size: .95rem; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
+      .v107-tp-meta { display: flex; align-items: center; justify-content: space-between; margin: .5rem .1rem .55rem; font-size: .8rem; color: rgba(255,255,255,.75); }
+      .v107-tp-apply { width: 100%; border: none; border-radius: 12px; padding: .7rem; min-height: 2.9rem; font-size: .95rem; font-weight: 800; color: #fff; background: linear-gradient(135deg,#a855f7,#ec4899); cursor: pointer; box-shadow: 0 4px 16px rgba(236,72,153,.4); }
+      .v107-tp-apply:disabled { opacity: .55; cursor: default; box-shadow: none; }
+      .v107-tp-status { min-height: 1.1rem; font-size: .78rem; color: #fbbf24; margin-bottom: .35rem; }
+      #themeTray .theme-pick, #themeTray .cover-pick { border: 2px solid rgba(255,255,255,.14); }
+      #themeTray .theme-pick.on, #themeTray .cover-pick.on { border-color: #ffd700; box-shadow: 0 0 0 2px rgba(255,215,0,.35); position: relative; }
+      #themeTray .theme-pick.on::after, #themeTray .cover-pick.on::after { content: "✓"; position: absolute; top: 2px; right: 5px; z-index: 1; font-size: .75rem; font-weight: 800; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.9); }
+      @keyframes v107Pop { 0% { transform: scale(.92); opacity: .6; } 100% { transform: scale(1); opacity: 1; } }
+      #roomView.audio-mode #giftTray.open, #themeTray.open { animation: v107Pop .22s ease both; }
       #roomView.audio-mode  /* v42: viewers panel chhota — chat bharne par seats kabhi chhupen gi nahi */
       #pkVideo { display: none; position: absolute; top: 170px; right: 10px; width: calc(50% - 14px); height: 38%; border-radius: 16px; object-fit: cover; background: #000; z-index: 4; }
       #pkVideo.show { display: block; }
@@ -1042,6 +1136,8 @@
       @media (prefers-reduced-motion: reduce) {
         .heart-fly, .live-badge::before, .live-timer .rec { animation: none; }
         .gift-tray { transition: none; }
+        #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.on, #roomView.audio-mode #giftTray.open, #themeTray.open { animation: none; }
+        #roomView.audio-mode #audioHostCircle .ah-ring, #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.audio .g-ring { transition: none; }
       }
 
       /* ================= v73: Premium dark Profile Page (Bigo-style) ================= */
@@ -1647,7 +1743,7 @@
               </button>
               <button class="auth-link" id="forgotLink" type="button">Forgot Password?</button>
               <div class="auth-divider">or</div>
-              <button class="btn-auth-secondary" id="guestBtn" type="button">Explore as Guest <span>›</span></button>
+              <button class="btn-auth-secondary" id="authGuestBtn" type="button">Explore as Guest <span>›</span></button>
               <p class="auth-terms">By continuing, you agree to our <button id="termsLink" type="button">Terms &amp; Privacy Policy</button></p>
             </div>
           </div>
@@ -1979,7 +2075,7 @@
               <p class="v104-card-label">Room privacy</p>
               <div class="mode-tabs v104-privacy" id="goLiveModeTabs">
                 <button type="button" class="mode-tab on" data-roommode="open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg><span class="v104-mode-name">Open</span><span class="v104-mode-sub">Anyone can join</span></button>
-                <button type="button" class="mode-tab" data-roommode="invite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="8" r="3.5"/><path d="M4.5 20c.7-3.4 2.8-5 5.5-5 1.2 0 2.3.3 3.2.9"/><path d="M15.5 17.5l2 2 3.5-3.5"/></svg><span class="v104-mode-name">Invitation</span><span class="v104-mode-sub">You approve guests</span></button>
+                <button type="button" class="mode-tab" data-roommode="invitation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="8" r="3.5"/><path d="M4.5 20c.7-3.4 2.8-5 5.5-5 1.2 0 2.3.3 3.2.9"/><path d="M15.5 17.5l2 2 3.5-3.5"/></svg><span class="v104-mode-name">Invitation</span><span class="v104-mode-sub">You approve guests</span></button>
               </div>
               <div class="v104-toggle">
                 <div>
@@ -2886,7 +2982,7 @@
         <div class="room-title-bar" id="roomTitleBar"></div>
         <div class="viewer-live-badge" id="viewerLiveBadge"><span class="dot"></span><span>LIVE · Real video</span></div>
         <div class="live-timer" id="liveTimer"><span class="rec"></span><span>ON AIR · </span><span id="liveClock">00:00</span><span id="hostStats"></span></div>
-        <div id="audioHostCircle"><div class="ah-av" id="audioHostAv">A</div><div class="ah-name" id="audioHostName">Host</div><div class="ah-live">● LIVE</div></div>
+        <div id="audioHostCircle"><div class="ah-frame"><div class="ah-av" id="audioHostAv">A</div><span class="ah-ring" id="audioHostRing"></span><span class="ah-geq" aria-hidden="true"><i></i><i></i><i></i></span><span class="ah-mic" id="audioHostMic" style="display:none" title="Mic off"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z" fill="#fff" stroke="none"/><path d="M5 5l14 14M19 11a7 7 0 0 1-12.6 4.2M5 11a7 7 0 0 0 1.6 4.5M12 18v3"/></svg></span></div><div class="ah-name-row"><span class="ah-name" id="audioHostName">Host</span><span class="ah-badge">HOST</span></div><div class="ah-live">● LIVE</div></div>
         <div class="guest-tiles" id="guestTiles"></div>
         </div>
 
@@ -2900,7 +2996,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
             </button>
             <form class="chat-input" id="chatForm">
-              <input type="text" id="chatText" placeholder="Type a message..." maxlength="120" autocomplete="off" />
+              <input type="text" id="chatText" placeholder="Type a message..." maxlength="120" autocomplete="off" enterkeyhint="send" />
               <button type="submit">Send</button>
             </form>
             <button class="round-btn" id="guestBtn" type="button" aria-label="Join as guest">
@@ -3050,11 +3146,18 @@
           </div>
         </div>
 
-        <!-- v26: Theme — host background badle, sab ko dikhe -->
+        <!-- v26: Theme — host background badle, sab ko dikhe; v107: categories + preview + Apply -->
         <div class="gift-tray" id="themeTray">
           <button class="tray-x" id="themeTrayX" type="button" aria-label="Close">✕</button>
           <h3>Room Background</h3>
           <p class="bal-line">Pick a background — everyone in the room sees it change.</p>
+          <div class="v107-tp-cats" id="themeCats" role="tablist" aria-label="Background categories"></div>
+          <div class="v107-tp-preview">
+            <div class="v107-tp-big" id="themePreviewBig"><span class="v107-tp-big-name" id="themePreviewName"></span></div>
+            <div class="v107-tp-meta"><span id="themePreviewCat"></span><span id="themePreviewState"></span></div>
+            <button type="button" class="v107-tp-apply" id="themeApplyBtn">Apply Background</button>
+          </div>
+          <div class="v107-tp-status" id="themeStatus" role="status"></div>
           <div class="covers" id="themeGrid"></div>
           <div class="covers" id="themeCoverGrid" style="margin-top:.55rem"></div>
         </div>
@@ -3398,7 +3501,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v106"; // V106: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v107"; // V106: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -3754,6 +3857,7 @@
         if (!tr) { toast("Mic is not on."); return hostMicMuted; }
         hostMicMuted = !hostMicMuted;
         tr.enabled = !hostMicMuted;
+        syncHostEq(); syncHostMicBadge(); // v107: mute ho to ring band + mic-off badge dikhe
         return hostMicMuted;
       }
       function applyMyMic(){ // v31: guest ki awaz — host-mute ya self-mute, koi ek bhi ho to band
@@ -3983,19 +4087,19 @@
           w.appendChild(row);
         });
       }
-      var THEMES = [ // v26: room backgrounds — gradients
-        { id: "g1", name: "Midnight", css: "linear-gradient(160deg,#0f0c29,#302b63 55%,#24243e)" },
-        { id: "g2", name: "Sunset", css: "linear-gradient(160deg,#ff9966,#ff5e62)" },
-        { id: "g3", name: "Ocean", css: "linear-gradient(160deg,#1a2980,#26d0ce)" },
-        { id: "g4", name: "Forest", css: "linear-gradient(160deg,#134e5e,#71b280)" },
-        { id: "g5", name: "Rose", css: "linear-gradient(160deg,#642b73,#c6426e)" },
-        { id: "g6", name: "Golden", css: "linear-gradient(160deg,#3a1c71,#d76d77 55%,#ffaf7b)" },
-        { id: "g7", name: "Royal Gold", css: "radial-gradient(120% 90% at 20% 0%,#f6d365 0%,transparent 45%),linear-gradient(160deg,#1a0f00,#3d2b00 45%,#b8860b 75%,#1a0f00)" },
-        { id: "g8", name: "Neon Nights", css: "radial-gradient(100% 70% at 80% 10%,#ff2ea6 0%,transparent 50%),radial-gradient(90% 80% at 10% 90%,#00e5ff 0%,transparent 55%),linear-gradient(160deg,#0b0033,#2b0057 55%,#12002e)" },
-        { id: "g9", name: "Ocean Deep", css: "radial-gradient(110% 80% at 15% 10%,#7ef0ff 0%,transparent 42%),linear-gradient(160deg,#001f3f,#003a6b 45%,#00b4a2 80%,#001f3f)" },
-        { id: "g10", name: "Rose Luxe", css: "radial-gradient(100% 70% at 85% 0%,#ffd6e0 0%,transparent 48%),linear-gradient(160deg,#2b0a1e,#7b1e4b 50%,#e58aa5 82%,#2b0a1e)" },
-        { id: "g11", name: "Emerald", css: "radial-gradient(100% 75% at 20% 0%,#a8f0c6 0%,transparent 45%),linear-gradient(160deg,#021a12,#045c32 50%,#c9a227 85%,#021a12)" },
-        { id: "g12", name: "Sunset Glow", css: "radial-gradient(110% 80% at 50% 0%,#ffe29a 0%,transparent 50%),linear-gradient(160deg,#2a0a3d,#ff416c 45%,#ff8a3d 75%,#2a0a3d)" }
+      var THEMES = [ // v26: room backgrounds — gradients; v107: cat = gallery category
+        { id: "g1", name: "Midnight", cat: "luxury", css: "linear-gradient(160deg,#0f0c29,#302b63 55%,#24243e)" },
+        { id: "g2", name: "Sunset", cat: "neon", css: "linear-gradient(160deg,#ff9966,#ff5e62)" },
+        { id: "g3", name: "Ocean", cat: "modern", css: "linear-gradient(160deg,#1a2980,#26d0ce)" },
+        { id: "g4", name: "Forest", cat: "fantasy", css: "linear-gradient(160deg,#134e5e,#71b280)" },
+        { id: "g5", name: "Rose", cat: "luxury", css: "linear-gradient(160deg,#642b73,#c6426e)" },
+        { id: "g6", name: "Golden", cat: "gold", css: "linear-gradient(160deg,#3a1c71,#d76d77 55%,#ffaf7b)" },
+        { id: "g7", name: "Royal Gold", cat: "gold", css: "radial-gradient(120% 90% at 20% 0%,#f6d365 0%,transparent 45%),linear-gradient(160deg,#1a0f00,#3d2b00 45%,#b8860b 75%,#1a0f00)" },
+        { id: "g8", name: "Neon Nights", cat: "galaxy", css: "radial-gradient(100% 70% at 80% 10%,#ff2ea6 0%,transparent 50%),radial-gradient(90% 80% at 10% 90%,#00e5ff 0%,transparent 55%),linear-gradient(160deg,#0b0033,#2b0057 55%,#12002e)" },
+        { id: "g9", name: "Ocean Deep", cat: "galaxy", css: "radial-gradient(110% 80% at 15% 10%,#7ef0ff 0%,transparent 42%),linear-gradient(160deg,#001f3f,#003a6b 45%,#00b4a2 80%,#001f3f)" },
+        { id: "g10", name: "Rose Luxe", cat: "royal", css: "radial-gradient(100% 70% at 85% 0%,#ffd6e0 0%,transparent 48%),linear-gradient(160deg,#2b0a1e,#7b1e4b 50%,#e58aa5 82%,#2b0a1e)" },
+        { id: "g11", name: "Emerald", cat: "fantasy", css: "radial-gradient(100% 75% at 20% 0%,#a8f0c6 0%,transparent 45%),linear-gradient(160deg,#021a12,#045c32 50%,#c9a227 85%,#021a12)" },
+        { id: "g12", name: "Sunset Glow", cat: "neon", css: "radial-gradient(110% 80% at 50% 0%,#ffe29a 0%,transparent 50%),linear-gradient(160deg,#2a0a3d,#ff416c 45%,#ff8a3d 75%,#2a0a3d)" }
       ];
       var currentTheme = "singer"; // v26
       function themeIsGradient(theme){ return THEMES.some(function(t){ return t.id === theme; }); }
@@ -4042,6 +4146,7 @@
       function showAudioHost(stream){ // v23: audio room — cover background + LIVE badge, video nahi
         $("viewerLiveBadge").classList.add("show");
         playHostAudio(stream); // v34 FIX: pehle stream attach hi nahi hoti thi — guest ko host ki awaz nahi jaati thi
+        syncHostEq(); // v107: host ki asli awaz se speaking ring
       }
       var hostCamOn = true; // v23: host ka camera on/off (LIVE + Multi-guest LIVE)
       var roomCamOff = false; // v23: is room mein host ka camera off hai (viewer side)
@@ -4266,7 +4371,8 @@
       }
       function eqFlat(bars){ for (var b = 0; b < bars.length; b++) bars[b].style.height = "2px"; }
       function detachEqTile(tile){
-        Object.keys(eqMap).forEach(function(key){ var ent = eqMap[key]; if (ent && ent.tile === tile) { try { ent.src.disconnect(); } catch(e){} delete eqMap[key]; } });
+        Object.keys(eqMap).forEach(function(key){ var ent = eqMap[key]; if (ent && ent.tile === tile) { try { ent.src.disconnect(); } catch(e){} if (ent.ring) { ent.ring.style.transform = ""; ent.ring.style.opacity = ""; } delete eqMap[key]; } });
+        if (tile) { tile.classList.remove("speaking"); var _rg = tile.querySelector(".g-ring"); if (_rg) { _rg.style.transform = ""; _rg.style.opacity = ""; } }
       }
       function attachEq(tile, stream, seat){
         var geq = tile.querySelector(".geq"); if (!geq) return;
@@ -4282,9 +4388,9 @@
             var src = eqCtx.createMediaStreamSource(stream);
             var an = eqCtx.createAnalyser(); an.fftSize = 512;
             src.connect(an);
-            ent = { src: src, analyser: an, data: new Uint8Array(an.fftSize), bars: bars, tile: tile, stream: stream };
+            ent = { src: src, analyser: an, data: new Uint8Array(an.fftSize), bars: bars, tile: tile, stream: stream, ring: tile.querySelector(".g-ring"), ringTx: "translate(-50%,-50%) " }; // v107: speaking ring bhi isi analyser se
             eqMap[key] = ent;
-          } else { ent.bars = bars; ent.tile = tile; }
+          } else { ent.bars = bars; ent.tile = tile; ent.ring = tile.querySelector(".g-ring"); ent.ringTx = "translate(-50%,-50%) "; }
           if (!eqTimer) eqTimer = setInterval(tickEq, 120);
         } catch(e){ eqFlat(bars); }
       }
@@ -4297,6 +4403,8 @@
           var lvl = eqLevel(ent.analyser, ent.data);
           var h = lvl < 0.02 ? 2 : Math.round(2 + Math.min(1, lvl * 3) * 10);
           for (var b = 0; b < ent.bars.length; b++) { var bh = h - (b === 1 ? 0 : 2); ent.bars[b].style.height = (bh < 2 ? 2 : bh) + "px"; }
+          if (ent.ring) { var sc = lvl < 0.02 ? 1 : 1 + Math.min(1, lvl * 3) * 0.12; ent.ring.style.transform = (ent.ringTx || "") + "scale(" + sc.toFixed(3) + ")"; ent.ring.style.opacity = lvl < 0.02 ? "0" : "0.95"; } // v107: asli awaz se ring — khamoshi mein ghayab (guest ring beech mein rehne ke liye translate bhi saath)
+          if (ent.tile) ent.tile.classList.toggle("speaking", lvl >= 0.05); // v107: bolte waqt sunehri chamak
         });
         if (!any && eqTimer) { clearInterval(eqTimer); eqTimer = null; }
       }
@@ -4305,6 +4413,40 @@
         Object.keys(eqMap).forEach(function(key){ var ent = eqMap[key]; if (ent && ent.src) { try { ent.src.disconnect(); } catch(e){} } });
         eqMap = {};
       }
+      /* v107: Host speaking ring — wahi analyser system (eqCtx/eqLevel/tickEq), host ki asli stream se */
+      function hostEqStream(){ if (room && room.isHost) return (typeof localStream !== "undefined" && localStream) || null; return (viewerStreams && viewerStreams[0]) || null; }
+      function syncHostEq(){
+        if (!(room && room.data && room.data.mode === 'audio')) { detachHostEq(); return; }
+        if (room.isHost && hostMicMuted) { detachHostEq(); return; } // host ne mic band kiya — ring khamosh
+        var st = hostEqStream();
+        if (!st || !st.getAudioTracks().length) { detachHostEq(); return; }
+        attachHostEq(st);
+      }
+      function attachHostEq(stream){
+        var ring = $("audioHostRing"); if (!ring) return;
+        var bars = document.querySelectorAll("#audioHostCircle .ah-geq i");
+        try {
+          if (!eqCtx) eqCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (eqCtx.state === "suspended") eqCtx.resume().catch(function(){});
+          var ent = eqMap["host"];
+          if (!ent || ent.stream !== stream) {
+            if (ent && ent.src) { try { ent.src.disconnect(); } catch(e){} }
+            var src = eqCtx.createMediaStreamSource(stream);
+            var an = eqCtx.createAnalyser(); an.fftSize = 512;
+            src.connect(an);
+            ent = { src: src, analyser: an, data: new Uint8Array(an.fftSize), bars: bars, tile: $("audioHostCircle"), stream: stream, ring: ring, ringTx: "" };
+            eqMap["host"] = ent;
+          } else { ent.bars = bars; ent.tile = $("audioHostCircle"); ent.ring = ring; ent.ringTx = ""; }
+          if (!eqTimer) eqTimer = setInterval(tickEq, 120);
+        } catch(e){ eqFlat(bars); }
+      }
+      function detachHostEq(){
+        var ent = eqMap["host"]; if (ent) { try { ent.src.disconnect(); } catch(e){} delete eqMap["host"]; }
+        var ring = $("audioHostRing"); if (ring) { ring.style.transform = ""; ring.style.opacity = ""; }
+        var bars = document.querySelectorAll("#audioHostCircle .ah-geq i"); eqFlat(bars);
+        var c = $("audioHostCircle"); if (c) c.classList.remove("speaking");
+      }
+      function syncHostMicBadge(){ var m = $("audioHostMic"); if (!m) return; m.style.display = (room && room.isHost && room.data && room.data.mode === 'audio' && hostMicMuted) ? "" : "none"; }
       var _roomVideoHome = null; // v63: roomVideo ki asli jagah (Multi-Guest grid se wapas lane ke liye)
       function syncHostVideoTile(){ // v63: Multi-Guest mein host video ko guest tiles ke grid mein pehli tile banao — v64: host 2x2 BARI tile, guests 1x1 chhoti
         try {
@@ -4338,7 +4480,7 @@
         while (tiles.length < count) {
           var t = document.createElement("div");
           t.className = "guest-tile";
-          t.innerHTML = '<video autoplay playsinline muted></video><span class="gavatar"></span><span class="gname"></span><span class="gadmin">Admin</span><span class="geq"><i></i><i></i><i></i></span><span class="seat-chair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 11V7a2 2 0 012-2h8a2 2 0 012 2v4"/><path d="M4 11h16v3a2 2 0 01-2 2H6a2 2 0 01-2-2v-3z"/><path d="M6 16v3M18 16v3"/></svg><b>+</b></span><button type="button" class="gmute" aria-label="Mute or unmute"></button>'; // v65: .gadmin badge (admin ki seat par "Admin")
+          t.innerHTML = '<video autoplay playsinline muted></video><span class="gavatar"></span><span class="g-ring"></span><span class="gname"></span><span class="gadmin">Admin</span><span class="geq"><i></i><i></i><i></i></span><span class="seat-chair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 11V7a2 2 0 012-2h8a2 2 0 012 2v4"/><path d="M4 11h16v3a2 2 0 01-2 2H6a2 2 0 01-2-2v-3z"/><path d="M6 16v3M18 16v3"/></svg><b>+</b></span><button type="button" class="gmute" aria-label="Mute or unmute"></button>'; // v65: .gadmin badge (admin ki seat par "Admin")
           wrap.appendChild(t);
           tiles = tileEls();
         }
@@ -4349,7 +4491,7 @@
           var seat = ordered[i] || null;
           var vid = tile.querySelector("video");
           var nm = tile.querySelector(".gname");
-          if (!seat) { tile.classList.remove("on"); tile.classList.remove("audio"); tile.classList.remove("camoff"); var _ga0 = tile.querySelector(".gadmin"); if (_ga0) _ga0.classList.remove("show"); if (vid.srcObject) vid.srcObject = null; detachEqTile(tile); /* v38: khaali seat — bars band */ var _m = tile.querySelector(".gmute"); if (_m) { _m.classList.remove("show"); _m.onclick = null; } tile.onclick = null; var guestsOn = room && room.data && room.data.multiGuest !== false && room.data.mode !== 'video'; if (isAudio) { tile.classList.add("empty"); nm.textContent = ""; if (!room.isHost) { tile.onclick = (function(sn){ return function(){ requestGuest(sn); }; })(i + 1); } else { tile.onclick = null; /* v46: host ke liye invite wala tareeqa khatam — khaali seat dabane se kuch nahi hota, sirf guest request se seat milti hai */ } } else if (guestsOn) { tile.classList.add("empty"); nm.textContent = room.isHost ? "Empty" : "+ Join"; if (!room.isHost) { tile.onclick = (function(sn){ return function(){ requestGuest(sn); }; })(i + 1); } else { tile.onclick = null; /* v46: host ke liye invite wala tareeqa khatam — khaali seat dabane se kuch nahi hota, sirf guest request se seat milti hai */ } } else { tile.classList.remove("empty"); nm.textContent = ""; } continue; }
+          if (!seat) { tile.classList.remove("on"); tile.classList.remove("audio"); tile.classList.remove("camoff"); var _ga0 = tile.querySelector(".gadmin"); if (_ga0) _ga0.classList.remove("show"); if (vid.srcObject) vid.srcObject = null; detachEqTile(tile); /* v38: khaali seat — bars band */ var _m = tile.querySelector(".gmute"); if (_m) { _m.classList.remove("show"); _m.onclick = null; } tile.onclick = null; var guestsOn = room && room.data && room.data.multiGuest !== false && room.data.mode !== 'video'; if (isAudio) { tile.classList.add("empty"); nm.textContent = "Seat " + (i + 1); if (!room.isHost) { tile.onclick = (function(sn){ return function(){ requestGuest(sn); }; })(i + 1); } else { tile.onclick = null; /* v46: host ke liye invite wala tareeqa khatam — khaali seat dabane se kuch nahi hota, sirf guest request se seat milti hai */ } } else if (guestsOn) { tile.classList.add("empty"); nm.textContent = room.isHost ? "Empty" : "+ Join"; if (!room.isHost) { tile.onclick = (function(sn){ return function(){ requestGuest(sn); }; })(i + 1); } else { tile.onclick = null; /* v46: host ke liye invite wala tareeqa khatam — khaali seat dabane se kuch nahi hota, sirf guest request se seat milti hai */ } } else { tile.classList.remove("empty"); nm.textContent = ""; } continue; }
           tile.classList.add("on"); tile.classList.remove("empty"); tile.onclick = null;
           var mute = tile.querySelector(".gmute"); // v31: mute button / indicator
           if (mute) {
@@ -4509,7 +4651,7 @@
       $("rsModeOpen").addEventListener("click", function(){ if (!room || !room.isHost) return; if (!room.data) room.data = {}; room.data.roomMode = "open"; renderRoomSettings(); emitRoomSettings(); toast("Open mode — guests can join a seat freely."); });
       $("rsModeInvite").addEventListener("click", function(){ if (!room || !room.isHost) return; if (!room.data) room.data = {}; room.data.roomMode = "invitation"; renderRoomSettings(); emitRoomSettings(); toast("Invitation mode — guests need your approval to join."); });
       $("rsSpeakRow").addEventListener("click", function(){ if (!room || !room.isHost) return; if (!room.data) room.data = {}; room.data.speakFree = !roomSettingsData().speakFree; renderRoomSettings(); emitRoomSettings(); toast(roomSettingsData().speakFree ? "Guests can speak freely — ON." : "Guests can speak freely — OFF. New guests will join muted."); });
-      $("rsBgRow").addEventListener("click", function(){ $("roomSettingsTray").classList.remove("open"); renderThemeGrid(); $("themeTray").classList.add("open"); });
+      $("rsBgRow").addEventListener("click", function(){ $("roomSettingsTray").classList.remove("open"); pendingTheme = currentTheme; renderThemeGrid(); $("themeTray").classList.add("open"); });
       $("roomSettingsTrayX").addEventListener("click", function(){ $("roomSettingsTray").classList.remove("open"); });
       function closeGuestPCs(){
         Object.keys(guestPCs).forEach(function(id){ try { guestPCs[id].close(); } catch(e){} });
@@ -5061,6 +5203,7 @@
         var badgeTxt = $("viewerLiveBadge").querySelector("span:last-child"); // v29: mode ka sahi naam
         if (badgeTxt) badgeTxt.textContent = "LIVE · " + (room.data && room.data.mode === 'audio' ? "Audio only" : room.data && room.data.mode === 'multi' ? "Multi-guest" : "Real video");
         hostMicMuted = false; roomAdmins = []; roomAdminNames = []; _adminAvatarCache = {}; // v32; v65: admins bhi reset
+        syncHostMicBadge(); syncHostEq(); // v107: host mic badge + speaking ring (host ho to localStream se)
         if (room.data && room.data.mode === 'audio') {
           setAvatar($("audioHostAv"), (room.data && room.data.hostAvatar) || (room.isHost && lastProfile ? lastProfile.avatar : ""), host.charAt(0));
           $("audioHostName").textContent = host;
@@ -5127,6 +5270,7 @@
         roomSeats = []; // v20
         var _gaw = $("guestAudioWrap"); if (_gaw) _gaw.innerHTML = ""; // v35: guest audio saaf karein
         stopEq(); // v38: bars band karein
+        detachHostEq(); // v107: host speaking ring bhi band karein
         var _cb = $("chatBox"); if (_cb) _cb.innerHTML = ""; // v37: purani live ki chat saaf — nayi live bilkul fresh
         guestRequests = []; // v20
         guestRequested = false; // v67: room chhora — pending guest request bhi khatam (Invitation mode mein phansna nahi)
@@ -5620,32 +5764,98 @@
         if (room.isHost) { openTileMenu("host"); }
         else { openHostProfile(); }
       });
-      function renderThemeGrid(){ // v26: room mein background badalne ke swatches
-        var g = $("themeGrid"); if (!g) return; g.innerHTML = "";
+      /* v107: Premium Room Background gallery — categories + large preview + Apply (wahi purana setRoomTheme / room cover rasta) */
+      var THEME_CATS = [
+        { id: "all", name: "All" },
+        { id: "luxury", name: "Luxury Purple" },
+        { id: "gold", name: "Black & Gold" },
+        { id: "galaxy", name: "Galaxy & Space" },
+        { id: "fantasy", name: "Fantasy" },
+        { id: "neon", name: "Neon" },
+        { id: "royal", name: "Royal Palace" },
+        { id: "modern", name: "Modern Luxury" },
+        { id: "special", name: "Special" }
+      ];
+      var activeThemeCat = "all";
+      var pendingTheme = null; // v107: preview wali pasand — Apply se lagti hai (tap par foran nahi)
+      function setThemeStatus(t){ var s = $("themeStatus"); if (s) s.textContent = t || ""; }
+      var COVER_CATS = { singer: "special", gamer: "neon", cooking: "fantasy", dance: "gold", beauty: "luxury", qawwali: "royal" }; // v107: covers ki asal tasveer dekh kar category (gamer=neon room, dance=gold disco ball, beauty=lavender, qawwali=palace arch, cooking=fantasy illustration, singer=signature)
+      var COVER_NAMES = { singer: "Singer Spotlight", gamer: "Neon Gamer", cooking: "Flaming Kitchen", dance: "Disco Night", beauty: "Beauty Room", qawwali: "Qawwali Night" };
+      function themeCatName(id){ var c = THEME_CATS.filter(function(x){ return x.id === id; })[0]; return c ? c.name : "Background"; }
+      function themeItemName(id){ var t = THEMES.filter(function(x){ return x.id === id; })[0]; if (t) return t.name; if (COVER_NAMES[id]) return COVER_NAMES[id]; if (id && id.indexOf("data:") === 0) return "My Gallery Photo"; return "Background"; }
+      function themeItemCat(id){ var t = THEMES.filter(function(x){ return x.id === id; })[0]; if (t) return t.cat || "luxury"; if (COVER_CATS[id]) return COVER_CATS[id]; return "special"; } // gallery uploads = Special
+      function renderThemeGrid(){ // v26: room mein background badalne ke swatches; v107: categories + preview + Apply
+        var g = $("themeGrid"); if (!g) return;
+        if (pendingTheme == null) pendingTheme = currentTheme;
+        var cats = $("themeCats");
+        if (cats) {
+          cats.innerHTML = "";
+          THEME_CATS.forEach(function(c){
+            var b = document.createElement("button");
+            b.type = "button"; b.className = "v107-tp-cat" + (c.id === activeThemeCat ? " on" : ""); b.textContent = c.name;
+            b.setAttribute("role", "tab"); b.setAttribute("aria-selected", c.id === activeThemeCat ? "true" : "false");
+            b.addEventListener("click", function(){ activeThemeCat = c.id; renderThemeGrid(); });
+            cats.appendChild(b);
+          });
+        }
+        var big = $("themePreviewBig"), cm = $("themePreviewCat"), st = $("themePreviewState");
+        if (big) {
+          var t0 = THEMES.filter(function(x){ return x.id === pendingTheme; })[0];
+          big.style.background = t0 ? t0.css : "";
+          big.innerHTML = "";
+          if (!t0) { var im = document.createElement("img"); im.src = coverSrc(pendingTheme); im.alt = ""; im.onerror = function(){ setThemeStatus("Could not load that background — try another."); }; big.appendChild(im); }
+          var nm2 = document.createElement("span"); nm2.className = "v107-tp-big-name"; nm2.id = "themePreviewName"; nm2.textContent = themeItemName(pendingTheme); big.appendChild(nm2); // naam span dobara banayein — innerHTML="" purana mita deta hai
+        }
+        if (cm) cm.textContent = themeCatName(themeItemCat(pendingTheme));
+        if (st) st.textContent = (pendingTheme === currentTheme) ? "Applied ✓" : "Preview";
+        var ap = $("themeApplyBtn");
+        if (ap) { var isCur = (pendingTheme === currentTheme); ap.disabled = isCur; ap.textContent = isCur ? "✓ Applied" : "Apply Background"; }
+        g.innerHTML = "";
         THEMES.forEach(function(t){
+          if (activeThemeCat !== "all" && t.cat !== activeThemeCat) return;
           var b = document.createElement("button");
-          b.type = "button"; b.className = "theme-pick" + (t.id === currentTheme ? " on" : "");
+          b.type = "button"; b.className = "theme-pick" + (t.id === pendingTheme ? " on" : "");
           b.style.background = t.css;
-          b.addEventListener("click", function(){ setRoomTheme(t.id); });
+          b.setAttribute("aria-label", "Background: " + t.name);
+          b.addEventListener("click", function(){ pendingTheme = t.id; setThemeStatus(""); renderThemeGrid(); });
           g.appendChild(b);
         });
         var c = $("themeCoverGrid"); c.innerHTML = "";
         Object.keys(IMG).forEach(function(k){
+          if (activeThemeCat !== "all" && themeItemCat(k) !== activeThemeCat) return; // v107: cover sirf apni category mein
           var b = document.createElement("button");
-          b.type = "button"; b.className = "cover-pick" + (k === currentTheme ? " on" : "");
+          b.type = "button"; b.className = "cover-pick" + (k === pendingTheme ? " on" : "");
           b.innerHTML = '<img src="' + IMG[k] + '" alt="" />';
-          b.addEventListener("click", function(){ setRoomTheme(k); });
+          b.setAttribute("aria-label", "Cover: " + themeItemName(k));
+          b.addEventListener("click", function(){ pendingTheme = k; setThemeStatus(""); renderThemeGrid(); });
           c.appendChild(b);
         });
-        var gb = document.createElement("button"); // v32: live mein gallery DP
-        gb.type = "button"; gb.className = "cover-pick";
-        gb.innerHTML = '<span style="display:flex;align-items:center;justify-content:center;height:74px;font-size:.85rem;color:#fff;background:#2a2140">+ Gallery</span>';
-        gb.addEventListener("click", function(){ galleryCoverMode = 'theme'; $("galleryCoverFile").click(); });
-        c.appendChild(gb);
+        if (activeThemeCat === "all" || activeThemeCat === "special") {
+          var gb = document.createElement("button"); // v32: live mein gallery DP
+          gb.type = "button"; gb.className = "cover-pick";
+          gb.innerHTML = '<span style="display:flex;align-items:center;justify-content:center;height:74px;font-size:.85rem;color:#fff;background:#2a2140">+ Gallery</span>';
+          gb.addEventListener("click", function(){ galleryCoverMode = 'theme'; $("galleryCoverFile").click(); });
+          c.appendChild(gb);
+        }
+        if (!g.children.length && !c.children.length) setThemeStatus("No backgrounds in this category yet.");
+      }
+      function applyPendingTheme(){ // v107: preview wala background lagayein — wahi purana rasta (setRoomTheme / room cover)
+        if (pendingTheme == null) pendingTheme = currentTheme;
+        if (pendingTheme === currentTheme) return;
+        if (pendingTheme && pendingTheme.indexOf("data:") === 0) {
+          if (!room || !room.isHost) return;
+          currentTheme = pendingTheme; applyRoomTheme(pendingTheme);
+          if (socket && myLiveRoomId) socket.emit("room cover", { room: myLiveRoomId, cover: pendingTheme });
+          toast("Room background updated for everyone.");
+        } else {
+          setRoomTheme(pendingTheme);
+        }
+        renderThemeGrid();
       }
       function setRoomTheme(id){ // v26: host background badle — sab viewers ko dikhe
         if (!room || !room.isHost) return;
         currentTheme = id; applyRoomTheme(id);
+        pendingTheme = id; // v107: preview bhi taaza
         if (socket && myLiveRoomId) socket.emit("room theme", { room: myLiveRoomId, theme: id });
         renderThemeGrid();
       }
@@ -5663,12 +5873,11 @@
       $("profilePop").addEventListener("click", function(ev){ if (ev.target === this) closeUserProfile(); });
       $("galleryCoverFile").addEventListener("change", function(){ // v32: gallery se room DP
         var f = this.files && this.files[0]; if (!f) return;
+        if (galleryCoverMode === 'theme') setThemeStatus("Loading your photo…"); // v107: gallery photo process ho rahi hai
         downscaleImageFile(f, 720, 0.75, function(url){
           if (galleryCoverMode === 'theme') {
             if (!room || !room.isHost) return;
-            currentTheme = url; applyRoomTheme(url); renderThemeGrid();
-            if (socket && myLiveRoomId) socket.emit("room cover", { room: myLiveRoomId, cover: url });
-            toast("Room DP updated for everyone.");
+            pendingTheme = url; setThemeStatus(""); renderThemeGrid(); // v107: preview mein dikhe — Apply se sab ko lagega (pehle foran lag jata tha)
           } else {
             chosenCover = url; chosenTheme = url; renderCovers(); renderThemePick();
             toast("Room DP picked from your gallery.");
@@ -5679,6 +5888,7 @@
       $("roomHostAvatar").addEventListener("click", function(){ openHostProfile(); }); // v32: host ki profile
       $("audioHostAv").addEventListener("click", function(){ openHostProfile(); });
       $("themeTrayX").addEventListener("click", function(){ $("themeTray").classList.remove("open"); }); // v30: tray band karein
+      $("themeApplyBtn").addEventListener("click", function(){ applyPendingTheme(); }); // v107: preview wala background lagayein
       $("musicTrayX").addEventListener("click", function(){ $("musicTray").classList.remove("open"); }); // v30
       $("pkTrayX").addEventListener("click", function(){ $("pkTray").classList.remove("open"); }); // v30
       $("giftTrayX").addEventListener("click", function(){ $("giftTray").classList.remove("open"); }); // v30
@@ -8835,7 +9045,7 @@
       $("emailContinueBtn").addEventListener("click", function(){ setAuthEmailMode("signup"); setAuthTab("email"); authShow("auth-email"); $("authEmail").focus(); });
       $("termsLink").addEventListener("click", function(){ v97ShowLegalDoc("terms", "Terms & Conditions"); });
       $("forgotLink").addEventListener("click", function(){ authShow("auth-forgot"); });
-      $("guestBtn").addEventListener("click", function(){ enterAsGuest(); });
+      $("authGuestBtn").addEventListener("click", function(){ enterAsGuest(); });
       // --- Email / username (V77: signup + login modes, Google/Email tabs) ---
       function setAuthEmailMode(mode){
         authEmailMode = mode;
