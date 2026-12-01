@@ -324,6 +324,10 @@
       .auth-v77 .auth-wrap::before { content: ""; position: absolute; left: -25%; right: -25%; bottom: -12%; height: 46%; background: radial-gradient(50% 100% at 30% 100%, rgba(168,85,247,.55), transparent 70%), radial-gradient(50% 100% at 75% 100%, rgba(236,72,153,.45), transparent 70%); pointer-events: none; }
       .auth-v77 .auth-wrap::after { content: ""; position: absolute; left: -10%; right: -10%; bottom: 0; height: 90px; background: linear-gradient(180deg, transparent, rgba(168,85,247,.35)); border-radius: 50% 50% 0 0 / 100% 100% 0 0; pointer-events: none; }
       .auth-v77 .auth-card { background: transparent; border: none; padding: 0; max-width: 380px; position: relative; z-index: 1; }
+      /* V101 F23: auth screens were top-heavy on tall phones (big empty band below the card) — center the card vertically. The active auth section becomes a flex column (it already has min-height:100% of the scroll area); the wrap stretches and the card's auto top/bottom margins absorb the free space. Auto margins (not justify-content:center) so a taller-than-viewport card still scrolls from the top without clipping. Card look, colors and content unchanged. */
+      .screen.active.auth-v77 { display: flex; flex-direction: column; }
+      .auth-v77 .auth-wrap { flex: 1 1 auto; display: flex; flex-direction: column; }
+      .auth-v77 .auth-card { margin-top: auto; margin-bottom: auto; }
       .auth-v77 h2 { color: #fff; }
       .auth-v77 .sub { color: #d8b4fe; }
       .auth-v77 .auth-note { color: #d8b4fe; }
@@ -3289,7 +3293,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v100"; // V100: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v101"; // V100: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -9685,8 +9689,8 @@
         v99PushSheetHide();
         if (!window.Notification) return;
         Notification.requestPermission().then(function(p){
-          if (p === "granted") { v99RegisterPushToken(true).then(function(ok){ toast(ok ? "Push notifications on — app band ho tab bhi khabar milegi." : "Push on nahi ho saka — dobara koshish karein."); }); }
-          else { try { localStorage.setItem("chai_push_declined", "1"); } catch (e) {} toast("Push notifications off hain — Settings se kabhi bhi on kar sakte hain."); }
+          if (p === "granted") { v99RegisterPushToken(true).then(function(ok){ toast(ok ? "Push notifications on — you'll get updates even when the app is closed." : "Push could not be turned on — please try again."); }); }
+          else { try { localStorage.setItem("chai_push_declined", "1"); } catch (e) {} toast("Push notifications are off — you can turn them on anytime in Settings."); }
         }).catch(function(){});
       }
       function v99PushSheetLater(){
@@ -9712,22 +9716,7 @@
           if (note) note.innerHTML = on ? 'Delivery: <b style="color:#fff">In-App, Push, or both</b> — choose in the Create form below.' : 'Delivery is <b style="color:#fff">in-app only</b> — push notifications are not configured yet (see Analytics for what push needs).';
         }).catch(function(){});
       }
-      (function(){
-        var ab = $("v99PushAllowBtn"); if (ab) ab.addEventListener("click", v99PushSheetAllow);
-        var lb = $("v99PushLaterBtn"); if (lb) lb.addEventListener("click", v99PushSheetLater);
-        var pr = $("pushNotifRow");
-        if (pr) pr.addEventListener("click", function(){
-          if (!currentUser) { toast("Log in first."); return; }
-          if (!v99PushSupported()) { toast("Is browser mein push notifications supported nahi hain."); return; }
-          if (!v99PushEnabled()) { toast("Push is not configured yet — Firebase variables Railway par set karein (V99 README)."); return; }
-          if (lastProfile && lastProfile.notifAnnouncements === false) { toast("Pehle Announcements on karein (Notifications row) — phir push on hoga."); return; }
-          if (window.Notification && Notification.permission === "denied") { toast("Browser mein notifications blocked hain — browser settings se allow karein."); return; }
-          if (v99CurrentPushToken()) { v99UnregisterPushToken().then(function(){ toast("Push notifications off — is device par ab push nahi aayega."); }); return; }
-          if (window.Notification && Notification.permission === "default") { Notification.requestPermission().then(function(p){ if (p === "granted") v99RegisterPushToken(true).then(function(ok){ toast(ok ? "Push notifications on." : "Push on nahi ho saka."); }); else toast("Push notifications off hain."); }); return; }
-          v99RegisterPushToken(true).then(function(ok){ toast(ok ? "Push notifications on." : "Push on nahi ho saka."); });
-        });
-      })();
-      (function(){ var rb = $("v97MaintRetry"); if (rb) rb.addEventListener("click", function(){ loadAppConfig(); }); })();
+      /* V101: push-sheet + Settings push-row + maintenance-retry bindings moved to the script AFTER the sheet div below — the sheet buttons do not exist yet at this point in the document, so binding here left them dead. */
       currentUser = loadUser();
       loadAppConfig(); // V97: boot par config + maintenance + version check
       if (currentUser) { applyUser(); unlockApp(); refreshWallet(); refreshProfile(); showScreen("home"); } // v12: asli coins/beans
@@ -9736,11 +9725,28 @@
       if (window.location.protocol !== "file:") connectSocket(); // v21: Home par live list aaye — socket app khulte hi connect ho
     </script>
     <div class="v99-push-sheet" id="v99PushSheet" role="dialog" aria-label="Push notifications" style="display:none">
-      <h3>🔔 Live aur announcements ki khabar turant milegi</h3>
-      <p>Push notifications on karein — app band ho tab bhi aap ko live aur announcements ki khabar milegi. Aap isay Settings se kabhi bhi band kar sakte hain.</p>
+      <h3>🔔 Get live and announcement updates instantly</h3>
+      <p>Turn on push notifications — you'll get live and announcement updates even when the app is closed. You can turn them off anytime in Settings.</p>
       <div class="v99-push-actions"><button type="button" class="v99-btn-primary" id="v99PushAllowBtn">Allow</button><button type="button" class="v99-btn-secondary" id="v99PushLaterBtn">Not now</button></div>
     </div>
     <script>
+      /* V101: bindings live here (after #v99PushSheet) so getElementById finds the buttons. */
+      (function(){
+        var ab = $("v99PushAllowBtn"); if (ab) ab.addEventListener("click", v99PushSheetAllow);
+        var lb = $("v99PushLaterBtn"); if (lb) lb.addEventListener("click", v99PushSheetLater);
+        var pr = $("pushNotifRow");
+        if (pr) pr.addEventListener("click", function(){
+          if (!currentUser) { toast("Log in first."); return; }
+          if (!v99PushSupported()) { toast("Push notifications are not supported in this browser."); return; }
+          if (!v99PushEnabled()) { toast("Push is not configured yet — set the Firebase variables on Railway (see the V99 README)."); return; }
+          if (lastProfile && lastProfile.notifAnnouncements === false) { toast("Turn on Announcements first (Notifications row) — then push will turn on."); return; }
+          if (window.Notification && Notification.permission === "denied") { toast("Notifications are blocked in this browser — allow them in your browser settings."); return; }
+          if (v99CurrentPushToken()) { v99UnregisterPushToken().then(function(){ toast("Push notifications off — you won't get push on this device anymore."); }); return; }
+          if (window.Notification && Notification.permission === "default") { Notification.requestPermission().then(function(p){ if (p === "granted") v99RegisterPushToken(true).then(function(ok){ toast(ok ? "Push notifications on." : "Push could not be turned on."); }); else toast("Push notifications are off."); }); return; }
+          v99RegisterPushToken(true).then(function(ok){ toast(ok ? "Push notifications on." : "Push could not be turned on."); });
+        });
+      })();
+      (function(){ var rb = $("v97MaintRetry"); if (rb) rb.addEventListener("click", function(){ loadAppConfig(); }); })();
       // PWA: service worker register karein (sirf jab browser support kare).
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", function () {
