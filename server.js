@@ -4048,6 +4048,14 @@ function validRoomId(roomId){
 function isHostOf(sockId, roomId){
   return !!liveRooms[roomId] && liveRooms[roomId].hostId === sockId;
 }
+function deny(sock, roomId, action){ // v108: privileged action reject — caller ko batayein (security tests + UI toast)
+  try { sock.emit("action denied", { room: roomId || "", action: action || "", reason: "Not allowed for your role." }); } catch(e){}
+}
+function isRoomAdminNameServer(r, name){ // v108: naam se admin check (server-side record — liveRooms[roomId].admins)
+  if (!r || !r.admins || !name) return false;
+  const n = String(name).toLowerCase();
+  return r.admins.some((a) => (a || "").toLowerCase() === n);
+}
 // v28: PK Battle — do hosts aamne-saamne, gifts se score, 5 minute timer.
 const PK_DURATION = 5 * 60 * 1000;
 const pkBattles = {}; // pkId -> battle
@@ -4355,13 +4363,13 @@ io.on("connection", (sock) => {
   sock.on("end live", (data) => {
     if (!data || typeof data !== "object") return;
     const roomId = typeof data.room === "string" ? data.room : "";
-    if (!isHostOf(sock.id, roomId)) return;
+    if (!isHostOf(sock.id, roomId)) { deny(sock, roomId, "end live"); return; }
     endLiveRoom(roomId);
   });
   sock.on("room cover", (data) => { // v32: host room DP badle (gallery se) — sab ko dikhe + Home card update
     if (!data || typeof data !== "object") return;
     const roomId = typeof data.room === "string" ? data.room : "";
-    if (!isHostOf(sock.id, roomId) || !liveRooms[roomId]) return;
+    if (!isHostOf(sock.id, roomId) || !liveRooms[roomId]) { if (liveRooms[roomId] && !isHostOf(sock.id, roomId)) deny(sock, roomId, "room cover"); return; }
     const cover = typeof data.cover === "string" ? data.cover : "";
     const ok = (cover.startsWith("data:image/") && cover.length <= 200000) || (cover.length <= 30 && /^[a-z0-9_-]+$/i.test(cover));
     if (!ok) return;
@@ -4373,7 +4381,7 @@ io.on("connection", (sock) => {
   sock.on("room title", (data) => { // v53: host room ka title badle — sab ko dikhe + Home card update
     if (!data || typeof data !== "object") return;
     const roomId = typeof data.room === "string" ? data.room : "";
-    if (!isHostOf(sock.id, roomId) || !liveRooms[roomId]) return;
+    if (!isHostOf(sock.id, roomId) || !liveRooms[roomId]) { if (liveRooms[roomId] && !isHostOf(sock.id, roomId)) deny(sock, roomId, "room title"); return; }
     const title = typeof data.title === "string" ? data.title.slice(0, 60).trim() : "";
     if (!title) return;
     liveRooms[roomId].title = title;
@@ -4384,7 +4392,7 @@ io.on("connection", (sock) => {
   sock.on("room settings", (data) => {
     if (!data || typeof data !== "object") return;
     const roomId = typeof data.room === "string" ? data.room : "";
-    if (!isHostOf(sock.id, roomId) || !liveRooms[roomId]) return;
+    if (!isHostOf(sock.id, roomId) || !liveRooms[roomId]) { if (liveRooms[roomId] && !isHostOf(sock.id, roomId)) deny(sock, roomId, "room settings"); return; }
     const live = liveRooms[roomId];
     if (data.roomMode === "open" || data.roomMode === "invitation" || data.roomMode === "invite") live.roomMode = data.roomMode === "invite" ? "invitation" : data.roomMode; // v107: "invite" bhi "invitation" mein normalize karein (Go Live tab ka purana value)
     if (typeof data.speakFree === "boolean") live.speakFree = data.speakFree;
@@ -4393,7 +4401,7 @@ io.on("connection", (sock) => {
   sock.on("room tag", (data) => { // v53: host room ka tag badle — sab ko dikhe
     if (!data || typeof data !== "object") return;
     const roomId = typeof data.room === "string" ? data.room : "";
-    if (!isHostOf(sock.id, roomId) || !liveRooms[roomId]) return;
+    if (!isHostOf(sock.id, roomId) || !liveRooms[roomId]) { if (liveRooms[roomId] && !isHostOf(sock.id, roomId)) deny(sock, roomId, "room tag"); return; }
     const tag = typeof data.tag === "string" ? data.tag.slice(0, 20).trim() : "";
     liveRooms[roomId].tag = tag;
     io.to(roomId).emit("room tag", { room: roomId, tag: tag });
@@ -4402,7 +4410,7 @@ io.on("connection", (sock) => {
   sock.on("boost room", (data) => { // v57: host room boost kare — 100 coins = 10 minute, Home feed mein sab se ooper
     if (!data || typeof data !== "object") return;
     const roomId = typeof data.room === "string" ? data.room : "";
-    if (!isHostOf(sock.id, roomId) || !liveRooms[roomId]) return;
+    if (!isHostOf(sock.id, roomId) || !liveRooms[roomId]) { if (liveRooms[roomId] && !isHostOf(sock.id, roomId)) deny(sock, roomId, "boost room"); return; }
     const hostName = liveRooms[roomId].host;
     const users = loadUsers();
     const hostKey = findUserKey(users, hostName);
@@ -4427,7 +4435,7 @@ io.on("connection", (sock) => {
   sock.on("room announcement", (data) => { // v53: host ka elaan — room ki chat mein sab ko System line
     if (!data || typeof data !== "object") return;
     const roomId = typeof data.room === "string" ? data.room : "";
-    if (!isHostOf(sock.id, roomId) || !liveRooms[roomId]) return;
+    if (!isHostOf(sock.id, roomId) || !liveRooms[roomId]) { if (liveRooms[roomId] && !isHostOf(sock.id, roomId)) deny(sock, roomId, "room announcement"); return; }
     const text = typeof data.text === "string" ? data.text.slice(0, 120).trim() : "";
     if (!text) return;
     emitChatToRoom(roomId, { name: "System", text: "📢 " + text });
@@ -4435,7 +4443,7 @@ io.on("connection", (sock) => {
   sock.on("room theme", (data) => { // v26: host background badle — sab viewers ko batayein
     if (!data || typeof data !== "object") return;
     const roomId = typeof data.room === "string" ? data.room : "";
-    if (!isHostOf(sock.id, roomId)) return;
+    if (!isHostOf(sock.id, roomId)) { deny(sock, roomId, "room theme"); return; }
     const theme = typeof data.theme === "string" ? data.theme.slice(0, 20) : "";
     if (!theme || !liveRooms[roomId]) return;
     liveRooms[roomId].theme = theme;
@@ -4445,7 +4453,7 @@ io.on("connection", (sock) => {
   sock.on("pk request", (data) => {
     if (!data || typeof data !== "object") return;
     const toRoom = typeof data.toRoom === "string" ? data.toRoom : "";
-    if (!joinedRoom || !isHostOf(sock.id, joinedRoom)) return;
+    if (!joinedRoom || !isHostOf(sock.id, joinedRoom)) { if (joinedRoom && !isHostOf(sock.id, joinedRoom)) deny(sock, joinedRoom, "pk request"); return; }
     if (!toRoom || toRoom === joinedRoom || !liveRooms[toRoom]) return;
     if (liveRooms[joinedRoom].mode === 'audio' || liveRooms[toRoom].mode === 'audio') { io.to(sock.id).emit("pk declined", { reason: "audio" }); return; }
     if (pkForRoom(joinedRoom) || pkForRoom(toRoom)) { io.to(sock.id).emit("pk declined", { reason: "busy" }); return; }
@@ -4454,7 +4462,7 @@ io.on("connection", (sock) => {
   sock.on("pk accept", (data) => {
     if (!data || typeof data !== "object") return;
     const fromRoom = typeof data.fromRoom === "string" ? data.fromRoom : "";
-    if (!joinedRoom || !isHostOf(sock.id, joinedRoom)) return;
+    if (!joinedRoom || !isHostOf(sock.id, joinedRoom)) { if (joinedRoom && !isHostOf(sock.id, joinedRoom)) deny(sock, joinedRoom, "pk accept"); return; }
     if (!fromRoom || !liveRooms[fromRoom] || !liveRooms[joinedRoom]) return;
     if (pkForRoom(joinedRoom) || pkForRoom(fromRoom)) return;
     if (liveRooms[fromRoom].mode === 'audio' || liveRooms[joinedRoom].mode === 'audio') return;
@@ -4499,7 +4507,7 @@ io.on("connection", (sock) => {
   sock.on("camera state", (data) => { // v23: host camera on/off — sab viewers ko batayein
     if (!data || typeof data !== "object") return;
     const roomId = typeof data.room === "string" ? data.room : "";
-    if (!isHostOf(sock.id, roomId)) return;
+    if (!isHostOf(sock.id, roomId)) { deny(sock, roomId, "camera state"); return; }
     const on = data.on !== false;
     if (liveRooms[roomId]) liveRooms[roomId].cameraOn = on;
     io.to(roomId).emit("camera state", { room: roomId, on: on });
@@ -4554,7 +4562,7 @@ io.on("connection", (sock) => {
     const roomId = typeof data.room === "string" ? data.room : "";
     const guestId = typeof data.guestId === "string" ? data.guestId : "";
     const name = cleanName(data.name) || "Guest";
-    if (!isHostOf(sock.id, roomId)) return;
+    if (!isHostOf(sock.id, roomId)) { deny(sock, roomId, "guest approve"); return; }
     if (socketRoom[guestId] !== roomId) return; // guest ab room mein nahi
     const seats = seatsFor(roomId);
     if (seats.some((x) => x && x.guestId === guestId)) return;
@@ -4574,7 +4582,7 @@ io.on("connection", (sock) => {
     const roomId = typeof data.room === "string" ? data.room : "";
     const toId = typeof data.toId === "string" ? data.toId : "";
     const seat = parseInt(data.seat, 10) || 0;
-    if (!isHostOf(sock.id, roomId)) return;
+    if (!isHostOf(sock.id, roomId)) { deny(sock, roomId, "seat invite"); return; }
     if (!toId || socketRoom[toId] !== roomId) return;
     const live = liveRooms[roomId]; if (!live) return;
     io.to(toId).emit("seat invite", { room: roomId, seat: seat, fromName: live.host, hostId: sock.id });
@@ -4592,7 +4600,7 @@ io.on("connection", (sock) => {
     if (!data || typeof data !== "object") return;
     const roomId = typeof data.room === "string" ? data.room : "";
     const guestId = typeof data.guestId === "string" ? data.guestId : "";
-    if (!isHostOf(sock.id, roomId)) return;
+    if (!isHostOf(sock.id, roomId)) { deny(sock, roomId, "guest reject"); return; }
     removeJoinRequest(roomId, guestId); // v67: reject hua — pending request khatam
     io.to(guestId).emit("guest rejected", { room: roomId });
   });
@@ -4609,9 +4617,10 @@ io.on("connection", (sock) => {
     if (!data || typeof data !== "object") return;
     const roomId = typeof data.room === "string" ? data.room : "";
     const guestId = typeof data.guestId === "string" ? data.guestId : "";
-    if (!isHostOf(sock.id, roomId) && !isRoomAdmin(sock, roomId)) return; // v32: admin bhi kick kar sakta hai
+    if (!isHostOf(sock.id, roomId) && !isRoomAdmin(sock, roomId)) { deny(sock, roomId, "guest kick"); return; } // v32: admin bhi kick kar sakta hai
     if (guestId === sock.id) return; // v36: khud ko kick nahi
     const seat = seatsFor(roomId).find((x) => x && x.guestId === guestId);
+    if (!isHostOf(sock.id, roomId) && seat && isRoomAdminNameServer(liveRooms[roomId], seat.name)) { deny(sock, roomId, "guest kick"); return; } // v108: admin doosre admin ko kick nahi kar sakta
     removeJoinRequest(roomId, guestId); // v67: kick hua — pending request bhi khatam
     if (freeGuestSeat(roomId, guestId)) { if (seat) kickFromRoom(roomId, seat.name); io.to(guestId).emit("guest removed", { room: roomId }); } // v34: kick = is live mein dobara nahi
   });
@@ -4622,9 +4631,10 @@ io.on("connection", (sock) => {
     const roomId = typeof data.room === "string" ? data.room : "";
     const target = cleanName(data.target);
     if (!roomId || !target || !liveRooms[roomId]) return;
-    if (!isHostOf(sock.id, roomId) && !isRoomAdmin(sock, roomId)) return;
+    if (!isHostOf(sock.id, roomId) && !isRoomAdmin(sock, roomId)) { deny(sock, roomId, "kick viewer"); return; }
     if (liveRooms[roomId].host.toLowerCase() === target.toLowerCase()) return; // host ko kick nahi
     if ((sock.data.userName || "").toLowerCase() === target.toLowerCase()) return; // v36: khud ko kick nahi
+    if (!isHostOf(sock.id, roomId) && isRoomAdminNameServer(liveRooms[roomId], target)) { deny(sock, roomId, "kick viewer"); return; } // v108: admin doosre admin ko kick nahi kar sakta
     kickFromRoom(roomId, target); // v34: is live mein dobara nahi aa sakta
     for (const [, x] of io.sockets.sockets) {
       const sName = (x.data && x.data.userName) || "";
@@ -4644,7 +4654,7 @@ io.on("connection", (sock) => {
     const roomId = typeof data.room === "string" ? data.room : "";
     const target = cleanName(data.target);
     if (!roomId || !target || !liveRooms[roomId]) return;
-    if (!isHostOf(sock.id, roomId)) return;
+    if (!isHostOf(sock.id, roomId)) { deny(sock, roomId, "make admin"); return; }
     if (liveRooms[roomId].host.toLowerCase() === target.toLowerCase()) return;
     liveRooms[roomId].admins = liveRooms[roomId].admins || [];
     if (!liveRooms[roomId].admins.some((a) => a.toLowerCase() === target.toLowerCase())) liveRooms[roomId].admins.push(target);
@@ -4655,7 +4665,7 @@ io.on("connection", (sock) => {
     const roomId = typeof data.room === "string" ? data.room : "";
     const target = cleanName(data.target);
     if (!roomId || !target || !liveRooms[roomId]) return;
-    if (!isHostOf(sock.id, roomId)) return;
+    if (!isHostOf(sock.id, roomId)) { deny(sock, roomId, "remove admin"); return; }
     liveRooms[roomId].admins = (liveRooms[roomId].admins || []).filter((a) => a.toLowerCase() !== target.toLowerCase());
     io.to(roomId).emit("room admins", { room: roomId, admins: liveRooms[roomId].admins });
   });
@@ -4680,10 +4690,14 @@ io.on("connection", (sock) => {
   sock.on("guest mute", (data) => {
     if (!data || typeof data !== "object") return;
     const guestId = typeof data.guestId === "string" ? data.guestId : "";
-    if (!joinedRoom || !isHostOf(sock.id, joinedRoom) || !guestId) return; // v65: mute sirf host kar sakta hai — admin sirf kick (v32 wala admin-mute hata diya)
+    if (!joinedRoom || !guestId) return;
+    const isH = isHostOf(sock.id, joinedRoom);
+    const isA = isRoomAdmin(sock, joinedRoom);
+    if (!isH && !isA) { deny(sock, joinedRoom, "guest mute"); return; } // v108: host + admin mute kar sakte hain (v65 wala host-only hata diya)
     if (guestId === sock.id) return; // v36: khud ko host-mute nahi (self-mute alag hai)
     const seat = seatsFor(joinedRoom).find((x) => x && x.guestId === guestId);
     if (!seat) return;
+    if (!isH && isRoomAdminNameServer(liveRooms[joinedRoom], seat.name)) { deny(sock, joinedRoom, "guest mute"); return; } // v108: admin doosre admin ko mute nahi kar sakta
     seat.hostMuted = !!data.muted;
     broadcastSeats(joinedRoom);
     io.to(guestId).emit("guest mute", { room: joinedRoom, muted: seat.hostMuted });
@@ -4751,7 +4765,7 @@ io.on("connection", (sock) => {
     const roomId = typeof data.room === "string" ? data.room : "";
     const target = cleanName(data.target);
     if (!roomId || !target) return;
-    if (!isHostOf(sock.id, roomId)) return;
+    if (!isHostOf(sock.id, roomId)) { deny(sock, roomId, "block user"); return; }
     const hostName = liveRooms[roomId].host;
     if (!hostName || hostName.toLowerCase() === target.toLowerCase()) return;
     if (!addBlock(hostName, target)) return;

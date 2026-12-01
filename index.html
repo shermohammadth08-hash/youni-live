@@ -1122,6 +1122,46 @@
       .rp-doc { width: 5rem; height: 5rem; margin: 0 auto; }
       .rp-doc svg { width: 100%; height: 100%; }
       .rp-gift-total { font-weight: 800; color: #8a6d00; white-space: nowrap; font-size: .85rem; }
+      /* ================= v108: Premium Audio Room 2.0 — role-based room trays (dark premium, V107 language) ================= */
+      /* Room Info / Settings / Stats panels: white -> deep black/purple glass + gold accents. Viewers tray stays white (shared, untouched). */
+      #roomInfoTray, #roomSettingsTray, #roomPanel { background: linear-gradient(180deg,#17102a,#0d0a18); color: #fff; border-top: 1px solid rgba(255,215,0,.35); }
+      #roomInfoTray .tray-x, #roomSettingsTray .tray-x, #roomPanel .tray-x { color: #fff; border-color: rgba(255,255,255,.3); background: rgba(255,255,255,.1); }
+      #roomSettingsTray h3 { color: #fff; }
+      .rs-label { color: rgba(255,255,255,.55); }
+      .rs-card { background: linear-gradient(160deg, rgba(255,255,255,.09), rgba(255,255,255,.03)); border-color: rgba(192,132,252,.35); }
+      .rs-card.sel { border-color: #ffd700; background: linear-gradient(160deg, rgba(255,215,0,.16), rgba(192,132,252,.12)); box-shadow: 0 0 0 2px rgba(255,215,0,.25); }
+      .rs-card b, .rs-row b { color: #fff; }
+      .rs-card span, .rs-row .rs-hint { color: rgba(255,255,255,.65); }
+      .rs-row { background: linear-gradient(160deg, rgba(255,255,255,.09), rgba(255,255,255,.03)); border-color: rgba(192,132,252,.35); }
+      .rs-req-row { background: rgba(192,132,252,.12); border-color: rgba(192,132,252,.35); }
+      .rs-req-row .wname { color: #fff; }
+      .rs-seat-btn { background: transparent; border-color: #c084fc; color: #e9d5ff; }
+      .rs-seat-btn.wanted { background: #c084fc; color: #fff; }
+      .rs-reject { background: transparent; border-color: rgba(252,165,165,.6); color: #fca5a5; }
+      #ritTitle { color: #fff; }
+      #ritId { color: rgba(255,255,255,.65); }
+      .rit-tag { background: rgba(192,132,252,.25); color: #e9d5ff; }
+      .rit-rows { border-top-color: rgba(255,255,255,.12); }
+      .rit-row { border-bottom-color: rgba(255,255,255,.12); color: #fff; }
+      .rit-row .rit-val { color: rgba(255,255,255,.55); }
+      .rit-row .rit-val #ritLevel { color: #ffd700; }
+      #ritEditTitle, #ritCopyId { color: #fff; }
+      #ritShareBtn { background: rgba(255,255,255,.12); color: #fff; }
+      #ritFollowBtn.following { background: rgba(255,255,255,.18); color: rgba(255,255,255,.75); }
+      .rp-head { border-bottom-color: rgba(255,255,255,.12); }
+      .rp-tab { color: rgba(255,255,255,.55); }
+      .rp-tab.active { color: #fff; }
+      .rp-tab.active::after { background: #ffd700; }
+      .rp-icon-btn { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.2); color: #fff; }
+      .rp-pill { background: rgba(255,255,255,.1); color: rgba(255,255,255,.7); }
+      .rp-pill.active { background: #ffd700; color: #1a0f00; }
+      #roomPanel .wname { color: #fff; }
+      #roomPanel .wtag { color: rgba(255,255,255,.55); }
+      #roomPanel .wlevel { background: rgba(255,215,0,.18); border-color: rgba(255,215,0,.45); color: #ffd700; }
+      #roomPanel .rp-gift-total { color: #ffd700; }
+      #roomPanel .rp-empty-note { color: rgba(255,255,255,.55); }
+      #roomPanel .rp-invite { background: rgba(255,255,255,.08); border-color: rgba(192,132,252,.45); color: #e9d5ff; }
+      #roomPanel .rp-empty-box { background: rgba(192,132,252,.15); }
       .watcher-row .wname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .watcher-block {
         border: none; background: var(--brand); color: #fff; font-weight: 800; font-size: .74rem;
@@ -3501,7 +3541,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v107"; // V106: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v108"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -4710,6 +4750,10 @@
           if (!d || !d.room || d.room !== currentRoomId || !room || room.isHost) return;
           currentTheme = d.theme; applyRoomTheme(d.theme);
         });
+        s.on("action denied", function(d){ // v108: server ne privileged action roka — wajah batayein
+          if (!d) return;
+          toast(d.reason || "Not allowed for your role.");
+        });
         /* ================= v28: PK Battle ================= */
         s.on("pk invite", function(d){ // host ko PK challenge aaya
           if (!d || !room || !room.isHost) return;
@@ -5899,6 +5943,7 @@
       var seatInviteData = null;
       function openRoomPanel(){
         if (!room) return;
+        if (!room.isHost) { toast("Only the host can view room stats."); return; } // v108: stats sirf host ko (button pehle se host-only hai — ye doosri deewar)
         renderRoomPanelTab();
         $("roomPanel").classList.add("open");
       }
@@ -6120,6 +6165,8 @@
         $("ritTitle").textContent = info.title;
         var _ritE2 = $("ritEditTitle"); if (_ritE2) _ritE2.style.display = (room && room.isHost) ? "" : "none"; // v67: pencil sirf host ko
         var _ritC2 = $("ritChangeDp"); if (_ritC2) _ritC2.style.display = (room && room.isHost) ? "" : "none"; // v67: Change sirf host ko
+        var _hostRows = ["ritSettingsRow", "ritTagRow", "ritAnnRow"]; // v108: guest ko host editing rows dikhein hi nahi (Settings/Tag/Announcement)
+        _hostRows.forEach(function(id){ var _el = $(id); if (_el) _el.style.display = (room && room.isHost) ? "" : "none"; });
         $("ritId").textContent = "ID: " + (info.idNum || info.host);
         $("ritLevel").textContent = "Lv." + info.level;
         $("ritTagVal").textContent = info.tag || "No tag";
@@ -6240,9 +6287,9 @@
       }
       $("sideMenuBtn").addEventListener("click", function(ev){ if (ev) ev.stopPropagation(); syncSideMenu(); var m = $("sideMenu"); if (m) m.classList.toggle("open"); }); // v62: hamburger menu kholo/band karo
       $("sideMenuMusic").addEventListener("click", function(){ renderMusicGrid(); $("musicTray").classList.toggle("open"); var m = $("sideMenu"); if (m) m.classList.remove("open"); }); // v62: menu se music
-      $("sideMenuPk").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); if (!room || !room.isHost) return; if (pkInfo) { if (socket) socket.emit("pk end"); return; } renderPkList(); $("pkTray").classList.toggle("open"); }); // v62: menu se PK
-      $("sideMenuMic").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); if (!room || !room.isHost) return; toggleHostMic(); toast(hostMicMuted ? "Mic off." : "Mic on."); syncSideMenu(); }); // v69: menu se host ka mic on/off
-      $("sideMenuCam").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); if (!room || !room.isHost) return; setHostCam(!hostCamOn); toast(hostCamOn ? "Camera on." : "Camera off."); syncSideMenu(); }); // v69: menu se host ka camera on/off
+      $("sideMenuPk").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); if (!room || !room.isHost) { toast("Only the host can start a PK."); return; } if (pkInfo) { if (socket) socket.emit("pk end"); return; } renderPkList(); $("pkTray").classList.toggle("open"); }); // v62: menu se PK
+      $("sideMenuMic").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); if (!room || !room.isHost) { toast("Only the host can mute the mic."); return; } toggleHostMic(); toast(hostMicMuted ? "Mic off." : "Mic on."); syncSideMenu(); }); // v69: menu se host ka mic on/off
+      $("sideMenuCam").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); if (!room || !room.isHost) { toast("Only the host can change the camera."); return; } setHostCam(!hostCamOn); toast(hostCamOn ? "Camera on." : "Camera off."); syncSideMenu(); }); // v69: menu se host ka camera on/off
       document.addEventListener("click", function(ev){ var m = $("sideMenu"); if (!m || !m.classList.contains("open")) return; var b = $("sideMenuBtn"); if (m.contains(ev.target) || (b && b.contains(ev.target))) return; m.classList.remove("open"); }); // v62: bahar tap karo to menu band
       $("stopMusicBtn").addEventListener("click", function(){ stopMusic(); $("musicTray").classList.remove("open"); }); // v24
       $("galleryMusicBtn").addEventListener("click", function(){ $("galleryMusicFile").click(); }); // v29: apni gallery se gaana
@@ -9763,13 +9810,15 @@
           });
         } else if (t.isSelf) { // apni profile (viewer) — koi action nahi
           manageBtn.style.display = "none";
-        } else if (room && (room.isHost || isRoomAdminName(myName()))) { // host ya admin — manage kare (admin sirf Kick — v65)
+        } else if (room && (room.isHost || isRoomAdminName(myName()))) { // host ya admin — manage kare (v108: admin mute bhi kar sakta hai; admin doosre admin par kuch nahi)
           if (t.isHost) { // v36: host par koi action nahi — admin host ko kick/mute nahi kar sakta
+            manageBtn.style.display = "none";
+          } else if (!room.isHost && t.isAdmin) { // v108: admin doosre admin ko manage nahi kar sakta
             manageBtn.style.display = "none";
           } else {
           hasActions = true;
           manageBtn.style.display = "";
-          if (t.seat && room.isHost) { // seated guest — mute (sirf host; admin sirf kick kar sakta hai — v65)
+          if (t.seat) { // v108: seated guest — mute (host + admin; sirf normal guest par — host/admin target upar hi rok diya)
             var seat = roomSeats.filter(function(x){ return x && x.seat === t.seat; })[0];
             var hm = seat ? !!seat.hostMuted : false;
             addBtn(hm ? "Unmute guest" : "Mute guest", "", function(){
