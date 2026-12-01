@@ -739,10 +739,32 @@
       #pkVideo { display: none; position: absolute; top: 170px; right: 10px; width: calc(50% - 14px); height: 38%; border-radius: 16px; object-fit: cover; background: #000; z-index: 4; }
       #pkVideo.show { display: block; }
       #roomView.pk-mode .room-video.show { top: 170px; left: 10px; right: auto; bottom: auto; width: calc(50% - 14px); height: 38%; border-radius: 16px; }
-      #roomView.pk-mode .guest-tiles { display: none !important; }
-      #roomView.pk-mode #audioHostCircle { display: none !important; }
+      #roomView.pk-mode:not(.audio-mode) .guest-tiles { display: none !important; } /* V109: Audio PK mein seats dikhti rehti hain — split-screen pkBar hai */
+      #roomView.pk-mode:not(.audio-mode) #audioHostCircle { display: none !important; }
       #pkBar { display: none; position: absolute; top: 108px; left: 10px; right: 10px; z-index: 6; background: rgba(10,10,16,.65); border-radius: 12px; padding: .5rem .7rem; }
       #pkBar.show { display: block; }
+ /* V109: PK — avatars + status + winner animation + invite search/duration */
+ .pk-ava { width: 26px; height: 26px; border-radius: 50%; background: #7a4fd0; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 800; flex-shrink: 0; overflow: hidden; }
+ .pk-ava img { width: 100%; height: 100%; object-fit: cover; }
+ #pkStatus { font-size: .68rem; background: #ef4444; color: #fff; border-radius: 99px; padding: .1rem .45rem; font-weight: 800; }
+ #pkResult.winner { animation: pkWinPulse 1s ease-in-out 3; border-color: #fbbf24 !important; box-shadow: 0 0 24px rgba(251,191,36,.55); }
+ @keyframes pkWinPulse { 0%,100% { transform: translate(-50%,-50%) scale(1); } 50% { transform: translate(-50%,-50%) scale(1.05); } }
+ .pk-crown { font-size: 1.6rem; display: block; text-align: center; }
+ .pk-dur { display: flex; gap: .4rem; margin: .5rem 0; }
+ .pk-dur button { flex: 1; }
+ .pk-dur button.sel { background: #7a4fd0; color: #fff; border-color: #7a4fd0; }
+ #pkSearch { width: 100%; padding: .45rem .6rem; border-radius: 10px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: #fff; margin: .4rem 0 .2rem; }
+ #pkPending { display: none; background: rgba(122,79,208,.18); border: 1px solid rgba(122,79,208,.5); border-radius: 10px; padding: .55rem .65rem; margin: .5rem 0; font-size: .85rem; }
+ #pkPending.show { display: block; }
+ /* V109: Music — categories + transport + track info */
+ .music-cats { display: flex; gap: .35rem; flex-wrap: wrap; margin: .5rem 0; }
+ .music-cats button.sel { background: #7a4fd0; color: #fff; border-color: #7a4fd0; }
+ .music-transport { display: flex; gap: .5rem; align-items: center; margin-top: .6rem; }
+ .music-transport .btn-cam { flex: 1; }
+ #musicTrackInfo { font-size: .85rem; margin-top: .5rem; }
+ #musicTrackInfo .mstate { opacity: .8; }
+ #guestMusicTapBtn { display: none; position: absolute; left: 50%; bottom: 132px; transform: translateX(-50%); z-index: 9; }
+ #guestMusicTapBtn.show { display: block; }
       .pk-row { display: flex; align-items: center; gap: .5rem; font-size: .8rem; font-weight: 800; }
       .pk-side { flex: 1; display: flex; gap: .4rem; align-items: center; min-width: 0; }
       .pk-side.right { justify-content: flex-end; }
@@ -1007,6 +1029,29 @@
         100% { transform: scale(1) translateY(-14px); opacity: 0; }
       }
 
+      /* V109: premium gift effects — full-screen special gift (castle/yacht tier) + VIP entry */
+      #giftFxOverlay { position: absolute; inset: 0; z-index: 6; display: none; place-items: center; pointer-events: none; background: radial-gradient(ellipse at center, rgba(255,215,0,.30), rgba(0,0,0,.45) 70%); overflow: hidden; }
+      #giftFxOverlay.show { display: grid; }
+      #giftFxOverlay .fx-inner { text-align: center; animation: giftFxPop 3.4s ease both; position: relative; z-index: 2; }
+      #giftFxOverlay .fx-inner svg { width: 150px; height: 150px; filter: drop-shadow(0 12px 30px rgba(255,215,0,.55)); }
+      #giftFxOverlay .fx-title { font-size: 1.25rem; font-weight: 900; color: #ffd700; text-shadow: 0 2px 12px rgba(0,0,0,.8); margin-top: .3rem; }
+      #giftFxOverlay .fx-sub { font-size: .95rem; font-weight: 700; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.8); }
+      #giftFxOverlay .fx-confetti span { position: absolute; top: -14px; width: 8px; height: 14px; border-radius: 2px; animation: confettiFall 3s linear both; }
+      @keyframes giftFxPop { 0% { transform: scale(.3); opacity: 0; } 12% { transform: scale(1.15); opacity: 1; } 20% { transform: scale(1); } 80% { opacity: 1; } 100% { transform: scale(1.05) translateY(-16px); opacity: 0; } }
+      @keyframes confettiFall { to { transform: translateY(110vh) rotate(720deg); opacity: .9; } }
+      #vipEntryFx { position: absolute; left: 50%; top: 14%; transform: translateX(-50%); z-index: 6; display: none; pointer-events: none; }
+      #vipEntryFx.show { display: block; animation: vipGlow 4s ease both; }
+      #vipEntryFx .vip-fx-inner { background: linear-gradient(90deg, #7a5c00, #b8860b, #7a5c00); border: 1px solid #ffd700; border-radius: 999px; padding: .5rem 1rem; color: #fff; font-size: .85rem; font-weight: 700; box-shadow: 0 8px 30px rgba(255,215,0,.45); white-space: nowrap; }
+      #vipEntryFx .vip-fx-crown { font-size: 1.1rem; }
+      @keyframes vipGlow { 0% { opacity: 0; transform: translateX(-50%) translateY(-12px) scale(.9); } 10% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) translateY(-8px); } }
+      /* V109: room stats grid + gift history rows (room panel) */
+      .rp-stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; padding: .6rem 0 .2rem; }
+      .rp-stat { background: rgba(255,215,0,.08); border: 1px solid rgba(255,215,0,.3); border-radius: .7rem; padding: .55rem .65rem; }
+      .rp-stat b { display: block; font-size: 1.02rem; color: #ffd700; }
+      .rp-stat span { font-size: .72rem; color: rgba(255,255,255,.65); }
+      .rp-sec-title { font-size: .8rem; font-weight: 800; color: #ffd700; margin: .7rem 0 .3rem; }
+      .rp-gift-hist-row { display: flex; gap: .5rem; align-items: center; font-size: .82rem; padding: .32rem 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+
       /* summary overlay */
       .summary {
         position: absolute; inset: 0; z-index: 50; display: none; place-items: center;
@@ -1127,6 +1172,25 @@
       #roomInfoTray, #roomSettingsTray, #roomPanel { background: linear-gradient(180deg,#17102a,#0d0a18); color: #fff; border-top: 1px solid rgba(255,215,0,.35); }
       #roomInfoTray .tray-x, #roomSettingsTray .tray-x, #roomPanel .tray-x { color: #fff; border-color: rgba(255,255,255,.3); background: rgba(255,255,255,.1); }
       #roomSettingsTray h3 { color: #fff; }
+      /* ================= V109: games / speak queue / rules ================= */
+      .v109-sec { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: .7rem; margin-bottom: .7rem; }
+      .v109-sec b { font-size: .95rem; }
+      .v109-now { font-size: .85rem; opacity: .85; margin-top: .35rem; }
+      .v109-in { width: 100%; box-sizing: border-box; padding: .5rem .6rem; border-radius: 9px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.25); color: #fff; margin-top: .35rem; font-size: .9rem; }
+      .v109-sel { padding: .45rem .5rem; border-radius: 9px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.3); color: #fff; }
+      .v109-ta { width: 100%; box-sizing: border-box; padding: .5rem .6rem; border-radius: 9px; border: 1px solid #ccc; font-size: .9rem; resize: vertical; }
+      .v109-opt { display: block; width: 100%; text-align: left; margin-top: .35rem; }
+      .v109-opt:disabled { opacity: .55; }
+      .v109-bar-row { margin-top: .4rem; }
+      .v109-bar-lab { font-size: .82rem; margin-bottom: .15rem; }
+      .v109-bar { height: .55rem; background: rgba(255,255,255,.14); border-radius: 99px; overflow: hidden; }
+      .v109-bar-fill { height: 100%; background: linear-gradient(90deg,#a855f7,#ffd166); }
+      .v109-queue-row { display: flex; align-items: center; gap: .5rem; padding: .5rem 0; border-bottom: 1px solid rgba(255,255,255,.1); font-size: .92rem; }
+      .v109-queue-row span:first-child { flex: 1; }
+      .v109-badge { display: inline-grid; place-items: center; min-width: 1.15rem; height: 1.15rem; padding: 0 .25rem; border-radius: 99px; background: #e11d48; color: #fff; font-size: .7rem; font-weight: 800; vertical-align: middle; }
+      .v109-mod-row { font-size: .85rem; padding: .35rem 0; border-bottom: 1px solid rgba(0,0,0,.08); }
+      .v109-slow.sel { outline: 2px solid #a855f7; }
+      #raiseHandBtn { font-size: 1.15rem; }
       .rs-label { color: rgba(255,255,255,.55); }
       .rs-card { background: linear-gradient(160deg, rgba(255,255,255,.09), rgba(255,255,255,.03)); border-color: rgba(192,132,252,.35); }
       .rs-card.sel { border-color: #ffd700; background: linear-gradient(160deg, rgba(255,215,0,.16), rgba(192,132,252,.12)); box-shadow: 0 0 0 2px rgba(255,215,0,.25); }
@@ -2377,6 +2441,7 @@
             <p class="sub" style="color:var(--ink-soft);font-size:.88rem;margin:0 0 1rem;line-height:1.5">Top hosts, gifters and fans — real data from the app.</p>
             <div class="pf-tabs" id="rankingPeriodTabs">
               <button type="button" class="pf-tab on" data-period="all">All time</button>
+              <button type="button" class="pf-tab" data-period="daily">Daily</button>
               <button type="button" class="pf-tab" data-period="weekly">Weekly</button>
               <button type="button" class="pf-tab" data-period="monthly">Monthly</button>
             </div>
@@ -2971,11 +3036,13 @@
         <div class="bg-theme" id="roomBgTheme"></div>
         <video class="room-video" id="roomVideo" autoplay playsinline muted></video>
         <audio id="roomAudio" autoplay playsinline style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></audio> <!-- v34: audio room mein host ki awaz -->
+        <audio id="guestMusicAudio" playsinline style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></audio> <!-- V109: guest music player (state sync — audio streaming nahi) -->
         <div id="guestAudioWrap" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden"></div> <!-- v35: audio room mein guest ki awaz — chhupa audio element, display:none nahi -->
         <video id="pkVideo" autoplay playsinline></video>
-        <div id="pkBar"><div class="pk-row"><div class="pk-side"><b id="pkNameA">A</b><span id="pkScoreA">0</span></div><div class="pk-mid" id="pkTimer">5:00</div><div class="pk-side right"><span id="pkScoreB">0</span><b id="pkNameB">B</b></div></div><div class="pk-track"><div class="pk-fill" id="pkFill"></div></div></div>
-        <div id="pkInvite"><h3 style="margin:.2rem 0 .6rem">PK Battle request</h3><p style="margin:.2rem 0 .8rem"><b id="pkInviteName">A host</b> challenges you to a PK!</p><div style="display:flex;gap:.6rem;justify-content:center"><button class="btn-cam" id="pkAcceptBtn" type="button">Accept</button><button class="btn-cam" id="pkRejectBtn" type="button">Reject</button></div></div>
-        <div id="pkResult"><h3 style="margin:.2rem 0 .6rem" id="pkResultTitle">PK Result</h3><p style="margin:.2rem 0 .8rem" id="pkResultText"></p><button class="btn-cam" id="pkResultCloseBtn" type="button">Close</button></div>
+        <div id="pkBar"><div class="pk-row"><div class="pk-side"><span class="pk-ava" id="pkAvatarA">A</span><b id="pkNameA">A</b><span id="pkScoreA">0</span></div><div class="pk-mid"><span id="pkStatus">● LIVE</span> <span id="pkTimer">5:00</span></div><div class="pk-side right"><span id="pkScoreB">0</span><b id="pkNameB">B</b><span class="pk-ava" id="pkAvatarB">B</span></div></div><div style="text-align:center;font-size:.72rem;opacity:.85;margin-top:.25rem" id="pkBarSub"></div><div class="pk-track"><div class="pk-fill" id="pkFill"></div></div></div>
+        <div id="pkInvite"><h3 style="margin:.2rem 0 .6rem">PK Battle request</h3><p style="margin:.2rem 0 .8rem"><b id="pkInviteName">A host</b> challenges you to a PK!</p><p style="margin:.2rem 0 .8rem;font-size:.85rem;opacity:.85" id="pkInviteDetail"></p><div style="display:flex;gap:.6rem;justify-content:center"><button class="btn-cam" id="pkAcceptBtn" type="button">Accept</button><button class="btn-cam" id="pkRejectBtn" type="button">Reject</button></div></div>
+        <div id="pkResult"><span class="pk-crown" id="pkWinnerCrown" style="display:none">👑</span><h3 style="margin:.2rem 0 .6rem" id="pkResultTitle">PK Result</h3><p style="margin:.2rem 0 .8rem" id="pkResultText"></p><p style="margin:.2rem 0 .8rem;font-size:.82rem;opacity:.85" id="pkResultPrev"></p><div style="display:flex;gap:.6rem;justify-content:center"><button class="btn-cam" id="pkRematchBtn" type="button" style="display:none">Rematch</button><button class="btn-cam" id="pkResultCloseBtn" type="button">Close</button></div></div>
+        <button class="btn-cam" id="guestMusicTapBtn" type="button">♪ Tap to hear music</button>
         <!-- v66: host ki seat invite — viewer ko seat ki daawat (Accept / Decline) -->
         <div id="seatInvite"><h3 style="margin:.2rem 0 .6rem">Seat invite</h3><p style="margin:.2rem 0 .8rem"><b id="seatInviteName">Host</b> invites you to seat <b id="seatInviteSeat">1</b></p><div style="display:flex;gap:.6rem;justify-content:center"><button class="btn-cam" id="seatInviteAcceptBtn" type="button">Accept</button><button class="btn-cam" id="seatInviteDeclineBtn" type="button">Decline</button></div></div>
         <div class="bg-shade"></div>
@@ -3028,6 +3095,9 @@
 
         <div class="hearts" id="hearts"></div>
         <div class="gift-burst" id="giftBurst"><div class="inner" id="giftBurstInner"></div></div>
+        <!-- V109: full-screen special gift effect (castle/yacht tier) + VIP entry effect -->
+        <div id="giftFxOverlay" aria-hidden="true"><div class="fx-confetti" id="giftFxConfetti"></div><div class="fx-inner" id="giftFxInner"></div></div>
+        <div id="vipEntryFx" aria-hidden="true"><div class="vip-fx-inner" id="vipEntryInner"></div></div>
 
         <div class="room-bottom">
           <div class="chat" id="chatBox"></div>
@@ -3039,6 +3109,8 @@
               <input type="text" id="chatText" placeholder="Type a message..." maxlength="120" autocomplete="off" enterkeyhint="send" />
               <button type="submit">Send</button>
             </form>
+            <button class="round-btn" id="raiseHandBtn" type="button" aria-label="Raise hand" title="Raise hand" style="display:none">✋</button>
+            <button class="round-btn" id="gamesBtn" type="button" aria-label="Games" title="Games" style="display:none">🎮</button>
             <button class="round-btn" id="guestBtn" type="button" aria-label="Join as guest">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3.2 2.9-4.8 5.5-4.8s4.7 1.6 5.5 4.8"/><path d="M16 8.5a2.6 2.6 0 100-5.2M17.5 14.6c1.9.6 3 1.9 3.4 4.4"/></svg>
             </button>
@@ -3074,6 +3146,8 @@
         </button>
         <div id="sideMenu">
           <button type="button" id="sideMenuMusic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Music</span></button>
+          <button type="button" id="sideMenuGames"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">🎮</span><span>Games</span></button>
+          <button type="button" id="sideMenuSpeak"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">🙋</span><span>Speak requests <span class="v109-badge" id="sideMenuSpeakBadge" style="display:none">0</span></span></button>
           <button type="button" id="sideMenuPk"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">⚡</span><span id="sideMenuPkTxt">PK</span></button>
           <button type="button" id="sideMenuMic"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">🎙️</span><span id="sideMenuMicTxt">Mic Off</span></button>
           <button type="button" id="sideMenuCam"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">📷</span><span id="sideMenuCamTxt">Camera Off</span></button>
@@ -3099,6 +3173,7 @@
             <button type="button" class="rp-tab active" id="rpTabViewers">viewers <span id="rpViewersCount">0</span></button>
             <button type="button" class="rp-tab" id="rpTabGuest">Guest</button>
             <button type="button" class="rp-tab" id="rpTabGifts">Gifts sent</button>
+            <button type="button" class="rp-tab" id="rpTabStats">Stats</button>
             <span class="rp-spacer"></span>
             <button type="button" class="rp-icon-btn" id="rpSettingsBtn" aria-label="Settings" title="Settings">⚙️<span class="rp-badge" id="rpSettingsBadge" style="display:none">0</span></button>
             <button type="button" class="rp-icon-btn" id="rpCloseBtn" aria-label="Close" title="Close">✕</button>
@@ -3115,8 +3190,11 @@
                 <button type="button" class="rp-pill" data-period="yearly">Yearly</button>
                 <button type="button" class="rp-icon-btn rp-help" id="rpGiftHelp" aria-label="What are these periods?" title="About these periods">?</button>
               </div>
+              <div class="rp-sec-title">Top Supporters in this room</div>
               <div id="roomPanelGifts"></div>
+              <div id="rpGiftHistory"></div>
             </div>
+            <div class="rp-pane" id="rpPaneStats"><div id="roomPanelStats"><div style="font-size:.85rem;color:#888;padding:.6rem 0">Loading…</div></div></div>
           </div>
         </div>
 
@@ -3140,6 +3218,9 @@
             <button type="button" class="rit-row" id="ritAnnRow"><span>Announcement</span><span class="rit-val">›</span></button>
             <!-- v65: Administrator row (Bigo jaisi) — admin DPs side by side + ">" — tap karein to poori list -->
             <button type="button" class="rit-row" id="ritAdminRow"><span>Administrator</span><span class="rit-val"><span id="ritAdminAvs" class="rit-admin-avs"></span> ›</span></button>
+            <!-- V109: Speak requests + Moderation history — host/admin ko (guest ko nahi) -->
+            <button type="button" class="rit-row" id="ritSpeakRow" style="display:none"><span>Speak requests</span><span class="rit-val"><span id="ritSpeakCount">0</span> ›</span></button>
+            <button type="button" class="rit-row" id="ritModHistRow" style="display:none"><span>Moderation history</span><span class="rit-val">›</span></button>
           </div>
           <!-- v65: Admins ki poori list (Administrator row par tap se khulti hai) -->
           <div id="ritAdminsView">
@@ -3180,6 +3261,22 @@
             <span><b>Room background</b><span class="rs-hint">Change the room background for everyone.</span></span>
             <span style="font-size:1.1rem;color:#999">›</span>
           </button>
+          <!-- V109: Room rules + Slow mode + Moderation history (host only) -->
+          <div class="rs-label">Room rules</div>
+          <textarea id="rsRulesText" class="v109-ta" rows="3" maxlength="500" placeholder="e.g. Be respectful. No spam. English/Urdu only."></textarea>
+          <button type="button" class="btn-cam" id="rsRulesSave" style="margin:.3rem 0 .6rem">Save rules</button>
+          <div class="rs-label">Slow mode (chat delay)</div>
+          <div id="rsSlowRow" style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.6rem">
+            <button type="button" class="btn-cam v109-slow" data-sec="0">Off</button>
+            <button type="button" class="btn-cam v109-slow" data-sec="5">5s</button>
+            <button type="button" class="btn-cam v109-slow" data-sec="10">10s</button>
+            <button type="button" class="btn-cam v109-slow" data-sec="30">30s</button>
+          </div>
+          <button type="button" class="rs-row" id="rsModHistBtn">
+            <span><b>Moderation history</b><span class="rs-hint">Mute / kick / block actions in this room.</span></span>
+            <span style="font-size:1.1rem;color:#999">›</span>
+          </button>
+          <div id="rsModHistList" class="v109-now" style="display:none"></div>
           <div id="rsReqSection" style="display:none">
             <div class="rs-label">Join requests</div>
             <div id="rsReqList"></div>
@@ -3206,23 +3303,111 @@
         <div class="gift-tray" id="pkTray">
           <button class="tray-x" id="pkTrayX" type="button" aria-label="Close">✕</button>
           <h3>PK Battle</h3>
-          <p class="bal-line">Challenge another live host — 5 minutes, gifts decide the winner.</p>
+          <p class="bal-line">Challenge another live host — gifts decide the winner. Pick a duration, then challenge.</p>
+          <input id="pkSearch" type="text" placeholder="Search live hosts…" />
+          <div class="pk-dur" id="pkDurRow">
+            <button class="btn-cam" type="button" data-sec="60">1 min</button>
+            <button class="btn-cam" type="button" data-sec="180">3 min</button>
+            <button class="btn-cam sel" type="button" data-sec="300">5 min</button>
+          </div>
+          <div id="pkPending"><span id="pkPendingText"></span><div style="display:flex;gap:.5rem;margin-top:.45rem"><button class="btn-cam" id="pkCancelInviteBtn" type="button">Cancel invite</button></div></div>
           <div id="pkList"></div>
+          <button class="btn-cam" id="pkHistoryBtn" type="button" style="margin-top:.6rem">PK History</button>
+          <div id="pkHistoryList" style="display:none;margin-top:.5rem;font-size:.85rem"></div>
         </div>
 
-        <!-- v24: Music — host gaane chalaye, sab ko awaz ke saath sunai de -->
+        <!-- v24: Music — host gaane chalaye, sab ko awaz ke saath sunai de; V109: library + categories + transport + guest state-sync -->
         <div class="gift-tray" id="musicTray">
           <button class="tray-x" id="musicTrayX" type="button" aria-label="Close">✕</button>
           <h3>Play Music</h3>
-          <p class="bal-line">Songs play in your live — everyone hears them with your voice.</p>
+          <p class="bal-line">Sample tracks (SoundHelix) play for everyone in the room — guests hear the same track on their own device.</p>
+          <div class="music-cats" id="musicCats">
+            <button class="btn-cam sel" type="button" data-cat="All">All</button>
+            <button class="btn-cam" type="button" data-cat="Chill">Chill</button>
+            <button class="btn-cam" type="button" data-cat="Beat">Beat</button>
+            <button class="btn-cam" type="button" data-cat="Groove">Groove</button>
+            <button class="btn-cam" type="button" data-cat="Uploads">Uploads</button>
+            <button class="btn-cam" type="button" data-cat="Mine">My songs</button>
+          </div>
+          <div id="musicTrackInfo"><span class="mstate">No track playing</span></div>
+          <div class="music-transport">
+            <button class="btn-cam" id="musicPrevBtn" type="button">⏮ Prev</button>
+            <button class="btn-cam" id="musicPlayPauseBtn" type="button">▶ Play</button>
+            <button class="btn-cam" id="musicNextBtn" type="button">Next ⏭</button>
+          </div>
+          <p class="bal-line" id="musicNow" style="display:none"></p>
+          <div class="gift-grid" id="musicGrid"></div>
+          <div style="display:flex;align-items:center;gap:.6rem;margin-top:.6rem"><span style="font-size:.82rem;opacity:.85">Music volume</span><input type="range" id="musicVol" min="0" max="100" value="80" style="flex:1" /></div>
+          <button class="btn-cam" id="musicUploadBtn" type="button" style="margin-top:.6rem">Upload a song (host only, max 12MB)</button>
+          <input type="file" id="musicUploadFile" accept="audio/*" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" />
           <button class="btn-cam" id="galleryMusicBtn" type="button" style="margin-bottom:.6rem">Pick from Gallery</button>
           <button class="btn-cam" id="musicFolderBtn" type="button" style="margin-bottom:.6rem">Pick Music Folder</button>
           <input type="file" id="galleryMusicFile" accept="audio/*" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" />
           <input type="file" id="musicFolderFile" webkitdirectory style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" />
-          <p class="bal-line" id="musicNow" style="display:none"></p>
-          <div class="gift-grid" id="musicGrid"></div>
-          <div style="display:flex;align-items:center;gap:.6rem;margin-top:.6rem"><span style="font-size:.82rem;opacity:.85">Music volume</span><input type="range" id="musicVol" min="0" max="100" value="80" style="flex:1" /></div>
           <button class="btn-cam" id="stopMusicBtn" type="button" style="margin-top:.6rem;display:none">Stop music</button>
+        </div>
+
+        <!-- V109: Games — Truth or Dare / Quiz / Polls (host-controlled, voice ke saath chalti hain) -->
+        <div class="gift-tray" id="gamesTray">
+          <button class="tray-x" id="gamesTrayX" type="button" aria-label="Close">✕</button>
+          <h3>Games</h3>
+          <p class="bal-line">Host-controlled games — play along without interrupting voice.</p>
+          <div class="v109-sec">
+            <b>🎲 Truth or Dare</b>
+            <div id="todHostRow" style="display:none;margin-top:.4rem">
+              <button class="btn-cam" id="todStartBtn" type="button">Start round</button>
+              <select id="todTypeSel" class="v109-sel"><option value="random">Random</option><option value="truth">Truth</option><option value="dare">Dare</option></select>
+              <button class="btn-cam" id="todEndBtn" type="button">End</button>
+            </div>
+            <div id="todNow" class="v109-now">No round yet — host starts one.</div>
+            <div id="todAnsRow" style="display:none;margin-top:.4rem">
+              <button class="btn-cam" id="todAnsweredBtn" type="button">I answered ✓</button>
+              <button class="btn-cam" id="todPassBtn" type="button">Pass</button>
+            </div>
+          </div>
+          <div class="v109-sec">
+            <b>🧠 Quiz</b>
+            <div id="quizHostRow" style="display:none;margin-top:.4rem">
+              <button class="btn-cam" id="quizStartBtn" type="button">Start quiz round</button>
+              <button class="btn-cam" id="quizEndBtn" type="button">End &amp; reveal</button>
+            </div>
+            <div id="quizNow" class="v109-now">No quiz yet — host starts one.</div>
+            <div id="quizOpts" style="margin-top:.4rem"></div>
+            <div id="quizCounts" class="v109-now"></div>
+            <div id="quizResult" class="v109-now"></div>
+          </div>
+          <div class="v109-sec">
+            <b>📊 Audience Poll</b>
+            <div id="pollHostRow" style="display:none;margin-top:.4rem">
+              <input id="pollQ" class="v109-in" type="text" placeholder="Poll question…" maxlength="120" />
+              <input id="pollOpt1" class="v109-in" type="text" placeholder="Option 1" maxlength="40" />
+              <input id="pollOpt2" class="v109-in" type="text" placeholder="Option 2" maxlength="40" />
+              <input id="pollOpt3" class="v109-in" type="text" placeholder="Option 3 (optional)" maxlength="40" />
+              <input id="pollOpt4" class="v109-in" type="text" placeholder="Option 4 (optional)" maxlength="40" />
+              <button class="btn-cam" id="pollCreateBtn" type="button">Create poll</button>
+              <button class="btn-cam" id="pollCloseBtn" type="button">Close poll</button>
+            </div>
+            <div id="pollNow" class="v109-now">No poll yet — host creates one.</div>
+            <div id="pollVoteRow" style="margin-top:.4rem"></div>
+            <div id="pollBars" style="margin-top:.4rem"></div>
+            <div id="pollResult" class="v109-now"></div>
+          </div>
+        </div>
+
+        <!-- V109: Speak requests (raise-hand queue) — host accept/reject, admin read-only -->
+        <div class="gift-tray" id="speakQueueTray">
+          <button class="tray-x" id="speakQueueTrayX" type="button" aria-label="Close">✕</button>
+          <h3>Speak requests</h3>
+          <p class="bal-line">Guests raising their hand to speak. Host accepts to seat them.</p>
+          <div id="speakQueueList"></div>
+        </div>
+
+        <!-- V109: Room rules — join par guests ko dikhein -->
+        <div class="gift-tray" id="rulesTray">
+          <button class="tray-x" id="rulesTrayX" type="button" aria-label="Close">✕</button>
+          <h3>Room rules</h3>
+          <div id="rulesTrayText" class="v109-now" style="white-space:pre-wrap"></div>
+          <button class="btn-cam" id="rulesTrayOk" type="button" style="margin-top:.7rem">Got it</button>
         </div>
 
         <!-- v32: Profile popup — kisi ki profile par tap karein to options -->
@@ -3541,7 +3726,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v108"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v109"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -3817,14 +4002,15 @@
           var g = null;
           GIFT_DEFS.forEach(function(x){ if (x.key === d.gift) g = x; });
           if (!g) return;
-          var burst = $("giftBurst");
-          $("giftBurstInner").innerHTML = g.svg + "<p>" + esc(d.from) + " sent " + g.name + " to " + esc(d.to) + "!</p>";
-          burst.classList.add("show");
-          setTimeout(function(){ burst.classList.remove("show"); }, 950);
+          showGiftEffect(d.from, d.to, g, d.cost); // V109: animated effect — castle/yacht tier full-screen
           addChat('<span class="who who-click" data-name="' + esc(d.from) + '" style="color:' + nameColor(d.from) + '">' + esc(d.from) + '</span> sent ' + g.name + ' to ' + esc(d.to), "gift-msg");
           if (d.to === myName() && room) { room.gifts++; room.giftValue += d.cost; setBeans(beans + d.cost); } // v58: gift mile to beans foran barhein aur wallet mein dikhein
           if ($("roomPanel") && $("roomPanel").classList.contains("open") && roomPanelTab === "gifts" && roomPanelGiftPeriod === "live") fetchRoomPanelGifts(); // v66: Live gifts list taaza karein
           flyHeart();
+        });
+        socket.on("vip entry", function(d){ // V109: VIP room mein aaya — entry effect + announcement (server ne VIP status check karke bheja)
+          if (!room || !d || d.room !== currentRoomId) return;
+          showVipEntry(d);
         });
         socket.on("like count", function(d){ // v70: kisi guest ne like kiya — sab ko count + hearts dikhein (host ko bhi, uske header count mein)
           if (!room || !d || d.room !== currentRoomId) return;
@@ -4040,11 +4226,46 @@
       var pkInfo = null; // v28: PK Battle state
       var pkPC = null, pkOpponentStream = null, pkViewerPC = null, pkViewerPCs = {};
       var pkTimerInt = null, pkInviteFrom = null, pkInviteTimer = null;
+      var pkDurationSec = 300; // V109: host ki chuni duration (1/3/5 min)
+      var pkInviteId = null; // V109: pending invitation ki id
+      var pkPendingInvite = null; // V109: {inviteId, toRoom, toName}
+      var pkRematchInvite = false; // V109: khula invite rematch ka hai ya battle ka
+      var pkLastResult = null; // V109: aakhri PK result (rematch ke liye)
+      var pkOpponentRoom = ""; // V109: rematch target room
       function pkOpponentId(){ if (!pkInfo) return ""; return (myLiveRoomId === pkInfo.roomA) ? pkInfo.hostB : pkInfo.hostA; }
+      function pkDurationLabel(sec){ return ((sec || 300) / 60) + " min"; } // V109
+      function showPkPending(toRoom, toName, inviteId){ // V109: invite bhejne ke baad — Cancel dikhe
+        pkPendingInvite = { toRoom: toRoom, toName: toName, inviteId: inviteId || null };
+        var p = $("pkPending"); if (!p) return;
+        $("pkPendingText").textContent = "Invite sent to " + toName + " (" + pkDurationLabel(pkDurationSec) + ") — waiting…";
+        p.classList.add("show");
+      }
+      function hidePkPending(){ pkPendingInvite = null; var p = $("pkPending"); if (p) p.classList.remove("show"); } // V109
+      function renderPkHistory(list){ // V109: PK history list
+        var w = $("pkHistoryList"); if (!w) return;
+        if (!list || !list.length) { w.innerHTML = "<p style='opacity:.8'>No PK battles yet.</p>"; return; }
+        w.innerHTML = "";
+        list.forEach(function(h){
+          var d = document.createElement("div");
+          d.className = "pk-row-item";
+          var win = h.winnerName ? esc(h.winnerName) + " won" : "Draw";
+          d.innerHTML = "<span style='flex:1'>" + esc(h.nameA) + " " + h.scoreA + " — " + h.scoreB + " " + esc(h.nameB) + "<br><span style='opacity:.7;font-size:.75rem'>" + win + " · " + pkDurationLabel(h.durationSec || 300) + " · " + new Date(h.endedAt || h.startedAt || Date.now()).toLocaleDateString() + "</span></span>";
+          w.appendChild(d);
+        });
+      }
       function renderPkBar(){
         if (!pkInfo) return;
         $("pkNameA").textContent = pkInfo.nameA || "A";
         $("pkNameB").textContent = pkInfo.nameB || "B";
+        function pkAv(el, roomId, name){ // V109: split-screen avatars (Audio PK mein yahi dono taraf dikhte hain)
+          if (!el) return;
+          var lf = liveFeed[roomId];
+          if (lf && lf.hostAvatar) { el.innerHTML = '<img src="' + lf.hostAvatar + '" alt="" />'; }
+          else { el.textContent = (name || "?").charAt(0); }
+        }
+        pkAv($("pkAvatarA"), pkInfo.roomA, pkInfo.nameA);
+        pkAv($("pkAvatarB"), pkInfo.roomB, pkInfo.nameB);
+        var sub = $("pkBarSub"); if (sub) sub.textContent = pkDurationLabel(pkInfo.durationSec || 300) + " battle · gifts decide the winner" + (pkInfo.rematchOf ? " · Rematch" : "");
         $("pkScoreA").textContent = pkInfo.scoreA || 0;
         $("pkScoreB").textContent = pkInfo.scoreB || 0;
         var total = (pkInfo.scoreA || 0) + (pkInfo.scoreB || 0);
@@ -4112,17 +4333,19 @@
         pc.onicecandidate = function(e){ if (e.candidate) socket.emit("pk ice", { to: viewerId, room: myLiveRoomId, kind: "viewer", candidate: e.candidate }); };
         pc.createOffer().then(function(o){ return pc.setLocalDescription(o); }).then(function(){ socket.emit("pk offer", { to: viewerId, room: myLiveRoomId, kind: "viewer", sdp: pc.localDescription }); }).catch(function(){ closePkViewerPC(viewerId); });
       }
-      function renderPkList(){ // v28: challenge karne ke liye doosre live hosts
+      function renderPkList(){ // v28: challenge karne ke liye doosre live hosts; V109: search + Audio rooms bhi + busy badge + duration
         var w = $("pkList"); if (!w) return; w.innerHTML = "";
-        var others = Object.keys(liveFeed).map(function(k){ return liveFeed[k]; }).filter(function(r){ return r.room !== myLiveRoomId && r.mode !== 'audio' && !r.pk; });
+        var q = ($("pkSearch") ? $("pkSearch").value || "" : "").toLowerCase();
+        var others = Object.keys(liveFeed).map(function(k){ return liveFeed[k]; }).filter(function(r){ return r.id !== myLiveRoomId && (!q || (r.host || "").toLowerCase().indexOf(q) !== -1 || (r.title || "").toLowerCase().indexOf(q) !== -1); });
         if (!others.length) { w.innerHTML = "<p style='opacity:.8;font-size:.85rem'>No other live hosts right now.</p>"; return; }
         others.forEach(function(r){
           var row = document.createElement("div");
           row.className = "pk-row-item";
-          row.innerHTML = '<span class="avatar" style="background:' + (r.color || '#7a4fd0') + '">' + (r.hostAvatar ? '<img src="' + r.hostAvatar + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%" />' : r.host.charAt(0)) + '</span><span style="flex:1">' + r.host + '</span>';
+          row.innerHTML = '<span class="avatar" style="background:' + (r.color || '#7a4fd0') + '">' + (r.hostAvatar ? '<img src="' + r.hostAvatar + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%" />' : (r.host || "?").charAt(0)) + '</span><span style="flex:1">' + esc(r.host) + ' <span style="opacity:.7;font-size:.75rem">· ' + (r.mode === 'audio' ? 'Audio' : 'Video') + (r.pk ? ' · In PK' : '') + '</span><br><span style="opacity:.7;font-size:.75rem">' + esc(r.title || "") + '</span></span>';
           var b = document.createElement("button");
-          b.type = "button"; b.className = "btn-cam"; b.textContent = "Challenge";
-          b.addEventListener("click", function(){ if (socket) socket.emit("pk request", { toRoom: r.room }); toast("PK request sent to " + r.host + "."); $("pkTray").classList.remove("open"); });
+          b.type = "button"; b.className = "btn-cam"; b.textContent = r.pk ? "In PK" : "Challenge";
+          b.disabled = !!r.pk;
+          b.addEventListener("click", function(){ if (socket) socket.emit("pk request", { toRoom: r.id, durationSec: pkDurationSec }); toast("PK request sent to " + r.host + "."); showPkPending(r.id, r.host); });
           row.appendChild(b);
           w.appendChild(row);
         });
@@ -4238,11 +4461,32 @@
         renderCamBtn();
         if (socket && myLiveRoomId) socket.emit("camera state", { room: myLiveRoomId, on: on });
       }
-      var MUSIC_SONGS = [ // v24: sample gaane (host ke live mein chalte hain)
-        { name: "Song 1 — Chill", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" },
-        { name: "Song 2 — Beat", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3" },
-        { name: "Song 3 — Groove", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3" }
+      var MUSIC_SONGS = [ // v24: sample gaane (host ke live mein chalte hain); V109: SoundHelix sample library — 9 tracks, categories ke saath (demo/testing ke liye)
+        { id: "sh1", name: "SoundHelix Song 1", artist: "SoundHelix", category: "Chill", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3", source: "library" },
+        { id: "sh2", name: "SoundHelix Song 2", artist: "SoundHelix", category: "Beat", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3", source: "library" },
+        { id: "sh3", name: "SoundHelix Song 3", artist: "SoundHelix", category: "Groove", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3", source: "library" },
+        { id: "sh4", name: "SoundHelix Song 4", artist: "SoundHelix", category: "Chill", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3", source: "library" },
+        { id: "sh5", name: "SoundHelix Song 5", artist: "SoundHelix", category: "Beat", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3", source: "library" },
+        { id: "sh6", name: "SoundHelix Song 6", artist: "SoundHelix", category: "Groove", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3", source: "library" },
+        { id: "sh7", name: "SoundHelix Song 7", artist: "SoundHelix", category: "Chill", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-7.mp3", source: "library" },
+        { id: "sh8", name: "SoundHelix Song 8", artist: "SoundHelix", category: "Beat", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3", source: "library" },
+        { id: "sh9", name: "SoundHelix Song 9", artist: "SoundHelix", category: "Groove", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-9.mp3", source: "library" }
       ];
+      var musicCategory = "All"; // V109: library category filter
+      var musicUploads = []; // V109: is room ke host-uploaded tracks (server se)
+      var currentTrack = null; // V109: ab baj raha track {id,name,artist,category,url,source}
+      var musicPlayerState = null; // V109: server se aayi "music state" (guest sync)
+      var guestMusicEl = null; // V109: guest ka local player (state sync — audio streaming nahi)
+      function isAudioBytes(b){ // V109: magic bytes — MP3 ID3/frame-sync, WAV RIFF/WAVE, OGG OggS, FLAC fLaC, MP4 ftyp
+        if (!b || b.length < 12) return false;
+        if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) return true;
+        if (b[0] === 0xFF && (b[1] & 0xE0) === 0xE0) return true;
+        if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x41 && b[10] === 0x56 && b[11] === 0x45) return true;
+        if (b[0] === 0x4F && b[1] === 0x67 && b[2] === 0x67 && b[3] === 0x53) return true;
+        if (b[0] === 0x66 && b[1] === 0x4C && b[2] === 0x61 && b[3] === 0x43) return true;
+        if (b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70) return true;
+        return false;
+      }
       var MY_SONGS = []; // v59: phone ke gaane (Music folder ya Gallery se chune hue) — is session ke liye
       // apk: native Android app (MediaStore) — phone ke saare gaane, Bigo jaisa.
       // Sirf APK mein chalta hai (window.AndroidMusic bridge). Browser mein ye
@@ -4297,7 +4541,16 @@
           if (sender) sender.replaceTrack(tr).catch(function(){});
         });
       }
-      function startMusic(song){
+      function startMusic(song){ // V109: host entry — shareable track (library/upload) sirf server state se bajta hai; local file seedha local engine se
+        if (!song) return;
+        if (song.source === "library" || song.source === "upload") {
+          if (!localStream) { toast("Go live first, then play music."); return; }
+          if (socket && room && room.isHost) { socket.emit("music play", { trackId: song.id }); return; } // state broadcast se startMusicLocal chalega
+          startMusicLocal(song); return;
+        }
+        startMusicLocal(song);
+      }
+      function startMusicLocal(song){ // V109: asal local engine (pehle startMusic tha) — socket emit nahi karta
         if (!localStream) { toast("Go live first, then play music."); return; }
         try {
           if (!musicCtx) {
@@ -4309,8 +4562,12 @@
             musicEl = new Audio(); musicEl.loop = true;
             musicSrc = musicCtx.createMediaElementSource(musicEl);
             if (!musicGain) { musicGain = musicCtx.createGain(); musicGain.gain.value = 0.8; }
-            musicSrc.connect(musicGain); musicGain.connect(musicDest); // v25: volume slider isi se
+            musicSrc.connect(musicGain);
           }
+          var shareable = (song.source === "library" || song.source === "upload"); // V109: shareable track stream mein mix NAHI hota — guests state sync se sunte hain; host apne speakers par sunta hai
+          try { musicGain.disconnect(); } catch (e) {}
+          if (shareable) { try { musicGain.connect(musicCtx.destination); } catch (e) {} }
+          else { musicGain.connect(musicDest); } // v25: local file — purana mix (guests live audio mein sunte hain)
           if (!micSrc || micStream !== localStream) {
             if (micSrc) micSrc.disconnect();
             micSrc = musicCtx.createMediaStreamSource(localStream);
@@ -4320,29 +4577,96 @@
           musicEl.src = song.url;
           musicEl.play().catch(function(){ toast("Could not play this song."); });
           musicOn = true; musicName = song.name;
+          currentTrack = song;
           swapHostAudioTrack();
           renderMusicGrid();
           toast("Playing: " + song.name);
         } catch (e) { toast("Music is not supported in this browser."); }
       }
       function stopMusic(){
+        var wasShareable = !!(currentTrack && (currentTrack.source === "library" || currentTrack.source === "upload"));
+        if (musicEl) musicEl.pause();
+        musicOn = false; musicName = "";
+        currentTrack = null;
+        swapHostAudioTrack();
+        renderMusicGrid();
+        if (wasShareable && socket && room && room.isHost) socket.emit("music stop"); // V109: guests ko bhi rokein
+      }
+      function stopMusicLocal(){ // V109: sirf local engine rokein (server "music stopped" par)
         if (musicEl) musicEl.pause();
         musicOn = false; musicName = "";
         swapHostAudioTrack();
         renderMusicGrid();
       }
+      function updateMusicTrackInfo(){ // V109: track info line (music tray)
+        var el = $("musicTrackInfo"); if (!el) return;
+        var t = currentTrack || (musicPlayerState ? { name: musicPlayerState.name, artist: musicPlayerState.artist, category: musicPlayerState.category } : null);
+        if (!t) { el.innerHTML = '<span class="mstate">No track playing</span>'; return; }
+        var playing = musicPlayerState ? !!musicPlayerState.playing : musicOn;
+        var who = (room && room.isHost) ? "You are playing" : "Host is playing";
+        el.innerHTML = "♪ <b>" + esc(t.name) + "</b>" + (t.artist ? " — " + esc(t.artist) : "") + (t.category ? " · " + esc(t.category) + " (sample)" : "") + '<br><span class="mstate">' + who + " · " + (playing ? "Playing" : "Paused") + "</span>";
+      }
+      function stopGuestMusic(){ // V109: guest local player rokein
+        if (guestMusicEl) { try { guestMusicEl.pause(); } catch (e) {} }
+        var tb = $("guestMusicTapBtn"); if (tb) tb.classList.remove("show");
+      }
+      function applyMusicState(d){ // V109: server "music state" — host apna local engine sync kare, guest apna local player
+        if (!d) return;
+        musicPlayerState = d;
+        var isHost = !!(room && room.isHost);
+        if (isHost) {
+          var track = null;
+          for (var i = 0; i < MUSIC_SONGS.length; i++) if (MUSIC_SONGS[i].id === d.trackId) track = MUSIC_SONGS[i];
+          if (!track) for (var j = 0; j < musicUploads.length; j++) if (musicUploads[j].id === d.trackId) track = musicUploads[j];
+          if (track) {
+            if (!currentTrack || currentTrack.id !== track.id) startMusicLocal(track);
+            if (d.playing) { if (musicEl && musicEl.paused) musicEl.play().catch(function(){}); musicOn = true; musicName = track.name; }
+            else { if (musicEl) musicEl.pause(); musicOn = false; }
+            if (musicEl) musicEl.volume = (d.volume || 80) / 100;
+            if (musicGain) musicGain.gain.value = (d.volume || 80) / 100;
+            currentTrack = track;
+          }
+        } else {
+          if (!guestMusicEl) {
+            guestMusicEl = $("guestMusicAudio");
+            if (guestMusicEl && !guestMusicEl.__errBound) { // V109: track load na ho to guest ko batayein
+              guestMusicEl.__errBound = true;
+              guestMusicEl.addEventListener("error", function(){ var tb = $("guestMusicTapBtn"); if (tb && musicPlayerState && musicPlayerState.playing) tb.classList.add("show"); toast("Could not load this track — check connection."); });
+            }
+          }
+          if (guestMusicEl) {
+            guestMusicEl.loop = true;
+            if (guestMusicEl.getAttribute("data-track") !== d.trackId) { guestMusicEl.src = d.url; guestMusicEl.setAttribute("data-track", d.trackId); }
+            guestMusicEl.volume = (d.volume || 80) / 100;
+            if (d.playing) {
+              var off = d.playing ? (Date.now() - (d.startedAt || Date.now())) / 1000 : (d.positionMs || 0) / 1000;
+              try { if (Math.abs(guestMusicEl.currentTime - off) > 2) guestMusicEl.currentTime = Math.max(0, off); } catch (e) {}
+              var pr = guestMusicEl.play();
+              if (pr && pr.catch) pr.catch(function(){ var tb = $("guestMusicTapBtn"); if (tb) tb.classList.add("show"); }); // autoplay block — user gesture chahiye
+              else { var tb2 = $("guestMusicTapBtn"); if (tb2) tb2.classList.remove("show"); }
+            } else {
+              try { guestMusicEl.currentTime = Math.max(0, (d.positionMs || 0) / 1000); } catch (e) {}
+              guestMusicEl.pause();
+            }
+          }
+          currentTrack = { id: d.trackId, name: d.name, artist: d.artist, category: d.category, url: d.url, source: d.source };
+        }
+        renderMusicGrid();
+      }
       function renderMusicGrid(){
         var g = $("musicGrid"); if (!g) return;
         g.innerHTML = "";
-        MUSIC_SONGS.forEach(function(song){
+        var libSongs = MUSIC_SONGS.concat(musicUploads); // V109: library (9 sample tracks) + host uploads
+        libSongs.forEach(function(song){
+          if (musicCategory !== "All" && song.category !== musicCategory) return;
           var b = document.createElement("button");
           b.type = "button"; b.className = "gift";
-          b.innerHTML = '<span class="gname">' + song.name + '</span>';
+          b.innerHTML = '<span class="gname">' + esc(song.name) + '</span>' + (song.category ? '<span style="font-size:.7rem;opacity:.75;display:block">' + esc(song.category) + (song.source === "library" ? " · sample" : "") + '</span>' : '');
           b.addEventListener("click", function(){ startMusic(song); });
           g.appendChild(b);
         });
         loadNativeSongs(); // apk: native app ho to phone ke saare gaane bhi laayein (MediaStore)
-        if (MY_SONGS.length) { // v59: phone ke gaane (folder ya gallery se chune hue)
+        if (MY_SONGS.length && (musicCategory === "All" || musicCategory === "Mine")) { // v59: phone ke gaane (folder ya gallery se chune hue) — V109: "Mine" category mein
           var hd = document.createElement("p");
           hd.className = "bal-line"; hd.style.margin = ".4rem 0 .3rem";
           hd.textContent = "Your songs (" + MY_SONGS.length + ")";
@@ -4358,6 +4682,8 @@
         $("stopMusicBtn").style.display = musicOn ? "" : "none";
         var mn = $("musicNow"); // v29: gallery gaane ka naam
         if (mn) { mn.style.display = musicOn ? "" : "none"; if (musicOn) mn.textContent = "Now playing: " + musicName; }
+        var pp = $("musicPlayPauseBtn"); if (pp) pp.textContent = musicOn ? "⏸ Pause" : "▶ Play"; // V109
+        updateMusicTrackInfo(); // V109
       }
       function hideRoomVideo(){
         var v = $("roomVideo");
@@ -4673,6 +4999,9 @@
         if (sw) { sw.classList.toggle("on", st.speakFree); sw.setAttribute("aria-checked", st.speakFree ? "true" : "false"); }
         var hint = $("rsSpeakHint");
         if (hint) hint.textContent = st.speakFree ? "On: new guests can speak right away." : "Off: new guests join muted — only you can unmute them.";
+        var rt = $("rsRulesText"); if (rt && room && room.data) rt.value = room.data.roomRules || ""; // V109: saved rules dikhayein
+        var sm = (room && room.data && typeof room.data.slowMode === "number") ? room.data.slowMode : 0; // V109: slow mode button ki halat
+        Array.prototype.forEach.call(document.querySelectorAll(".v109-slow"), function(b){ b.classList.toggle("sel", parseInt(b.getAttribute("data-sec"), 10) === sm); });
         renderGuestRequests(); // pending requests bhi taaza karein
       }
       function emitRoomSettings(){ // host ki setting server ko bhejein (server sab ko broadcast karega)
@@ -4693,6 +5022,161 @@
       $("rsSpeakRow").addEventListener("click", function(){ if (!room || !room.isHost) return; if (!room.data) room.data = {}; room.data.speakFree = !roomSettingsData().speakFree; renderRoomSettings(); emitRoomSettings(); toast(roomSettingsData().speakFree ? "Guests can speak freely — ON." : "Guests can speak freely — OFF. New guests will join muted."); });
       $("rsBgRow").addEventListener("click", function(){ $("roomSettingsTray").classList.remove("open"); pendingTheme = currentTheme; renderThemeGrid(); $("themeTray").classList.add("open"); });
       $("roomSettingsTrayX").addEventListener("click", function(){ $("roomSettingsTray").classList.remove("open"); });
+      /* ================= V109: Raise hand / Games / Rules / Slow mode / Mod history ================= */
+      var speakQueue = [];
+      var myHandRaised = false;
+      var todState = null, quizState = null, quizAnswered = false, pollState = null, pollVoted = false;
+      var roomRulesText = "";
+      var slowModeSec = 0;
+      function syncRaiseHandBtn(){
+        var b = $("raiseHandBtn"); if (!b) return;
+        var show = !!(room && !room.isHost && room.data && (room.data.mode === "audio" || room.data.mode === "multi"));
+        b.style.display = show ? "" : "none";
+        b.textContent = myHandRaised ? "✋✓" : "✋";
+        b.title = myHandRaised ? "Hand raised — tap to lower" : "Raise hand";
+        var gb = $("gamesBtn"); if (gb) gb.style.display = (room && room.data && (room.data.mode === "audio" || room.data.mode === "multi")) ? "" : "none"; // V109: Games button — host + guest, Audio/Multi mein
+      }
+      function renderSpeakQueue(){
+        var n = speakQueue.length;
+        var b1 = $("sideMenuSpeakBadge"); if (b1) { b1.textContent = n; b1.style.display = n ? "" : "none"; }
+        var rc = $("ritSpeakCount"); if (rc) rc.textContent = n;
+        var list = $("speakQueueList"); if (!list) return;
+        list.innerHTML = "";
+        if (!n) { list.innerHTML = '<div class="v109-now">No one has raised their hand.</div>'; return; }
+        var isHost = !!(room && room.isHost);
+        speakQueue.forEach(function(q){
+          var row = document.createElement("div"); row.className = "v109-queue-row";
+          var nm = document.createElement("span"); nm.textContent = q.name || "Guest"; row.appendChild(nm);
+          if (isHost) {
+            var ok = document.createElement("button"); ok.className = "btn-cam"; ok.type = "button"; ok.textContent = "Accept";
+            ok.addEventListener("click", function(){ var s = connectSocket(); if (s && currentRoomId) s.emit("speak accept", { room: currentRoomId, guestId: q.guestId }); });
+            row.appendChild(ok);
+            var no = document.createElement("button"); no.className = "btn-cam"; no.type = "button"; no.textContent = "Reject";
+            no.addEventListener("click", function(){ var s = connectSocket(); if (s && currentRoomId) s.emit("speak reject", { room: currentRoomId, guestId: q.guestId }); });
+            row.appendChild(no);
+          } else {
+            var tag = document.createElement("span"); tag.className = "v109-now"; tag.textContent = "waiting…"; row.appendChild(tag);
+          }
+          list.appendChild(row);
+        });
+      }
+      function renderGamesHost(){
+        var isHost = !!(room && room.isHost);
+        ["todHostRow", "quizHostRow", "pollHostRow"].forEach(function(id){ var el = $(id); if (el) el.style.display = isHost ? "" : "none"; });
+      }
+      function renderTod(){
+        var now = $("todNow"); if (!now) return;
+        var ar = $("todAnsRow"); if (!ar) return;
+        if (!todState) { now.textContent = "No round yet — host starts one."; ar.style.display = "none"; return; }
+        now.textContent = "🎲 " + todState.player + " — " + todState.type.toUpperCase() + ": " + todState.prompt + (todState.status !== "active" ? " (" + todState.status + ")" : "");
+        var mine = !!(window.socket && todState.playerId === window.socket.id);
+        ar.style.display = (mine && todState.status === "active") ? "" : "none";
+      }
+      function renderQuiz(){
+        var now = $("quizNow"); if (!now) return;
+        var opts = $("quizOpts"); if (opts) opts.innerHTML = "";
+        var res = $("quizResult"); if (res) res.textContent = "";
+        if (!quizState) { now.textContent = "No quiz yet — host starts one."; var qc = $("quizCounts"); if (qc) qc.textContent = ""; return; }
+        now.textContent = "🧠 " + quizState.question;
+        if (!opts) return;
+        quizState.options.forEach(function(o, i){
+          var b = document.createElement("button"); b.className = "btn-cam v109-opt"; b.type = "button"; b.textContent = o;
+          b.disabled = quizAnswered;
+          b.addEventListener("click", function(){ var s = connectSocket(); if (s && currentRoomId && !quizAnswered) { quizAnswered = true; s.emit("quiz answer", { room: currentRoomId, option: i }); renderQuiz(); } });
+          opts.appendChild(b);
+        });
+      }
+      function renderQuizCounts(counts, answered){
+        var el = $("quizCounts"); if (!el) return;
+        el.textContent = counts ? ("Answers so far: " + counts.join(" · ") + " (" + (answered || 0) + " answered)") : "";
+      }
+      function renderPollBars(counts, total){
+        var bars = $("pollBars"); if (!bars) return; bars.innerHTML = "";
+        if (!pollState) return;
+        pollState.options.forEach(function(o, i){
+          var c = (counts && counts[i]) || 0;
+          var pct = total > 0 ? Math.round(c * 100 / total) : 0;
+          var row = document.createElement("div"); row.className = "v109-bar-row";
+          var lab = document.createElement("div"); lab.className = "v109-bar-lab"; lab.textContent = o + " — " + c + " (" + pct + "%)";
+          var bar = document.createElement("div"); bar.className = "v109-bar";
+          var fill = document.createElement("div"); fill.className = "v109-bar-fill"; fill.style.width = pct + "%"; bar.appendChild(fill);
+          row.appendChild(lab); row.appendChild(bar); bars.appendChild(row);
+        });
+      }
+      function renderPoll(){
+        var now = $("pollNow"); if (!now) return;
+        var vr = $("pollVoteRow"); if (vr) vr.innerHTML = "";
+        var pr = $("pollResult"); if (pr) pr.textContent = "";
+        if (!pollState) { now.textContent = "No poll yet — host creates one."; var pb = $("pollBars"); if (pb) pb.innerHTML = ""; return; }
+        now.textContent = "📊 " + pollState.question;
+        if (!vr) return;
+        pollState.options.forEach(function(o, i){
+          var b = document.createElement("button"); b.className = "btn-cam v109-opt"; b.type = "button"; b.textContent = o;
+          b.disabled = pollVoted;
+          b.addEventListener("click", function(){ var s = connectSocket(); if (s && currentRoomId && !pollVoted) { pollVoted = true; s.emit("poll vote", { room: currentRoomId, option: i }); renderPoll(); } });
+          vr.appendChild(b);
+        });
+        renderPollBars(pollState.counts || [], pollState.total || 0);
+      }
+      function renderModHistory(list){
+        var el = $("rsModHistList"); if (!el) return;
+        el.style.display = "";
+        if (!list || !list.length) { el.textContent = "No moderation actions in this room yet."; return; }
+        el.innerHTML = "";
+        list.slice().reverse().forEach(function(e){
+          var d = document.createElement("div"); d.className = "v109-mod-row";
+          d.textContent = (e.time ? e.time.slice(11, 19) : "") + " — " + (e.by || "?") + " " + (e.action || "") + " " + (e.target || "");
+          el.appendChild(d);
+        });
+      }
+      function requestModHistory(){
+        var s = connectSocket(); if (s && currentRoomId) s.emit("mod history", { room: currentRoomId });
+      }
+      $("raiseHandBtn").addEventListener("click", function(){
+        var s = connectSocket(); if (!s || !currentRoomId) return;
+        if (myHandRaised) { s.emit("cancel raise hand", { room: currentRoomId }); }
+        else { s.emit("raise hand", { room: currentRoomId, name: myName() }); }
+      });
+      $("sideMenuGames").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); renderGamesHost(); $("gamesTray").classList.add("open"); });
+      $("gamesBtn").addEventListener("click", function(){ renderGamesHost(); $("gamesTray").classList.add("open"); }); // V109: chat row se Games (guest bhi khel sake)
+      $("sideMenuSpeak").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); renderSpeakQueue(); $("speakQueueTray").classList.add("open"); });
+      $("gamesTrayX").addEventListener("click", function(){ $("gamesTray").classList.remove("open"); });
+      $("speakQueueTrayX").addEventListener("click", function(){ $("speakQueueTray").classList.remove("open"); });
+      $("rulesTrayX").addEventListener("click", function(){ $("rulesTray").classList.remove("open"); });
+      $("rulesTrayOk").addEventListener("click", function(){ $("rulesTray").classList.remove("open"); });
+      $("todStartBtn").addEventListener("click", function(){ var s = connectSocket(); if (s && currentRoomId) s.emit("tod start", { room: currentRoomId, type: $("todTypeSel").value }); });
+      $("todEndBtn").addEventListener("click", function(){ var s = connectSocket(); if (s && currentRoomId) s.emit("tod end", { room: currentRoomId }); });
+      $("todAnsweredBtn").addEventListener("click", function(){ var s = connectSocket(); if (s && currentRoomId) s.emit("tod answer", { room: currentRoomId, answer: "answered" }); });
+      $("todPassBtn").addEventListener("click", function(){ var s = connectSocket(); if (s && currentRoomId) s.emit("tod answer", { room: currentRoomId, answer: "passed" }); });
+      $("quizStartBtn").addEventListener("click", function(){ var s = connectSocket(); if (s && currentRoomId) s.emit("quiz start", { room: currentRoomId }); });
+      $("quizEndBtn").addEventListener("click", function(){ var s = connectSocket(); if (s && currentRoomId) s.emit("quiz end", { room: currentRoomId }); });
+      $("pollCreateBtn").addEventListener("click", function(){
+        var s = connectSocket(); if (!s || !currentRoomId) return;
+        var opts = [$("pollOpt1").value, $("pollOpt2").value, $("pollOpt3").value, $("pollOpt4").value].filter(function(v){ return v && v.trim(); });
+        s.emit("poll create", { room: currentRoomId, question: $("pollQ").value, options: opts });
+      });
+      $("pollCloseBtn").addEventListener("click", function(){ var s = connectSocket(); if (s && currentRoomId) s.emit("poll close", { room: currentRoomId }); });
+      $("rsRulesSave").addEventListener("click", function(){
+        var s = connectSocket(); if (!s || !myLiveRoomId) return;
+        if (!room || !room.isHost) return;
+        var v = $("rsRulesText").value || "";
+        if (!room.data) room.data = {}; room.data.roomRules = v;
+        s.emit("room rules", { room: myLiveRoomId, rules: v });
+        toast(v ? "Room rules saved — guests will see them on join." : "Room rules cleared.");
+      });
+      Array.prototype.forEach.call(document.querySelectorAll(".v109-slow"), function(b){
+        b.addEventListener("click", function(){
+          var s = connectSocket(); if (!s || !myLiveRoomId) return;
+          if (!room || !room.isHost) return;
+          var sec = parseInt(b.getAttribute("data-sec"), 10) || 0;
+          if (!room.data) room.data = {}; room.data.slowMode = sec;
+          s.emit("slow mode", { room: myLiveRoomId, seconds: sec });
+          toast(sec ? ("Slow mode ON — " + sec + "s between messages.") : "Slow mode OFF.");
+        });
+      });
+      $("rsModHistBtn").addEventListener("click", function(){ requestModHistory(); });
+      $("ritSpeakRow").addEventListener("click", function(){ $("roomInfoTray").classList.remove("open"); renderSpeakQueue(); $("speakQueueTray").classList.add("open"); });
+      $("ritModHistRow").addEventListener("click", function(){ $("roomInfoTray").classList.remove("open"); openRoomSettings(); requestModHistory(); });
       function closeGuestPCs(){
         Object.keys(guestPCs).forEach(function(id){ try { guestPCs[id].close(); } catch(e){} });
         guestPCs = {};
@@ -4716,7 +5200,7 @@
               id: info.room, title: info.title || "Live", host: info.host || "Host",
               cat: info.cat || "Chat", viewers: info.viewers || 0, likes: 0, followers: 0,
               color: "#7a4fd0", img: info.cover || "singer", hostAvatar: info.hostAvatar || "",
-              multiGuest: info.multiGuest !== false, mode: info.mode || 'video',
+              multiGuest: info.multiGuest !== false, mode: info.mode || 'video', pk: !!info.pk,
               theme: info.theme || "", cover: info.cover || "singer", hostIdNum: info.hostIdNum || "", hostLevel: info.hostLevel || 1, tag: info.tag || "", roomLevel: info.roomLevel || 1, roomExp: info.roomExp || 0, boosted: info.boosted || false, boostedUntil: info.boostedUntil || 0, roomMode: info.roomMode || "open", speakFree: info.speakFree !== false // v55: Room Level + EXP // v53: room header + info sheet; v57: Boost; v67: Settings (roomMode/speakFree)
             };
           });
@@ -4730,12 +5214,13 @@
             id: info.room, title: info.title || "Live", host: info.host || "Host",
             cat: info.cat || "Chat", viewers: info.viewers || 0, likes: 0, followers: 0,
             color: "#7a4fd0", img: info.cover || "singer", hostAvatar: info.hostAvatar || "",
-            multiGuest: info.multiGuest !== false, mode: info.mode || 'video',
+            multiGuest: info.multiGuest !== false, mode: info.mode || 'video', pk: !!info.pk,
             theme: info.theme || "", cover: info.cover || "singer", roomLevel: info.roomLevel || 1, roomExp: info.roomExp || 0, boosted: info.boosted || false, boostedUntil: info.boostedUntil || 0, roomMode: info.roomMode || "open", speakFree: info.speakFree !== false // v37: host ka background guest ko bhi dikhe; v55: Room Level + EXP; v57: Boost; v67: Settings (roomMode/speakFree)
           };
           renderHome();
           if (room && room.isHost && info.room === myLiveRoomId && !liveConfirmed) { liveConfirmed = true; if (liveConfirmTimer) { clearTimeout(liveConfirmTimer); liveConfirmTimer = null; } toast("Congrats! You're live"); }
           if (room && !room.isHost && currentRoomId === info.room) requestWatch(info.room);
+          if (room && currentRoomId === info.room) syncRaiseHandBtn(); // V109: room khula — raise-hand button
         });
         s.on("live ended", function(d){
           if (!d || !d.room) return;
@@ -4754,14 +5239,36 @@
           if (!d) return;
           toast(d.reason || "Not allowed for your role.");
         });
+        /* ================= V109: raise hand / games / rules / slow mode / mod history ================= */
+        s.on("speak queue", function(d){ if (!d || d.room !== currentRoomId) return; speakQueue = d.queue || []; renderSpeakQueue(); });
+        s.on("hand raised", function(d){ if (!d || d.room !== currentRoomId) return; myHandRaised = true; syncRaiseHandBtn(); toast("Hand raised — waiting for the host."); });
+        s.on("hand lowered", function(d){ if (!d || d.room !== currentRoomId) return; myHandRaised = false; syncRaiseHandBtn(); });
+        s.on("speak accepted", function(d){ if (!d || d.room !== currentRoomId) return; myHandRaised = false; syncRaiseHandBtn(); toast(d.muted ? "Host seated you (muted — host will unmute you)." : "Host seated you — you can speak now!"); });
+        s.on("speak rejected", function(d){ if (!d || d.room !== currentRoomId) return; myHandRaised = false; syncRaiseHandBtn(); toast("Host declined your speak request."); });
+        s.on("speak request failed", function(d){ if (!d || d.room !== currentRoomId) return; toast("Speak request failed: " + (d.reason || "try again")); });
+        s.on("room rules", function(d){ if (!d || d.room !== currentRoomId) return; roomRulesText = d.rules || ""; if (room && room.data) room.data.roomRules = roomRulesText; var rt = $("rsRulesText"); if (rt) rt.value = roomRulesText; if (roomRulesText && room && !room.isHost) { $("rulesTrayText").textContent = roomRulesText; $("rulesTray").classList.add("open"); } });
+        s.on("slow mode", function(d){ if (!d || d.room !== currentRoomId) return; slowModeSec = d.seconds || 0; if (room && room.data) room.data.slowMode = slowModeSec; renderRoomSettings(); });
+        s.on("chat slow mode", function(d){ if (!d || d.room !== currentRoomId) return; toast("Slow mode — wait " + (d.waitSec || 5) + "s before your next message."); });
+        s.on("game tod", function(d){ if (!d || d.room !== currentRoomId) return; todState = d.tod || null; renderTod(); if (todState) renderGamesHost(); });
+        s.on("game error", function(d){ if (!d || d.room !== currentRoomId) return; toast("Game error: " + (d.reason || "try again")); });
+        s.on("quiz start", function(d){ if (!d || d.room !== currentRoomId) return; quizState = { id: d.id, question: d.question, options: d.options || [] }; quizAnswered = false; renderQuiz(); renderGamesHost(); });
+        s.on("quiz update", function(d){ if (!d || d.room !== currentRoomId) return; renderQuizCounts(d.counts, d.answered); });
+        s.on("quiz result", function(d){ if (!d || d.room !== currentRoomId) return; quizState = null; renderQuiz(); var el = $("quizResult"); if (el) el.textContent = "Correct: " + ((d.options && d.options[d.correct]) || "") + " — Winners: " + ((d.scorers && d.scorers.length) ? d.scorers.join(", ") : "none") + (d.scores ? " | Scores: " + Object.keys(d.scores).map(function(k){ return k + " " + d.scores[k]; }).join(", ") : ""); });
+        s.on("poll start", function(d){ if (!d || d.room !== currentRoomId) return; pollState = { id: d.id, question: d.question, options: d.options || [], counts: d.counts || [], total: d.total || 0 }; pollVoted = false; renderPoll(); renderGamesHost(); });
+        s.on("poll update", function(d){ if (!d || d.room !== currentRoomId) return; if (pollState) { pollState.counts = d.counts || []; pollState.total = d.total || 0; renderPollBars(pollState.counts, pollState.total); } });
+        s.on("poll result", function(d){ if (!d || d.room !== currentRoomId) return; pollState = null; renderPoll(); var el = $("pollResult"); if (el) { var w = (d.options && d.options[d.winner]) || ""; el.textContent = "Final: " + w + " won with " + ((d.counts && d.counts[d.winner]) || 0) + " of " + (d.total || 0) + " votes."; } });
+        s.on("mod history", function(d){ if (!d || d.room !== currentRoomId) return; renderModHistory(d.history || []); });
         /* ================= v28: PK Battle ================= */
         s.on("pk invite", function(d){ // host ko PK challenge aaya
           if (!d || !room || !room.isHost) return;
+          var _pr0 = $("pkResult"); if (_pr0) { _pr0.classList.remove("show"); _pr0.classList.remove("winner"); } // V109: invite aaye to purana result dialog hata dein — dono ek hi jagah hain, overlap se Reject/Accept click ghalat button par lagta hai
           $("pkInviteName").textContent = d.fromName || "A host";
+          var det = $("pkInviteDetail"); if (det) det.textContent = (d.durationSec ? pkDurationLabel(d.durationSec) : "5 min") + " battle — gifts decide the winner.";
           $("pkInvite").classList.add("show");
           pkInviteFrom = d.fromRoom;
+          pkInviteId = d.inviteId || null; // V109
           clearTimeout(pkInviteTimer);
-          pkInviteTimer = setTimeout(function(){ $("pkInvite").classList.remove("show"); if (socket && pkInviteFrom) socket.emit("pk reject", { fromRoom: pkInviteFrom }); pkInviteFrom = null; }, 30000);
+          pkInviteTimer = setTimeout(function(){ $("pkInvite").classList.remove("show"); if (socket && pkInviteFrom) socket.emit("pk reject", { fromRoom: pkInviteFrom, inviteId: pkInviteId }); pkInviteFrom = null; pkInviteId = null; }, 30000);
         });
         s.on("seat invite", function(d){ // v66: host ne seat ki daawat bheji — Accept kare to seat lein
           if (!d || d.room !== currentRoomId) return;
@@ -4776,13 +5283,41 @@
         });
         s.on("pk declined", function(d){
           if (!d) return;
-          toast(d.reason === "busy" ? "That host is already in a PK." : d.reason === "audio" ? "PK is video only." : "PK request declined.");
+          if (d.reason !== "pending") hidePkPending(); // V109: "pending" ka matlab pehli invite abhi bhi live hai — panel + Cancel rehne dein
+          toast(d.reason === "busy" ? "That host is already in a PK." : d.reason === "pending" ? "That host already has a pending PK invite." : d.reason === "audio" ? "PK is video only." : "PK request declined.");
         });
+        s.on("pk invite sent", function(d){ if (d) showPkPending(d.toRoom, d.toName || "host", d.inviteId); }); // V109
+        s.on("pk invite cancelled", function(d){ // V109: challenger ne wapas li, ya maine cancel ki
+          if (!d) return;
+          if (d.cancelledByMe) { hidePkPending(); toast("PK invite cancelled."); return; }
+          $("pkInvite").classList.remove("show"); pkInviteFrom = null; pkInviteId = null; pkRematchInvite = false; clearTimeout(pkInviteTimer);
+          toast("PK invite was cancelled.");
+        });
+        s.on("pk invite expired", function(d){ // V109: 30s mein jawab nahi
+          $("pkInvite").classList.remove("show"); pkInviteFrom = null; pkInviteId = null; pkRematchInvite = false; clearTimeout(pkInviteTimer);
+          hidePkPending(); toast("PK invite expired.");
+        });
+        s.on("pk rematch invite", function(d){ // V109: doosre host ne rematch manga
+          if (!d || !room || !room.isHost) return;
+          var _pr0b = $("pkResult"); if (_pr0b) { _pr0b.classList.remove("show"); _pr0b.classList.remove("winner"); } // V109: overlap rokne ke liye (pk invite jaisa)
+          $("pkInviteName").textContent = d.fromName || "A host";
+          var det = $("pkInviteDetail"); if (det) det.textContent = "Rematch — previous: " + (d.prevWinnerName ? d.prevWinnerName + " won " : "Draw ") + (d.prevScoreA || 0) + " — " + (d.prevScoreB || 0) + " · " + pkDurationLabel(d.durationSec || 300);
+          $("pkInvite").classList.add("show");
+          pkInviteFrom = d.fromRoom; pkInviteId = d.inviteId || null; pkRematchInvite = true;
+          clearTimeout(pkInviteTimer);
+          pkInviteTimer = setTimeout(function(){ $("pkInvite").classList.remove("show"); if (socket && pkInviteFrom) socket.emit("pk rematch reject", { fromRoom: pkInviteFrom, inviteId: pkInviteId }); pkInviteFrom = null; pkInviteId = null; pkRematchInvite = false; }, 30000);
+        });
+        s.on("pk rematch sent", function(d){ if (d) toast("Rematch request sent to " + (d.toName || "host") + "."); }); // V109
+        s.on("pk rematch declined", function(d){ toast(d && d.reason === "busy" ? "That host is already in a PK." : d && d.reason === "no-recent-battle" ? "No recent PK to rematch." : "Rematch declined."); }); // V109
         s.on("pk start", function(d){
           if (!d || !room) return;
           var myRoom = room.isHost ? myLiveRoomId : currentRoomId;
           if (myRoom !== d.roomA && myRoom !== d.roomB) return;
           pkInfo = d;
+          var _pr = $("pkResult"); if (_pr) { _pr.classList.remove("show"); _pr.classList.remove("winner"); } // V109: nayi PK shuru — purana result dialog hata dein (warna stale result dikhta hai)
+          var _pt = $("pkTray"); if (_pt) _pt.classList.remove("open"); // V109: battle shuru — challenge tray band karein (khuli tray ☰ button ko dhak leti hai)
+          hidePkPending(); // V109
+          pkOpponentRoom = (myRoom === d.roomA) ? d.roomB : d.roomA; // V109: rematch target
           renderPkBar();
           $("pkBar").classList.add("show");
           $("roomView").classList.add("pk-mode");
@@ -4801,10 +5336,19 @@
         });
         s.on("pk result", function(d){
           if (!d || !pkInfo || d.pkId !== pkInfo.pkId) return;
-          $("pkResultTitle").textContent = d.winnerName ? d.winnerName + " wins the PK!" : "PK ended in a tie!";
-          $("pkResultText").textContent = d.nameA + " " + d.scoreA + "  —  " + d.scoreB + " " + d.nameB;
-          $("pkResult").classList.add("show");
-          setTimeout(function(){ $("pkResult").classList.remove("show"); }, 10000);
+          pkLastResult = d; // V109: rematch ke liye
+          var _pi0 = $("pkInvite"); if (_pi0) _pi0.classList.remove("show"); // V109: result aaye to invite dialog hata dein (overlap)
+          var crown = $("pkWinnerCrown");
+          if (crown) crown.style.display = d.winnerName ? "" : "none";
+          $("pkResultTitle").textContent = d.winnerName ? "🏆 " + d.winnerName + " wins the PK!" : "PK ended in a draw!";
+          $("pkResultText").textContent = d.nameA + " " + d.scoreA + "  —  " + d.scoreB + " " + d.nameB + " · " + pkDurationLabel(d.durationSec || 300);
+          var prev = $("pkResultPrev");
+          if (prev) prev.textContent = d.rematchOf ? "Rematch of a previous battle." : "";
+          var rb = $("pkRematchBtn");
+          if (rb) rb.style.display = (room && room.isHost) ? "" : "none"; // V109: sirf host rematch mang sakta hai
+          var pr = $("pkResult"); pr.classList.add("show");
+          if (d.winnerName) pr.classList.add("winner"); else pr.classList.remove("winner"); // V109: victory animation
+          setTimeout(function(){ pr.classList.remove("show"); pr.classList.remove("winner"); }, 15000);
           cleanupPk();
         });
         s.on("pk offer", function(d){
@@ -4835,6 +5379,19 @@
           else if (room && room.isHost) pc = pkViewerPCs[d.from];
           else pc = pkViewerPC;
           if (pc) pc.addIceCandidate(new RTCIceCandidate(d.candidate)).catch(function(){});
+        });
+        s.on("music state", function(d){ // V109: host ne track bajaya — sab ka client wahi track bajaye (state sync)
+          if (!d || !room) return;
+          var myRoom = room.isHost ? myLiveRoomId : currentRoomId;
+          if (d.room !== myRoom) return;
+          applyMusicState(d);
+        });
+        s.on("music stopped", function(d){ // V109: host ne music band kiya
+          if (!d || !room) return;
+          var myRoom = room.isHost ? myLiveRoomId : currentRoomId;
+          if (d.room !== myRoom) return;
+          musicPlayerState = null;
+          stopGuestMusic(); stopMusicLocal(); currentTrack = null; updateMusicTrackInfo();
         });
         s.on("camera state", function(d){ // v23: host ne camera on/off kiya
           if (!d || !d.room || d.room !== currentRoomId || !room || room.isHost) return;
@@ -5071,6 +5628,7 @@
           roomSeats = d.seats || [];
           if (room && room.isHost) reconcileGuestPCs();
           renderGuestTiles();
+          syncRaiseHandBtn(); // V109: seat mili/gayi — raise-hand button ki halat
         });
         s.on("room settings", function(d){ // v67: host ne Room mode / speak freely badla — sab ko nayi setting
           if (!d || !room || !room.data || d.room !== currentRoomId) return;
@@ -5432,6 +5990,32 @@
           if (d && d.ok && Array.isArray(d.gifts) && d.gifts.length) { liveGiftCatalog = d.gifts; renderGifts(); }
         }).catch(function(){});
       }
+      /* V109: Premium gift effects — animated burst har gift par; castle/yacht tier (5000+ coins)
+         par full-screen special effect (gold glow + confetti). Sirf display hai — payment
+         /api/gift se pehle ho chuki hoti hai, yahan koi balance nahi badalta. */
+      var SPECIAL_GIFT_MIN = 5000; // castle 5000 / yacht 9999 tier
+      function showGiftEffect(from, to, g, cost){
+        var c = (typeof cost === "number") ? cost : (g && g.cost) || 0;
+        if (c >= SPECIAL_GIFT_MIN) { // full-screen special gift — sirf castle/yacht tier
+          var ov = $("giftFxOverlay");
+          if (ov) {
+            $("giftFxInner").innerHTML = (g ? g.svg : "") + '<div class="fx-title">👑 ' + esc(from) + ' sent ' + esc(g ? g.name : "a gift") + '!</div><div class="fx-sub">to ' + esc(to) + ' · 🪙 ' + fmtFull(c) + ' coins</div>';
+            var cf = $("giftFxConfetti");
+            if (cf) { cf.innerHTML = ""; var cols = ["#ffd700", "#ff5e78", "#7c5cff", "#39b8d6", "#ffffff"]; for (var i = 0; i < 24; i++) { var sp = document.createElement("span"); sp.style.left = (Math.random() * 100) + "%"; sp.style.background = cols[i % cols.length]; sp.style.animationDelay = (Math.random() * 0.8) + "s"; sp.style.animationDuration = (2.2 + Math.random() * 1.2) + "s"; cf.appendChild(sp); } }
+            ov.classList.add("show");
+            setTimeout(function(){ ov.classList.remove("show"); }, 3400);
+          }
+        }
+        var burst = $("giftBurst");
+        if (burst) { $("giftBurstInner").innerHTML = (g ? g.svg : "") + "<p>" + esc(from) + " sent " + esc(g ? g.name : "a gift") + " to " + esc(to) + "!</p>"; burst.classList.add("show"); setTimeout(function(){ burst.classList.remove("show"); }, 950); }
+      }
+      /* V109: VIP entry effect — active VIP room mein aaye to gold banner + chat announcement. */
+      function showVipEntry(d){
+        var ov = $("vipEntryFx");
+        if (ov) { $("vipEntryInner").innerHTML = '<span class="vip-fx-crown">👑</span> <b>' + esc(d.name || "") + '</b> <span>· ' + esc(d.planName || "VIP") + ' has entered the room</span>'; ov.classList.add("show"); setTimeout(function(){ ov.classList.remove("show"); }, 4000); }
+        addChat('<span class="who" style="color:#ffd700">👑 ' + esc(d.name || "") + '</span> (' + esc(d.planName || "VIP") + ') has entered the room', "gift-msg");
+        toast("👑 " + (d.name || "A VIP") + " has entered the room!");
+      }
       /* v12: Gift bhejna — server se payment, phir room ke sab log dekhte hain.
          Demo room ya file mode mein purana demo tareeqa chalta hai. */
       function sendGift(g){
@@ -5446,10 +6030,7 @@
             return;
           }
           setCoins(coins - g.cost);
-          var burst0 = $("giftBurst");
-          $("giftBurstInner").innerHTML = g.svg + "<p>" + g.name + " sent!</p>";
-          burst0.classList.add("show");
-          setTimeout(function(){ burst0.classList.remove("show"); }, 950);
+          showGiftEffect("You", room.data.host, g, g.cost); // V109: demo mode mein bhi wahi effect
           addChat('<span class="who" style="color:#ffd166">You</span> sent ' + g.name, "gift-msg");
           flyHeart(); flyHeart(); flyHeart();
           $("giftTray").classList.remove("open");
@@ -5908,11 +6489,16 @@
         if (pkInfo) { if (socket) socket.emit("pk end"); return; }
         renderPkList(); $("pkTray").classList.toggle("open");
       });
-      $("pkAcceptBtn").addEventListener("click", function(){ if (socket && pkInviteFrom) socket.emit("pk accept", { fromRoom: pkInviteFrom }); $("pkInvite").classList.remove("show"); clearTimeout(pkInviteTimer); pkInviteFrom = null; }); // v28
-      $("pkRejectBtn").addEventListener("click", function(){ if (socket && pkInviteFrom) socket.emit("pk reject", { fromRoom: pkInviteFrom }); $("pkInvite").classList.remove("show"); clearTimeout(pkInviteTimer); pkInviteFrom = null; }); // v28
+      $("pkAcceptBtn").addEventListener("click", function(){ if (socket && pkInviteFrom) socket.emit(pkRematchInvite ? "pk rematch accept" : "pk accept", { fromRoom: pkInviteFrom, inviteId: pkInviteId }); $("pkInvite").classList.remove("show"); clearTimeout(pkInviteTimer); pkInviteFrom = null; pkInviteId = null; pkRematchInvite = false; }); // v28; V109: rematch accept bhi
+      $("pkRejectBtn").addEventListener("click", function(){ if (socket && pkInviteFrom) socket.emit(pkRematchInvite ? "pk rematch reject" : "pk reject", { fromRoom: pkInviteFrom, inviteId: pkInviteId }); $("pkInvite").classList.remove("show"); clearTimeout(pkInviteTimer); pkInviteFrom = null; pkInviteId = null; pkRematchInvite = false; }); // v28; V109
       $("seatInviteAcceptBtn").addEventListener("click", function(){ var d = seatInviteData; $("seatInvite").classList.remove("show"); seatInviteData = null; if (d) requestGuest(d.seat || 0); }); // v66: seat invite Accept — seat lein
       $("seatInviteDeclineBtn").addEventListener("click", function(){ var d = seatInviteData; $("seatInvite").classList.remove("show"); seatInviteData = null; var s = connectSocket(); if (d && s) s.emit("seat invite decline", { room: d.room, toHostId: d.hostId }); }); // v66: seat invite Decline — host ko batayein
-      $("pkResultCloseBtn").addEventListener("click", function(){ $("pkResult").classList.remove("show"); }); // v28
+      $("pkResultCloseBtn").addEventListener("click", function(){ $("pkResult").classList.remove("show"); $("pkResult").classList.remove("winner"); }); // v28
+      $("pkRematchBtn").addEventListener("click", function(){ if (socket && pkOpponentRoom) { socket.emit("pk rematch", { toRoom: pkOpponentRoom }); $("pkResult").classList.remove("show"); $("pkResult").classList.remove("winner"); toast("Rematch request sent."); } }); // V109
+      document.querySelectorAll("#pkDurRow button").forEach(function(b){ b.addEventListener("click", function(){ pkDurationSec = parseInt(b.getAttribute("data-sec"), 10) || 300; document.querySelectorAll("#pkDurRow button").forEach(function(x){ x.classList.toggle("sel", x === b); }); }); }); // V109: PK duration 1/3/5 min
+      $("pkSearch").addEventListener("input", function(){ renderPkList(); }); // V109: invitation search
+      $("pkCancelInviteBtn").addEventListener("click", function(){ if (socket && pkPendingInvite) socket.emit("pk cancel", { toRoom: pkPendingInvite.toRoom, inviteId: pkPendingInvite.inviteId }); hidePkPending(); }); // V109: cancel pending invitation
+      $("pkHistoryBtn").addEventListener("click", function(){ var w = $("pkHistoryList"); if (!w) return; if (w.style.display !== "none") { w.style.display = "none"; return; } w.style.display = ""; w.innerHTML = "Loading…"; fetch("/api/pk-history?limit=20").then(function(r){ return r.json(); }).then(function(d){ renderPkHistory(d && d.history ? d.history : []); }).catch(function(){ w.innerHTML = "Could not load history."; }); }); // V109: PK history view
       $("ppClose").addEventListener("click", function(){ closeUserProfile(); }); // v32
       $("profilePop").addEventListener("click", function(ev){ if (ev.target === this) closeUserProfile(); });
       $("galleryCoverFile").addEventListener("change", function(){ // v32: gallery se room DP
@@ -5950,7 +6536,7 @@
       function closeRoomPanel(){ var p = $("roomPanel"); if (p) p.classList.remove("open"); }
       function setRoomPanelTab(tab){
         roomPanelTab = tab;
-        ["Viewers", "Guest", "Gifts"].forEach(function(t){
+        ["Viewers", "Guest", "Gifts", "Stats"].forEach(function(t){
           var b = $("rpTab" + t); if (b) b.classList.toggle("active", t.toLowerCase() === tab);
           var p = $("rpPane" + t); if (p) p.classList.toggle("active", t.toLowerCase() === tab);
         });
@@ -5959,6 +6545,7 @@
       function renderRoomPanelTab(){
         if (roomPanelTab === "viewers") renderRoomPanelViewers();
         else if (roomPanelTab === "guest") renderRoomPanelGuests();
+        else if (roomPanelTab === "stats") fetchRoomPanelStats(); // V109: room stats tab
         else fetchRoomPanelGifts();
       }
       function renderRoomPanelViewers(){
@@ -6055,6 +6642,65 @@
         }).catch(function(){
           list.innerHTML = '<div class="rp-empty-note">Could not load gifts.</div>';
         });
+        // V109: in-room gift history — asal transactions (sender + gift + value + time), Live period mein is live ki
+        fetch("/api/gift-history?host=" + encodeURIComponent(room.data.host) + "&room=" + encodeURIComponent(currentRoomId || "") + "&limit=10").then(function(r){ return r.json(); }).then(function(h){
+          renderRoomPanelGiftHistory(h && h.gifts ? h.gifts : []);
+        }).catch(function(){});
+      }
+      function renderRoomPanelGiftHistory(arr){
+        var box = $("rpGiftHistory"); if (!box) return;
+        if (!arr.length) { box.innerHTML = '<div class="rp-sec-title">Recent Gifts</div><div class="rp-empty-note">No gifts in this live yet.</div>'; return; }
+        box.innerHTML = '<div class="rp-sec-title">Recent Gifts</div>' + arr.map(function(g){
+          var d = g && g.time ? new Date(g.time) : null;
+          var t = d ? (String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0")) : "";
+          var gName = g.gift || ""; GIFT_DEFS.forEach(function(x){ if (x.key === g.gift) gName = x.name; }); // V109: key ("castle") nahi, display name ("Palace") dikhe
+          return '<div class="rp-gift-hist-row"><span>🎁</span><span><b>' + escHtml(g.from || "") + '</b> sent ' + escHtml(gName) + ' to ' + escHtml(g.to || "") + '</span><span style="margin-left:auto;color:#ffd700;font-weight:700">🪙 ' + fmtFull(g.cost || 0) + '</span><span style="color:rgba(255,255,255,.5)">' + t + '</span></div>';
+        }).join("");
+      }
+      /* V109: Room Stats tab — sirf asal records se (room-stats.json + gifts.json + pk-history.json).
+         Duration / Peak Viewers / Total Gift Value / PK Results / Guest Participation +
+         Daily rankings (Top Hosts / Top Gifters / Fan Club) — sab /api/leaderboard daily se. */
+      function fmtRoomDur(sec){ sec = Math.max(0, Math.floor(sec || 0)); var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60; if (h > 0) return h + "h " + (m < 10 ? "0" : "") + m + "m"; return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s; } // V109: stats duration "MM:SS" / "Hh MMm" (fmtDur naam pehle se music mein hai — top-level scope mein hona zaroori hai, connectSocket ke andar nahi)
+      function rpStatCell(v, l){ return '<div class="rp-stat"><b>' + escHtml(String(v)) + '</b><span>' + escHtml(l) + '</span></div>'; }
+      function rpRankMini(title, arr, valFn){
+        var top = (arr || []).slice(0, 3);
+        if (!top.length) return '<div class="rp-sec-title">' + escHtml(title) + '</div><div class="rp-empty-note">No activity yet today.</div>';
+        return '<div class="rp-sec-title">' + escHtml(title) + '</div>' + top.map(function(u, i){
+          return '<div class="rp-gift-hist-row"><span>' + (i + 1) + '.</span><b>' + escHtml(u.name || "") + '</b><span style="margin-left:auto;color:#ffd700;font-weight:700">' + escHtml(valFn(u)) + '</span></div>';
+        }).join("");
+      }
+      function fetchRoomPanelStats(){
+        var box = $("roomPanelStats"); if (!box) return;
+        if (!room || !room.data || !room.data.host) { box.innerHTML = '<div class="rp-empty-note">No live room.</div>'; return; }
+        box.innerHTML = '<div style="font-size:.85rem;color:#888;padding:.6rem 0">Loading…</div>';
+        var tries = 0;
+        (function loadOnce(){
+          var url = "/api/room-stats?room=" + encodeURIComponent(currentRoomId || "") + "&host=" + encodeURIComponent(room.data.host);
+          fetch(url).then(function(r){ return r.json(); }).then(function(d){
+            renderStats(d);
+          }).catch(function(){ tries++; if (tries < 2) setTimeout(loadOnce, 800); else box.innerHTML = '<div class="rp-empty-note">Could not load stats.</div>'; }); // V109: ek dafa retry — phone par transient fetch fail ho to tab khaali na rahe
+        })();
+        function renderStats(d){
+          if (!d || !d.ok) { box.innerHTML = '<div class="rp-empty-note">Stats not available yet.</div>'; return; }
+          var pk = d.pk || {}; var gu = d.guests || {};
+          var html = '<div class="rp-stats-grid">' +
+            rpStatCell(fmtRoomDur(d.durationSec), "Total Room Duration" + (d.live ? " (live)" : "")) +
+            rpStatCell(fmtFull(d.peakViewers || 0), "Peak Viewers") +
+            rpStatCell("🪙 " + fmtFull(d.totalGiftValue || 0), "Total Gift Value") +
+            rpStatCell(fmtFull(d.giftCount || 0) + " gifts", "Gifts Received") +
+            rpStatCell((pk.played || 0) + " played · " + (pk.wins || 0) + " won", "PK Results") +
+            rpStatCell(fmtFull(gu.seatJoins || 0) + " joins · " + fmtFull(gu.uniqueGuests || 0) + " guests", "Guest Participation") +
+            '</div>';
+          html += '<div class="rp-sec-title">Today\'s Rankings (real activity)</div><div id="rpDailyRank"><div style="font-size:.85rem;color:#888">Loading…</div></div>';
+          html += '<button type="button" class="rp-invite-friends" id="rpFullRankBtn" style="margin-top:.8rem">View Full Rankings</button>';
+          box.innerHTML = html;
+          var rb = $("rpFullRankBtn"); if (rb) rb.addEventListener("click", function(){ closeRoomPanel(); showScreen("ranking"); loadRanking(); });
+          fetch("/api/leaderboard?period=daily").then(function(r){ return r.json(); }).then(function(ld){
+            var el = $("rpDailyRank"); if (!el) return;
+            if (!ld || !ld.ok) { el.innerHTML = '<div class="rp-empty-note">Could not load rankings.</div>'; return; }
+            el.innerHTML = rpRankMini("Top Hosts", ld.hosts, function(u){ return fmtFull(u.xp || 0) + " XP"; }) + rpRankMini("Top Gifters", ld.gifters, function(u){ return "🪙 " + fmtFull(u.total || 0); }) + rpRankMini("Fan Club (Top Fans)", ld.fans, function(u){ return fmtFull(u.followers || 0) + " fans"; });
+          }).catch(function(){ var el = $("rpDailyRank"); if (el) el.innerHTML = '<div class="rp-empty-note">Could not load rankings.</div>'; });
+        }
       }
       function renderRoomPanelGiftsList(arr){
         var list = $("roomPanelGifts"); if (!list) return;
@@ -6127,6 +6773,8 @@
         var isHost = !!(room && room.isHost);
         var bb = $("ritBoostBtn"); if (bb) bb.style.display = isHost ? "" : "none";
         var gb = $("ritGuestBtns"); if (gb) gb.classList.toggle("show", !isHost);
+        var sp = $("ritSpeakRow"); if (sp) sp.style.display = (isHost || isRoomAdminName(myName())) ? "" : "none"; // V109: queue host/admin ko
+        var mh = $("ritModHistRow"); if (mh) mh.style.display = (isHost || isRoomAdminName(myName())) ? "" : "none"; // V109: mod history host/admin ko
         syncFollowBtns(); // guest Follow button ki haalat (Following/Follow)
       }
       function shareRoom(){ // v65: is live ko share karein — Web Share ho to woh, warna link copy karein
@@ -6266,6 +6914,7 @@
       $("rpTabViewers").addEventListener("click", function(){ setRoomPanelTab("viewers"); });
       $("rpTabGuest").addEventListener("click", function(){ setRoomPanelTab("guest"); });
       $("rpTabGifts").addEventListener("click", function(){ setRoomPanelTab("gifts"); });
+      $("rpTabStats").addEventListener("click", function(){ setRoomPanelTab("stats"); }); // V109: stats tab
       $("rpGiftHelp").addEventListener("click", function(){ toast("Live = this live · Daily = today · Weekly = this week · Monthly = this month · Yearly = this year."); });
       Array.prototype.forEach.call(document.querySelectorAll("#rpGiftPills .rp-pill"), function(p){
         p.addEventListener("click", function(){
@@ -6287,7 +6936,7 @@
       }
       $("sideMenuBtn").addEventListener("click", function(ev){ if (ev) ev.stopPropagation(); syncSideMenu(); var m = $("sideMenu"); if (m) m.classList.toggle("open"); }); // v62: hamburger menu kholo/band karo
       $("sideMenuMusic").addEventListener("click", function(){ renderMusicGrid(); $("musicTray").classList.toggle("open"); var m = $("sideMenu"); if (m) m.classList.remove("open"); }); // v62: menu se music
-      $("sideMenuPk").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); if (!room || !room.isHost) { toast("Only the host can start a PK."); return; } if (pkInfo) { if (socket) socket.emit("pk end"); return; } renderPkList(); $("pkTray").classList.toggle("open"); }); // v62: menu se PK
+      $("sideMenuPk").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); if (!room || !room.isHost) { toast("Only the host can start a PK."); return; } if (pkInfo) { if (socket) socket.emit("pk end"); return; } renderPkList(); $("pkTray").classList.add("open"); }); // v62: menu se PK; V109: toggle nahi — dobara kholne par band na ho (challenge ke baad tray khuli rehti hai)
       $("sideMenuMic").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); if (!room || !room.isHost) { toast("Only the host can mute the mic."); return; } toggleHostMic(); toast(hostMicMuted ? "Mic off." : "Mic on."); syncSideMenu(); }); // v69: menu se host ka mic on/off
       $("sideMenuCam").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); if (!room || !room.isHost) { toast("Only the host can change the camera."); return; } setHostCam(!hostCamOn); toast(hostCamOn ? "Camera on." : "Camera off."); syncSideMenu(); }); // v69: menu se host ka camera on/off
       document.addEventListener("click", function(ev){ var m = $("sideMenu"); if (!m || !m.classList.contains("open")) return; var b = $("sideMenuBtn"); if (m.contains(ev.target) || (b && b.contains(ev.target))) return; m.classList.remove("open"); }); // v62: bahar tap karo to menu band
@@ -6320,7 +6969,39 @@
         toast(songs.length ? songs.length + " songs found — tap one to play." : "No audio songs found in this folder.");
         this.value = "";
       });
-      $("musicVol").addEventListener("input", function(){ var v = this.value / 100; if (musicEl) musicEl.volume = v; if (musicGain) musicGain.gain.value = v; }); // v25: Mixer
+      $("musicVol").addEventListener("input", function(){ var v = this.value / 100; if (musicEl) musicEl.volume = v; if (musicGain) musicGain.gain.value = v; if (guestMusicEl) guestMusicEl.volume = v; }); // v25: Mixer; V109: guest player bhi
+      $("musicVol").addEventListener("change", function(){ var v = parseInt(this.value, 10) || 0; if (socket && room && room.isHost && currentTrack && (currentTrack.source === "library" || currentTrack.source === "upload")) socket.emit("music volume", { volume: v }); }); // V109: volume — guest sync bhi
+      document.querySelectorAll("#musicCats button").forEach(function(b){ b.addEventListener("click", function(){ musicCategory = b.getAttribute("data-cat") || "All"; document.querySelectorAll("#musicCats button").forEach(function(x){ x.classList.toggle("sel", x === b); }); renderMusicGrid(); }); }); // V109: category filter
+      $("musicPrevBtn").addEventListener("click", function(){ if (!room || !room.isHost) { toast("Only the host can control music."); return; } if (socket) socket.emit("music prev"); }); // V109
+      $("musicNextBtn").addEventListener("click", function(){ if (!room || !room.isHost) { toast("Only the host can control music."); return; } if (socket) socket.emit("music next"); }); // V109
+      $("musicPlayPauseBtn").addEventListener("click", function(){ if (!room || !room.isHost) { toast("Only the host can control music."); return; } if (!currentTrack && !musicPlayerState) { toast("Pick a track first."); return; } if (socket) socket.emit(musicOn ? "music pause" : "music resume"); }); // V109
+      $("musicUploadBtn").addEventListener("click", function(){ if (!room || !room.isHost) { toast("Only the host can upload music."); return; } $("musicUploadFile").click(); }); // V109
+      $("musicUploadFile").addEventListener("change", function(){ // V109: host-only upload — client magic-byte check, phir server check
+        var files = this.files || []; if (!files.length) return;
+        var f = files[0]; this.value = "";
+        if (!room || !room.isHost || !myLiveRoomId) { toast("Go live first, then upload."); return; }
+        if (f.size > 12 * 1024 * 1024) { toast("Audio is too big (max 12MB)."); return; }
+        var reader = new FileReader();
+        reader.onload = function(){
+          var buf = new Uint8Array(reader.result);
+          if (!isAudioBytes(buf)) { toast("Please choose a real audio file (MP3, M4A, WAV, OGG or FLAC)."); return; }
+          toast("Uploading " + f.name + "…");
+          fetch("/api/music/upload?room=" + encodeURIComponent(myLiveRoomId) + "&host=" + encodeURIComponent(myName()) + "&name=" + encodeURIComponent(f.name.replace(/\.[^.]+$/, "").slice(0, 60)), { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: f })
+            .then(function(r){ return r.json(); }).then(function(d){
+              if (d && d.ok && d.track) { musicUploads.push(d.track); renderMusicGrid(); toast("Uploaded: " + d.track.name); }
+              else toast((d && d.error) || "Upload failed.");
+            }).catch(function(){ toast("Upload failed."); });
+        };
+        reader.readAsArrayBuffer(f.slice(0, 12));
+      });
+      $("guestMusicTapBtn").addEventListener("click", function(){ // V109: autoplay block — user gesture se guest music shuru (play fail ho to button rehne dein)
+        var tb = $("guestMusicTapBtn");
+        if (guestMusicEl && musicPlayerState && musicPlayerState.playing) {
+          var pr = guestMusicEl.play();
+          if (pr && pr.then) pr.then(function(){ if (tb) tb.classList.remove("show"); }).catch(function(){ toast("Could not play music."); });
+          else if (tb) tb.classList.remove("show");
+        } else if (tb) tb.classList.remove("show");
+      });
       $("guestBtn").addEventListener("click", function(){ // v20
         if (myGuestSeat) leaveGuest(); else requestGuest();
       });
@@ -8362,8 +9043,9 @@
         var d = lastProfile;
         var members = d.followersList || [];
         var clubLevel = Math.min(10, Math.floor(members.length / 10) + 1);
+        var clubToNext = clubLevel >= 10 ? 0 : (10 - (members.length % 10)); // V109: agle level tak kitne fans baqi (real follower count se)
         $("fanClubBody").innerHTML =
-          '<div class="pf-row"><div class="pf-mid"><b>' + escHtml(myName()) + '\'s Fan Club</b><span>Fan Club Level ' + clubLevel + ' · ' + fmtFull(members.length) + ' members</span></div></div>' +
+          '<div class="pf-row"><div class="pf-mid"><b>' + escHtml(myName()) + '\'s Fan Club</b><span>Fan Club Level ' + clubLevel + ' · ' + fmtFull(members.length) + ' members' + (clubLevel >= 10 ? ' · Max level' : ' · ' + clubToNext + ' more fans to Level ' + (clubLevel + 1)) + '</span></div></div>' +
           '<div class="pf-row"><div class="pf-mid"><b>How to join</b><span>Anyone who follows you becomes a fan club member. Following is free.</span></div></div>' +
           '<div class="pf-row"><div class="pf-mid"><b>Fan Club Rules</b><span>Be kind in chat · No spam · Respect the host and other fans.</span></div></div>' +
           '<div class="pf-row"><div class="pf-mid"><b>Activities</b><span>' + fmtFull(d.livesHosted || 0) + ' lives hosted · ' + fmtFull(d.giftsReceived || 0) + ' gifts received</span></div></div>' +

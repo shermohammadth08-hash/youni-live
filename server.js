@@ -93,7 +93,7 @@ const OTPS_FILE = path.join(DATA_DIR, "otps.json");
 const ADMIN_FILE = path.join(DATA_DIR, "admin.json");
 const BACKUP_DIR = path.join(DATA_DIR, "backups");
 // V103: core store files — backupDatabase() bhi inhi ki copy banata hai.
-const STORE_FILES = ["users.json", "blocks.json", "reports.json", "gifts.json", "daily.json", "lives.json", "dms.json", "transactions.json", "tickets.json", "schedules.json", "otps.json", "admin.json", "admin-sessions.json", "moderation.json", "gift-catalog.json", "vip-plans.json", "notifications.json", "notification-inbox.json", "app-settings.json", "legal.json", "settings-log.json", "push-tokens.json"];
+const STORE_FILES = ["users.json", "blocks.json", "reports.json", "gifts.json", "daily.json", "lives.json", "dms.json", "transactions.json", "tickets.json", "schedules.json", "otps.json", "admin.json", "admin-sessions.json", "moderation.json", "gift-catalog.json", "vip-plans.json", "notifications.json", "notification-inbox.json", "app-settings.json", "legal.json", "settings-log.json", "push-tokens.json", "room-stats.json"];
 function newestBackupDirWith(file) {
   try {
     if (!fs.existsSync(BACKUP_DIR)) return "";
@@ -1410,6 +1410,57 @@ function handleGetCover(req, res) {
   });
 }
 
+// V109: PK history — server-side record, viewable (public stats).
+function handleGetPkHistory(req, res){
+  const q = req.url.includes("?") ? req.url.split("?")[1] : "";
+  const params = new URLSearchParams(q);
+  let limit = parseInt(params.get("limit") || "20", 10); if (isNaN(limit) || limit < 1) limit = 20; if (limit > 50) limit = 50;
+  const room = typeof params.get("room") === "string" ? params.get("room") : "";
+  let list = pkHistoryCache.slice().reverse();
+  if (room) list = list.filter(function(h){ return h.roomA === room || h.roomB === room; });
+  sendJSON(res, 200, { ok: true, history: list.slice(0, limit), total: pkHistoryCache.length });
+}
+// V109: host-uploaded audio file serve karna (sirf is server ke music dir se).
+function handleGetMusicFile(req, res){
+  const file = req.url.slice("/music-file/".length).split("?")[0];
+  if (!/^[a-z0-9_-]+\.(mp3|m4a|wav|ogg|flac)$/.test(file)) { res.writeHead(404); res.end("Not found"); return; }
+  const full = path.join(MUSIC_DIR, file);
+  fs.readFile(full, (err, data) => {
+    if (err) { res.writeHead(404); res.end("Not found"); return; }
+    const ext = file.split(".").pop();
+    const ct = ext === "mp3" ? "audio/mpeg" : ext === "m4a" ? "audio/mp4" : ext === "wav" ? "audio/wav" : ext === "ogg" ? "audio/ogg" : "audio/flac";
+    res.writeHead(200, { "Content-Type": ct, "Cache-Control": "public, max-age=86400" });
+    res.end(data);
+  });
+}
+// V109: host-only audio upload — raw bytes, magic-byte validation (V100 image rule jaisi).
+function handleMusicUpload(req, res){
+  const q = req.url.includes("?") ? req.url.split("?")[1] : "";
+  const params = new URLSearchParams(q);
+  const room = params.get("room") || "";
+  const host = cleanName(params.get("host") || "");
+  const name = (params.get("name") || "My Song").slice(0, 60);
+  if (!room || !room.startsWith("live-") || !liveRooms[room]) return sendJSON(res, 400, { ok: false, error: "No live room." });
+  if (!host || liveRooms[room].host.toLowerCase() !== host.toLowerCase()) return sendJSON(res, 403, { ok: false, error: "Only the host can upload music." });
+  const chunks = []; let total = 0; let tooBig = false;
+  req.on("data", (c) => { total += c.length; if (total > MUSIC_MAX_BYTES) { tooBig = true; return; } chunks.push(c); });
+  req.on("end", () => {
+    if (tooBig) return sendJSON(res, 413, { ok: false, error: "Audio is too big (max 12MB)." });
+    const buf = Buffer.concat(chunks);
+    const kind = isRealAudio(buf);
+    if (!kind) return sendJSON(res, 400, { ok: false, error: "Please choose a real audio file (MP3, M4A, WAV, OGG or FLAC)." });
+    try { fs.mkdirSync(MUSIC_DIR, { recursive: true }); } catch (e) {}
+    const id = "up-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    const file = id + "." + kind;
+    try { fs.writeFileSync(path.join(MUSIC_DIR, file), buf); } catch (e) { return sendJSON(res, 500, { ok: false, error: "Could not save the audio." }); }
+    const track = { id: id, name: name, artist: host, category: "Uploads", url: "/music-file/" + file, source: "upload" };
+    if (!roomMusicUploads[room]) roomMusicUploads[room] = [];
+    roomMusicUploads[room].push(track);
+    sendJSON(res, 200, { ok: true, track: track });
+  });
+  req.on("error", () => { try { sendJSON(res, 400, { ok: false, error: "Upload failed." }); } catch (e) {} });
+}
+
 // v73: Bio update karna (max 150 chars).
 function handleBio(data, res) {
   if (!featureOn("profile")) return sendJSON(res, 503, { ok: false, error: "Profile editing is turned off by the admin.", featureOff: "profile" }); // V97
@@ -1800,7 +1851,8 @@ function handleGetLeaderboard(req, res) {
   const period = (q.period || "all").trim().toLowerCase();
   const now = new Date();
   let since = 0;
-  if (period === "weekly") { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate()); const dow = (d.getDay() + 6) % 7; d.setDate(d.getDate() - dow); since = d.getTime(); }
+  if (period === "daily") { since = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(); } // V109: Daily rankings (aaj ke gifts)
+  else if (period === "weekly") { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate()); const dow = (d.getDay() + 6) % 7; d.setDate(d.getDate() - dow); since = d.getTime(); }
   else if (period === "monthly") { since = new Date(now.getFullYear(), now.getMonth(), 1).getTime(); }
   const users = loadUsers();
   const hosts = Object.keys(users).filter(function(k){ return users[k] && !users[k].deactivated; }).map(function(k){
@@ -3557,7 +3609,7 @@ function handleGift(data, res) {
   if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Gift could not be saved — please try again." });
   logTx(fromKey, "gift_sent", -cost, "Gift " + gift + " to " + toKey, { prevBalance: prevGiftFrom, newBalance: users[fromKey].coins, key: idemKey, to: toKey, gift: gift }); // v73: wallet activity; V94: prev/new; V103: idempotency key + to/gift
   logTx(toKey, "gift_received", cost, "Gift " + gift + " from " + fromKey + " (+" + cost + " beans)", { prevBalance: prevGiftTo, newBalance: users[toKey].coins, prevBeans: prevBeansTo, newBeans: users[toKey].beans }); // V100: receiver ke coins nahi badalte — beans badalte hain, wahi log hon
-  giftTokens.push({ from: from, to: to, gift: gift, cost: cost, time: Date.now() });
+  giftTokens.push({ id: 'gt-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), from: from, to: to, gift: gift, cost: cost, time: Date.now() }); // V109: token id — PK duplicate-score prevention
   if (giftTokens.length > 200) giftTokens.splice(0, giftTokens.length - 200);
   giftLogCache.push({ from: from, to: to, gift: gift, cost: cost, time: Date.now() }); // v66: gift history — Gifts sent tab
   if (giftLogCache.length > 5000) giftLogCache.splice(0, giftLogCache.length - 5000);
@@ -3797,6 +3849,7 @@ function handleHeartbeat(data, res) {
 function handleRequest(req, res) {
   const url = req.url.split("?")[0];
 
+  if (req.method === "POST" && url === "/api/music/upload") { handleMusicUpload(req, res); return; } // V109: raw audio bytes (JSON body cap se bahar — 12MB tak)
   if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/profile" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim" || url === "/api/admin/ban" || url === "/api/admin/report-action" || url === "/api/auth/check-identifier" || url === "/api/auth/send-otp" || url === "/api/auth/verify-otp" || url === "/api/auth/signup" || url === "/api/auth/login" || url === "/api/auth/forgot-send-otp" || url === "/api/auth/reset-password" || url === "/api/auth/google" || url === "/api/auth/google-complete" || url === "/api/auth/link-email" || url === "/api/admin/setup" || url === "/api/admin/login" || url === "/api/admin/logout" || url === "/api/admin/reset-user-password" || url === "/api/admin/add-coins" || url === "/api/admin/deduct-coins" || url === "/api/admin/gift" || url === "/api/admin/vip-plan" || url === "/api/admin/vip-grant" || url === "/api/admin/vip-revoke" || url === "/api/admin/end-live" || url === "/api/admin/kick-participant" || url === "/api/admin/mute-participant" || url === "/api/admin/report-review" || url === "/api/admin/notifications/preview" || url === "/api/admin/notifications" || url === "/api/admin/notifications/cancel" || url === "/api/admin/notifications/retry" || url === "/api/notifications/read" || url === "/api/notifications/read-all" || url === "/api/admin/settings" || url === "/api/admin/legal" || url === "/api/push/register" || url === "/api/push/unregister" || url === "/api/admin/refresh" || url === "/api/admin/revoke-all")) { // V96: notifications; V97: app settings + legal; V99: push register/unregister; V102: admin refresh/revoke-all; V103: /api/admin/migrate hata diya
     readBody(req).then((data) => {
       if (url === "/api/register") handleRegister(data, res);
@@ -3891,6 +3944,11 @@ function handleRequest(req, res) {
   if (req.method === "GET" && url === "/api/leaderboard") { handleGetLeaderboard(req, res); return; } // v73: Ranking (hosts/gifters/fans, weekly/monthly)
   if (req.method === "GET" && url === "/api/reports") { handleGetReports(req, res); return; }
   if (req.method === "GET" && url === "/api/gifts") { handleGetGifts(req, res); return; } // V94: public gift catalog (live room tray)
+  if (req.method === "GET" && url === "/api/pk-history") { handleGetPkHistory(req, res); return; } // V109: PK history
+  if (req.method === "GET" && url === "/api/room-stats") { handleGetRoomStats(req, res); return; } // V109: room stats (duration/peak/gifts/PK/guests)
+  if (req.method === "GET" && url === "/api/gift-history") { handleGetGiftHistory(req, res); return; } // V109: in-room gift history (individual transactions)
+  if (req.method === "GET" && url === "/api/music-library") { sendJSON(res, 200, { ok: true, tracks: MUSIC_LIBRARY, categories: MUSIC_CATEGORIES }); return; } // V109: built-in sample library
+  if (req.method === "GET" && url.startsWith("/music-file/")) { handleGetMusicFile(req, res); return; } // V109: host-uploaded track serve
   if (req.method === "GET" && url.startsWith("/api/admin/verify")) { handleAdminVerify(req, res); return; } // V88: admin token verify (panel guard)
   if (req.method === "GET" && url.startsWith("/api/admin/stats")) { handleAdminStats(req, res); return; } // v77: Admin Panel
   if (req.method === "GET" && url.startsWith("/api/admin/users")) { handleAdminUsers(req, res); return; } // v77: Admin Panel
@@ -4061,6 +4119,139 @@ const PK_DURATION = 5 * 60 * 1000;
 const pkBattles = {}; // pkId -> battle
 const pkByRoom = {}; // roomId -> pkId
 function pkForRoom(roomId){ const id = pkByRoom[roomId]; return id ? pkBattles[id] : null; }
+// ===== V109: PK Battle System (full) + Music System (complete) =====
+// PK scoring rule (documented): har REAL gift transaction ka cost = us team ke
+// points (rose 10, heart 50, gem 200, crown 500, car 1500, rocket 3000,
+// castle 5000, yacht 9999 — catalog price agar badla ho to wahi). Score sirf
+// server par /api/gift -> gift token -> socket "gift" path se banta hai;
+// client se bheja gaya score kabhi accept nahi hota ("pk score" handler sirf deny karta hai).
+const PK_DURATIONS = [60, 180, 300]; // seconds — host 1 / 3 / 5 min chunta hai
+const PK_INVITE_TTL = 30000; // pending invitation 30s mein expire
+const PK_HISTORY_FILE = path.join(DATA_DIR, "pk-history.json");
+const PK_HISTORY_MAX = 200;
+function loadPkHistory(){ try { const s = JSON.parse(fs.readFileSync(PK_HISTORY_FILE, "utf8")); return Array.isArray(s) ? s : []; } catch (e) { return []; } }
+function savePkHistory(list){ try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(PK_HISTORY_FILE, JSON.stringify(list)); return true; } catch (e) { console.error("pk-history.json save nahi hua:", e.message); return false; } }
+let pkHistoryCache = loadPkHistory();
+// ===== V109: Room stats (Premium Gifts/VIP/Rankings polish) — per-room real records =====
+// room-stats.json (naya file; purana data migrate nahi hota, koi record delete nahi hota):
+// go-live par banta hai, join par peak viewers, seat par seatJoins, end par endedAt.
+// Duration/peak/gift-value/PK-results/guest-participation sab isi + gifts.json +
+// pk-history.json se nikalte hain — koi invented number nahi.
+const ROOM_STATS_FILE = path.join(DATA_DIR, "room-stats.json");
+function loadRoomStats(){ try { const s = JSON.parse(fs.readFileSync(ROOM_STATS_FILE, "utf8")); return (s && typeof s === "object" && !Array.isArray(s)) ? s : {}; } catch (e) { return {}; } }
+function saveRoomStats(obj){ try { fs.mkdirSync(DATA_DIR, { recursive: true }); const keys = Object.keys(obj); if (keys.length > 100) { const ended = keys.filter(function(k){ return obj[k] && obj[k].endedAt; }).sort(function(a, b){ return (obj[a].endedAt || 0) - (obj[b].endedAt || 0); }); while (Object.keys(obj).length > 100 && ended.length) delete obj[ended.shift()]; } fs.writeFileSync(ROOM_STATS_FILE, JSON.stringify(obj)); return true; } catch (e) { console.error("room-stats.json save nahi hua:", e.message); return false; } }
+let roomStatsCache = loadRoomStats();
+function roomStatsInit(roomId, host){ roomStatsCache[roomId] = { room: roomId, host: host || "", startedAt: Date.now(), endedAt: 0, peakViewers: 0, seatJoins: 0, seatJoinNames: [] }; saveRoomStats(roomStatsCache); }
+function bumpRoomPeak(roomId){ const st = roomStatsCache[roomId]; if (!st) return; try { const n = roomViewerCount(roomId); if (n > (st.peakViewers || 0)) { st.peakViewers = n; saveRoomStats(roomStatsCache); } } catch (e) {} }
+function bumpSeatJoins(roomId, name){ const st = roomStatsCache[roomId]; if (!st) return; st.seatJoins = (st.seatJoins || 0) + 1; if (name) { st.seatJoinNames = st.seatJoinNames || []; if (st.seatJoinNames.indexOf(name) === -1) st.seatJoinNames.push(name); } saveRoomStats(roomStatsCache); }
+function handleGetRoomStats(req, res){
+  let q = {}; try { q = Object.fromEntries(new URL(req.url, "http://localhost").searchParams.entries()); } catch (e) { q = {}; }
+  const roomId = (q.room || "").trim();
+  const host = (q.host || "").trim();
+  if (!roomId) return sendJSON(res, 400, { ok: false, error: "Room is required." });
+  let st = roomStatsCache[roomId];
+  if (!st && liveRooms[roomId]) { st = { room: roomId, host: liveRooms[roomId].host || host, startedAt: liveRooms[roomId].startedAt || Date.now(), endedAt: 0, peakViewers: roomViewerCount(roomId), seatJoins: 0, seatJoinNames: [] }; }
+  if (!st) return sendJSON(res, 404, { ok: false, error: "No stats for this room yet." });
+  const hostName = host || st.host || "";
+  const end = st.endedAt || Date.now();
+  const start = st.startedAt || end;
+  let giftValue = 0, giftCount = 0;
+  giftLogCache.forEach(function(g){ if (!g || !g.to || !hostName || g.to.toLowerCase() !== hostName.toLowerCase()) return; if ((g.time || 0) < start || (g.time || 0) > end) return; giftValue += g.cost || 0; giftCount += 1; });
+  const pkList = pkHistoryCache.filter(function(h){ return h && (h.roomA === roomId || h.roomB === roomId); });
+  let pkWins = 0, pkLosses = 0, pkDraws = 0;
+  pkList.forEach(function(h){ if (!h.winner) { if (h.reason === "live-ended") pkLosses += 1; else pkDraws += 1; } else if (h.winnerName && hostName && h.winnerName.toLowerCase() === hostName.toLowerCase()) pkWins += 1; else pkLosses += 1; });
+  sendJSON(res, 200, { ok: true, room: roomId, host: hostName, live: !st.endedAt && !!liveRooms[roomId],
+    durationSec: Math.max(0, Math.floor((end - start) / 1000)), startedAt: start, endedAt: st.endedAt || 0,
+    peakViewers: st.peakViewers || 0, totalGiftValue: giftValue, giftCount: giftCount,
+    pk: { played: pkList.length, wins: pkWins, losses: pkLosses, draws: pkDraws, list: pkList.slice().reverse().slice(0, 10) },
+    guests: { seatJoins: st.seatJoins || 0, uniqueGuests: (st.seatJoinNames || []).length, names: (st.seatJoinNames || []).slice(0, 50) } });
+}
+// V109: In-room gift history — asal transactions (sender + gift + value + time), newest first.
+function handleGetGiftHistory(req, res){
+  let q = {}; try { q = Object.fromEntries(new URL(req.url, "http://localhost").searchParams.entries()); } catch (e) { q = {}; }
+  const host = (q.host || "").trim();
+  const roomId = (q.room || "").trim();
+  if (!host) return sendJSON(res, 400, { ok: false, error: "Host is required." });
+  let limit = parseInt(q.limit || "20", 10); if (isNaN(limit) || limit < 1) limit = 20; if (limit > 50) limit = 50;
+  let since = 0;
+  if (roomId) { const st = roomStatsCache[roomId]; if (st) since = st.startedAt || 0; else if (liveRooms[roomId]) since = liveRooms[roomId].startedAt || 0; }
+  const list = giftLogCache.filter(function(g){ return g && g.to && g.to.toLowerCase() === host.toLowerCase() && (g.time || 0) >= since; }).sort(function(a, b){ return (b.time || 0) - (a.time || 0); }).slice(0, limit);
+  const totalValue = list.reduce(function(s, g){ return s + (g.cost || 0); }, 0);
+  sendJSON(res, 200, { ok: true, gifts: list, count: list.length, totalValue: totalValue });
+}
+const pkPending = {}; // inviteId -> {id, kind:'battle'|'rematch', fromRoom, toRoom, fromName, toName, durationSec, rematchOf, createdAt, timer}
+const pkLastResult = {}; // roomId -> last "pk result" payload (rematch ke liye, 10 min)
+function pkPendingForRoom(roomId){ for (const id of Object.keys(pkPending)) { const p = pkPending[id]; if (p.fromRoom === roomId || p.toRoom === roomId) return p; } return null; }
+function clearPkPending(id, reason){
+  const p = pkPending[id]; if (!p) return;
+  if (p.timer) clearTimeout(p.timer);
+  delete pkPending[id];
+  if (reason === 'expired') {
+    if (liveRooms[p.fromRoom]) io.to(liveRooms[p.fromRoom].hostId).emit("pk invite expired", { inviteId: id, toRoom: p.toRoom });
+    if (liveRooms[p.toRoom]) io.to(liveRooms[p.toRoom].hostId).emit("pk invite expired", { inviteId: id, fromRoom: p.fromRoom });
+  }
+}
+function pkStartPayload(pk){ return { pkId: pk.id, roomA: pk.roomA, roomB: pk.roomB, nameA: pk.nameA, nameB: pk.nameB, hostA: pk.hostA, hostB: pk.hostB, endsAt: pk.endsAt, startedAt: pk.startedAt, durationSec: pk.durationSec, scoreA: pk.scoreA, scoreB: pk.scoreB, rematchOf: pk.rematchOf || null }; }
+function createPkBattle(fromRoom, toRoom, durationSec, rematchOf){
+  const pkId = 'pk-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const durMs = durationSec * 1000;
+  const pk = { id: pkId, roomA: fromRoom, roomB: toRoom, hostA: liveRooms[fromRoom].hostId, hostB: liveRooms[toRoom].hostId, nameA: liveRooms[fromRoom].host, nameB: liveRooms[toRoom].host, scoreA: 0, scoreB: 0, startedAt: Date.now(), endsAt: Date.now() + durMs, durationSec: durationSec, rematchOf: rematchOf || null, scoredTokenIds: [], giftCount: 0, timer: null };
+  pk.timer = setTimeout(() => endPk(pkId, 'time'), durMs);
+  pkBattles[pkId] = pk;
+  pkByRoom[fromRoom] = pkId; pkByRoom[toRoom] = pkId;
+  const payload = pkStartPayload(pk);
+  io.to(fromRoom).emit("pk start", payload);
+  io.to(toRoom).emit("pk start", payload);
+  broadcastLiveList();
+  return pk;
+}
+// ---- V109 Music: state-sync, NOT audio streaming ----
+// Host jo track bajata hai, server uska state (track + startedAt + playing)
+// room ke sab members ko broadcast karta hai; har guest ka client WOHI
+// authorized track apne device par bajata hai. Audio stream nahi hota.
+// Library = SoundHelix ke public sample tracks (demo/testing ke liye diye gaye).
+const MUSIC_LIBRARY = [
+  { id: "sh1", name: "SoundHelix Song 1", artist: "SoundHelix", category: "Chill", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" },
+  { id: "sh2", name: "SoundHelix Song 2", artist: "SoundHelix", category: "Beat", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3" },
+  { id: "sh3", name: "SoundHelix Song 3", artist: "SoundHelix", category: "Groove", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3" },
+  { id: "sh4", name: "SoundHelix Song 4", artist: "SoundHelix", category: "Chill", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3" },
+  { id: "sh5", name: "SoundHelix Song 5", artist: "SoundHelix", category: "Beat", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3" },
+  { id: "sh6", name: "SoundHelix Song 6", artist: "SoundHelix", category: "Groove", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3" },
+  { id: "sh7", name: "SoundHelix Song 7", artist: "SoundHelix", category: "Chill", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-7.mp3" },
+  { id: "sh8", name: "SoundHelix Song 8", artist: "SoundHelix", category: "Beat", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3" },
+  { id: "sh9", name: "SoundHelix Song 9", artist: "SoundHelix", category: "Groove", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-9.mp3" }
+];
+const MUSIC_CATEGORIES = ["Chill", "Beat", "Groove"];
+const MUSIC_DIR = path.join(DATA_DIR, "music");
+const MUSIC_MAX_BYTES = 12 * 1024 * 1024; // 12MB per uploaded track
+const roomMusic = {}; // roomId -> {trackId, name, artist, category, url, source, playing, startedAt, positionMs, volume}
+const roomMusicUploads = {}; // roomId -> [{id, name, artist, category, url, source:'upload'}]
+function musicQueueFor(roomId){ return MUSIC_LIBRARY.concat(roomMusicUploads[roomId] || []); }
+function musicTrackById(roomId, trackId){
+  const q = musicQueueFor(roomId);
+  for (const t of q) if (t.id === trackId) return t;
+  return null;
+}
+function musicStatePayload(roomId){
+  const m = roomMusic[roomId]; if (!m) return null;
+  return { room: roomId, trackId: m.trackId, name: m.name, artist: m.artist, category: m.category, url: m.url, source: m.source, playing: !!m.playing, startedAt: m.startedAt || 0, positionMs: m.positionMs || 0, volume: (typeof m.volume === "number" ? m.volume : 80) };
+}
+function broadcastMusicState(roomId){ const p = musicStatePayload(roomId); if (p) io.to(roomId).emit("music state", p); }
+function musicPlayTrack(roomId, track){
+  const prev = roomMusic[roomId];
+  roomMusic[roomId] = { trackId: track.id, name: track.name, artist: track.artist || "", category: track.category || "", url: track.url, source: track.source || "library", playing: true, startedAt: Date.now(), positionMs: 0, volume: (prev && typeof prev.volume === "number") ? prev.volume : 80 };
+  broadcastMusicState(roomId);
+}
+function isRealAudio(buf){ // V109: image rule (V100 isRealImage) jaisa — sirf magic bytes se asal audio pehchanein
+  if (!buf || !Buffer.isBuffer(buf) || buf.length < 12) return null;
+  if (buf[0] === 0x49 && buf[1] === 0x44 && buf[2] === 0x33) return "mp3"; // ID3
+  if (buf[0] === 0xFF && (buf[1] & 0xE0) === 0xE0) return "mp3"; // MPEG frame sync
+  if (buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46 && buf[8] === 0x57 && buf[9] === 0x41 && buf[10] === 0x56 && buf[11] === 0x45) return "wav"; // RIFF....WAVE
+  if (buf[0] === 0x4F && buf[1] === 0x67 && buf[2] === 0x67 && buf[3] === 0x53) return "ogg"; // OggS
+  if (buf[0] === 0x66 && buf[1] === 0x4C && buf[2] === 0x61 && buf[3] === 0x43) return "flac"; // fLaC
+  if (buf[4] === 0x66 && buf[5] === 0x74 && buf[6] === 0x79 && buf[7] === 0x70) return "m4a"; // ....ftyp (MP4/M4A)
+  return null;
+}
 function endPk(pkId, reason, forfeitRoomId){
   const pk = pkBattles[pkId]; if (!pk) return;
   if (pk.timer) clearTimeout(pk.timer);
@@ -4069,15 +4260,27 @@ function endPk(pkId, reason, forfeitRoomId){
   let winner = null;
   if (forfeitRoomId) winner = forfeitRoomId === pk.roomA ? 'B' : 'A';
   else if (pk.scoreA !== pk.scoreB) winner = pk.scoreA > pk.scoreB ? 'A' : 'B';
-  const payload = { pkId: pkId, winner: winner, winnerRoom: winner ? (winner === 'A' ? pk.roomA : pk.roomB) : null, winnerName: winner ? (winner === 'A' ? pk.nameA : pk.nameB) : null, scoreA: pk.scoreA, scoreB: pk.scoreB, nameA: pk.nameA, nameB: pk.nameB, roomA: pk.roomA, roomB: pk.roomB, reason: reason || 'time' };
+  const endedAt = Date.now();
+  const payload = { pkId: pkId, winner: winner, winnerRoom: winner ? (winner === 'A' ? pk.roomA : pk.roomB) : null, winnerName: winner ? (winner === 'A' ? pk.nameA : pk.nameB) : null, scoreA: pk.scoreA, scoreB: pk.scoreB, nameA: pk.nameA, nameB: pk.nameB, roomA: pk.roomA, roomB: pk.roomB, reason: reason || 'time', durationSec: pk.durationSec, startedAt: pk.startedAt, endedAt: endedAt, rematchOf: pk.rematchOf || null, draw: !winner && !forfeitRoomId };
   io.to(pk.roomA).emit("pk result", payload);
   io.to(pk.roomB).emit("pk result", payload);
+  // V109: PK history record (server-side) + rematch ke liye last result yaad rakhein
+  const rec = { pkId: pkId, roomA: pk.roomA, roomB: pk.roomB, nameA: pk.nameA, nameB: pk.nameB, scoreA: pk.scoreA, scoreB: pk.scoreB, winner: winner, winnerName: payload.winnerName, durationSec: pk.durationSec, startedAt: pk.startedAt, endedAt: endedAt, reason: payload.reason, rematchOf: pk.rematchOf || null };
+  pkHistoryCache.push(rec);
+  if (pkHistoryCache.length > PK_HISTORY_MAX) pkHistoryCache.splice(0, pkHistoryCache.length - PK_HISTORY_MAX);
+  savePkHistory(pkHistoryCache);
+  pkLastResult[pk.roomA] = Object.assign({ opponentRoom: pk.roomB }, payload);
+  pkLastResult[pk.roomB] = Object.assign({ opponentRoom: pk.roomA }, payload);
+  setTimeout(() => { if (pkLastResult[pk.roomA] && pkLastResult[pk.roomA].pkId === pkId) delete pkLastResult[pk.roomA]; if (pkLastResult[pk.roomB] && pkLastResult[pk.roomB].pkId === pkId) delete pkLastResult[pk.roomB]; }, 10 * 60 * 1000);
+  broadcastLiveList();
 }
 function endLiveRoom(roomId){
   if (!liveRooms[roomId]) return;
+  if (roomStatsCache[roomId] && !roomStatsCache[roomId].endedAt) { roomStatsCache[roomId].endedAt = Date.now(); saveRoomStats(roomStatsCache); } // V109: live khatam — duration ke liye end time save (record rehta hai, stats baad mein bhi milte hain)
   const pk = pkForRoom(roomId);
   if (pk) endPk(pk.id, 'live-ended', roomId); // live khatam — doosra host jeetta hai
   delete liveRooms[roomId];
+  delete roomMusic[roomId]; delete roomMusicUploads[roomId]; // V109: room khatam — music state bhi khatam
   clearGuestSeats(roomId);
   delete roomHistory[roomId]; // v37: purani live ki chat history mita dein — nayi live mein purani lines na aayein
   for (const [, s] of io.sockets.sockets) { if (s.rooms.has(roomId)) s.leave(roomId); } // v37: purane viewers room se niklein — nayi live mein count 0 se shuru, naam bhi dobara register hon
@@ -4210,11 +4413,42 @@ function emitLiveStarted(info){
   }
 }
 
+function roomModLog(roomId, action, by, target, details){ // V109: per-room moderator actions history (mute/unmute/kick/block + speak accept/reject) — in-memory, cap 100; global moderation.json mein bhi
+  if (!roomId) return;
+  roomModHistory[roomId] = roomModHistory[roomId] || [];
+  roomModHistory[roomId].push({ action: action, by: by || "", target: target || "", time: new Date().toISOString(), details: details && typeof details === "object" ? details : {} });
+  if (roomModHistory[roomId].length > 100) roomModHistory[roomId] = roomModHistory[roomId].slice(-100);
+  try { logModeration(action, by, target, "user", "", Object.assign({ room: roomId }, details || {})); } catch (e) {}
+}
+const roomModHistory = {}; // V109: roomId -> [{action, by, target, time, details}]
+function broadcastSpeakQueue(roomId){ // V109: raise-hand queue — host + admins ko (room ke sab ko bhejte hain, client host/admin hi dikhata hai)
+  const live = liveRooms[roomId]; if (!live) return;
+  io.to(roomId).emit("speak queue", { room: roomId, queue: (live.speakQueue || []).map(function(q){ return { guestId: q.guestId, name: q.name, time: q.time }; }) });
+}
+function pollCounts(poll){ // V109: poll ke option-wise vote counts
+  const counts = (poll.options || []).map(function(){ return 0; });
+  Object.keys(poll.votes || {}).forEach(function(k){ const v = poll.votes[k]; if (typeof v === "number" && v >= 0 && v < counts.length) counts[v]++; });
+  return counts;
+}
+// V109: Truth or Dare prompts (built-in list — server se aate hain, client kabhi apna prompt nahi bhej sakta)
+const TOD_PROMPTS = {
+  truth: ["Apni zindagi ka sab se sharmnaak lamha batao.", "Kis cheez se sab se zyada darte ho — aur kyun?", "Aakhri baar kab jhoot bola tha, aur kis se?", "Agar ek din ke liye koi aur ban sakte to kaun bante?", "Apna sab se bada sapna batao jo abhi tak poora nahi hua.", "Kis dost ki baat ne tumhe sab se zyada dukh diya?"],
+  dare: ["Apni pasandeeda gaane ki ek line gaakar sunao.", "Bina haath hilaye 10 second tak naacho.", "Apne best friend ki mimicry karke dikhao.", "Room mein sab ko ek tareef do — har ek ko alag.", "Aankhein band karke apna favourite dialogue bolo.", "Apni sab se funny selfie wali shakal banakar dikhao."]
+};
+// V109: Quiz question bank (correct answer sirf server par — client ko kabhi nahi bheja jata)
+const QUIZ_BANK = [
+  { q: "Pakistan ka qaumi khel kaunsa hai?", options: ["Cricket", "Hockey", "Football", "Squash"], correct: 1 },
+  { q: "Chai mein doodh ke ilawa kya zaroori hai?", options: ["Cheeni", "Patti", "Pani", "Elaichi"], correct: 1 },
+  { q: "Duniya ka sab se bara samundar kaunsa hai?", options: ["Atlantic", "Indian", "Pacific", "Arctic"], correct: 2 },
+  { q: "2 + 3 × 4 ka jawab kya hai?", options: ["20", "14", "24", "10"], correct: 1 },
+  { q: "Lahore ka mashhoor khana kaunsa hai?", options: ["Biryani", "Nihari", "Karahi", "Paye"], correct: 1 }
+];
+
 io.on("connection", (sock) => {
   let joinedRoom = null;
 
   // Naye connect hone wale ko pehle se live rooms ki list (Home feed ke liye)
-  sock.emit("live list", Object.keys(liveRooms).map((rid) => Object.assign({ room: rid }, liveRooms[rid])));
+  sock.emit("live list", Object.keys(liveRooms).map((rid) => Object.assign({ room: rid, pk: !!pkForRoom(rid) }, liveRooms[rid]))); // V109: pk flag — PK mein busy room challenge list mein "In PK" dikhe
 
   // v8: client apna logged-in naam batata hai — is se block filtering hoti hai.
   // Identify aate hi filtered live list dobara bhejein (blocked hosts chhup jayein).
@@ -4251,6 +4485,10 @@ io.on("connection", (sock) => {
     sock.emit("chat history", (roomHistory[roomId] || []).slice(-MAX_HISTORY));
     if (liveRooms[roomId]) {
       broadcastViewers(roomId); // v29: naya viewer aaya — count update
+      bumpRoomPeak(roomId); // V109: peak viewers — har join par max update (room stats)
+      // V109: VIP entry — active VIP room mein aaye to sab ko effect + announcement.
+      // Status server-side users.json se check hota hai (client ka claim nahi).
+      { const _jn2 = (sock.data && sock.data.userName) || ""; if (_jn2 && sock.id !== liveRooms[roomId].hostId) { try { const _us = loadUsers(); const _k = findUserKey(_us, _jn2); if (_k) { const _vs = vipStatus(_us[_k]); if (_vs.status === "active") io.to(roomId).emit("vip entry", { room: roomId, name: _jn2, planName: _vs.planName || "VIP" }); } } catch (e) {} } }
       // v55: naya viewer aaya — Room EXP +10 (host ko nahi; ek socket ek room mein ek dafa)
       if (liveRooms[roomId] && sock.id !== liveRooms[roomId].hostId) {
         if (!sock.data.expRooms) sock.data.expRooms = new Set();
@@ -4260,6 +4498,19 @@ io.on("connection", (sock) => {
       sock.emit("guest seats", { room: roomId, seats: seatsPayload(roomId) }); // v20
       sock.emit("room admins", { room: roomId, admins: liveRooms[roomId].admins || [] }); // v32
       if (sock.id === liveRooms[roomId].hostId && (liveRooms[roomId].joinRequests || []).length) sock.emit("guest requests", { room: roomId, requests: liveRooms[roomId].joinRequests }); // v67: host wapas aaya to pending join requests dobara dikhein
+      const _pkLate = pkForRoom(roomId); if (_pkLate) sock.emit("pk start", pkStartPayload(_pkLate)); // V109: late joiner ko chalti PK dikhe
+      const _msLate = musicStatePayload(roomId); if (_msLate) sock.emit("music state", _msLate); // V109: late joiner ko chalti music state mile
+      // V109: late joiner — speak queue (host/admin), room rules, slow mode, chalti games
+      const _v109 = liveRooms[roomId];
+      if (_v109) {
+        if (sock.id === _v109.hostId || isRoomAdmin(sock, roomId)) sock.emit("speak queue", { room: roomId, queue: (_v109.speakQueue || []).map(function(q){ return { guestId: q.guestId, name: q.name, time: q.time }; }) });
+        if (_v109.roomRules) sock.emit("room rules", { room: roomId, rules: _v109.roomRules });
+        if (typeof _v109.slowMode === "number") sock.emit("slow mode", { room: roomId, seconds: _v109.slowMode });
+        const _g = _v109.games || {};
+        if (_g.tod) sock.emit("game tod", { room: roomId, tod: _g.tod });
+        if (_g.quiz) sock.emit("quiz start", { room: roomId, id: _g.quiz.id, question: _g.quiz.question, options: _g.quiz.options });
+        if (_g.poll) sock.emit(_g.poll.status === "open" ? "poll start" : "poll result", { room: roomId, id: _g.poll.id, question: _g.poll.question, options: _g.poll.options, counts: pollCounts(_g.poll), total: Object.keys(_g.poll.votes || {}).length });
+      }
     }
   });
 
@@ -4291,6 +4542,14 @@ io.on("connection", (sock) => {
     // v73: chat band ho to sirf host likh sakta hai (announcements ke liye).
     const _live = liveRooms[roomId];
     if (_live && _live.chatOn === false && !(_live.hostId === sock.id || (_live.host && _live.host.toLowerCase() === name.toLowerCase()))) return;
+    // V109: Slow mode — host/admin ke ilawa har viewer ko delay; tez message server reject kare (toast ke saath)
+    if (_live && _live.slowMode > 0 && !(_live.hostId === sock.id || isRoomAdmin(sock, roomId))) {
+      _live.lastChatAt = _live.lastChatAt || {};
+      const _last = _live.lastChatAt[sock.id] || 0;
+      const _elapsed = Date.now() - _last;
+      if (_elapsed < _live.slowMode * 1000) { sock.emit("chat slow mode", { room: roomId, waitSec: Math.ceil((_live.slowMode * 1000 - _elapsed) / 1000) }); return; }
+      _live.lastChatAt[sock.id] = Date.now();
+    }
     const msg = { room: roomId, name: name, text: text, time: Date.now() };
     addRoomExp(roomId, 5); // v55: chat message — Room EXP +5
     if (!roomHistory[roomId]) roomHistory[roomId] = [];
@@ -4320,10 +4579,13 @@ io.on("connection", (sock) => {
     const tok = giftTokens.splice(ti, 1)[0];
     emitGiftToRoom(roomId, { room: roomId, from: from, to: to, gift: gift, cost: tok.cost, time: now });
     addRoomExp(roomId, tok.cost); // v55: gift — Room EXP +gift price
-    const pk = pkForRoom(roomId); // v28: PK mein gift = score
+    const pk = pkForRoom(roomId); // v28: PK mein gift = score (V109: sirf REAL gift token; duplicate token dobara count nahi)
     if (pk) {
+      if (tok.id && pk.scoredTokenIds.indexOf(tok.id) !== -1) return; // duplicate-score prevention (defense in depth — token waise bhi ek dafa consume hota hai)
+      if (tok.id) { pk.scoredTokenIds.push(tok.id); if (pk.scoredTokenIds.length > 500) pk.scoredTokenIds.splice(0, pk.scoredTokenIds.length - 500); }
       if (roomId === pk.roomA) pk.scoreA += tok.cost; else pk.scoreB += tok.cost;
-      const sp = { pkId: pk.id, scoreA: pk.scoreA, scoreB: pk.scoreB };
+      pk.giftCount = (pk.giftCount || 0) + 1;
+      const sp = { pkId: pk.id, scoreA: pk.scoreA, scoreB: pk.scoreB, lastGift: { from: from, to: to, gift: gift, cost: tok.cost } };
       io.to(pk.roomA).emit("pk score", sp);
       io.to(pk.roomB).emit("pk score", sp);
     }
@@ -4354,7 +4616,8 @@ io.on("connection", (sock) => {
     const cat = typeof data.cat === "string" ? data.cat.slice(0, 20) : "Chat";
     const rawCover = typeof data.cover === "string" ? data.cover : "singer"; // v32: gallery DP (data URL) ya built-in cover
     const cover = (rawCover.startsWith("data:image/") && rawCover.length <= 200000) ? rawCover : (rawCover.length <= 30 ? rawCover : "singer");
-    liveRooms[roomId] = { hostId: sock.id, title: title, host: host, cat: cat, cover: cover, theme: (typeof data.theme === "string" && data.theme.length <= 20) ? data.theme.slice(0, 20) : cover, multiGuest: data.multiGuest !== false, mode: typeof data.mode === "string" ? data.mode.slice(0, 10) : "video", tag: "", cameraOn: true, roomExp: 0, roomLevel: 1, boostedUntil: 0, startedAt: Date.now(), roomMode: (data.roomMode === "invite" || data.roomMode === "invitation") ? "invitation" : "open", speakFree: data.speakFree !== false, chatOn: data.chatOn !== false, joinRequests: [], likes: 0 }; // v23, v26 theme; v55: Room Level Lv.1 se shuru; v57: Boost; v66: startedAt — Gifts sent "Live" filter ke liye; v67: roomMode/speakFree/joinRequests — Settings (Open/Invitation + Guests can speak freely); v70: likes — guest ke likes ka count, host ko dikhe; v73: Go Live setup se roomMode/speakFree/chatOn; v107: "invite" (Go Live tab) ko "invitation" mein normalize karein — warna guest-request gate (4522, "invitation" check) kabhi nahi chalta aur Invitation room mein guest seedha seat par baith jata hai
+    liveRooms[roomId] = { hostId: sock.id, title: title, host: host, cat: cat, cover: cover, theme: (typeof data.theme === "string" && data.theme.length <= 20) ? data.theme.slice(0, 20) : cover, multiGuest: data.multiGuest !== false, mode: typeof data.mode === "string" ? data.mode.slice(0, 10) : "video", tag: "", cameraOn: true, roomExp: 0, roomLevel: 1, boostedUntil: 0, startedAt: Date.now(), roomMode: (data.roomMode === "invite" || data.roomMode === "invitation") ? "invitation" : "open", speakFree: data.speakFree !== false, chatOn: data.chatOn !== false, joinRequests: [], likes: 0, roomRules: "", slowMode: 0, lastChatAt: {}, speakQueue: [], games: { tod: null, quiz: null, poll: null, quizScores: {}, quizRound: 0 } }; // V109: roomRules/slowMode/speakQueue/games — per-room state // v23, v26 theme; v55: Room Level Lv.1 se shuru; v57: Boost; v66: startedAt — Gifts sent "Live" filter ke liye; v67: roomMode/speakFree/joinRequests — Settings (Open/Invitation + Guests can speak freely); v70: likes — guest ke likes ka count, host ko dikhe; v73: Go Live setup se roomMode/speakFree/chatOn; v107: "invite" (Go Live tab) ko "invitation" mein normalize karein — warna guest-request gate (4522, "invitation" check) kabhi nahi chalta aur Invitation room mein guest seedha seat par baith jata hai
+    roomStatsInit(roomId, host); // V109: room stats record shuru (duration/peak/seat joins)
     if (!sock.data.userName) sock.data.userName = host;
     emitLiveStarted(Object.assign({ room: roomId, hostAvatar: avatarFor(host) }, liveRooms[roomId])); // v34: guest ko host ki photo dikhe
     io.to(roomId).emit("guest seats", { room: roomId, seats: seatsPayload(roomId) }); // v66: go-live par host ko seats bhej dein — warna host ka roomSeats khaali rehta (join room, go live se PEHLE aata hai) aur seat invite "No empty seat" kehta
@@ -4455,31 +4718,146 @@ io.on("connection", (sock) => {
     const toRoom = typeof data.toRoom === "string" ? data.toRoom : "";
     if (!joinedRoom || !isHostOf(sock.id, joinedRoom)) { if (joinedRoom && !isHostOf(sock.id, joinedRoom)) deny(sock, joinedRoom, "pk request"); return; }
     if (!toRoom || toRoom === joinedRoom || !liveRooms[toRoom]) return;
-    if (liveRooms[joinedRoom].mode === 'audio' || liveRooms[toRoom].mode === 'audio') { io.to(sock.id).emit("pk declined", { reason: "audio" }); return; }
+    // V109: PK ab Audio room mein bhi chalta hai (avatar split-screen) — video-only pabandi khatam.
     if (pkForRoom(joinedRoom) || pkForRoom(toRoom)) { io.to(sock.id).emit("pk declined", { reason: "busy" }); return; }
-    io.to(liveRooms[toRoom].hostId).emit("pk invite", { fromRoom: joinedRoom, fromName: liveRooms[joinedRoom].host, fromHostId: sock.id });
+    if (pkPendingForRoom(joinedRoom) || pkPendingForRoom(toRoom)) { io.to(sock.id).emit("pk declined", { reason: "pending" }); return; }
+    let durationSec = parseInt(data.durationSec, 10);
+    if (PK_DURATIONS.indexOf(durationSec) === -1) durationSec = 300;
+    const inviteId = 'pki-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    const inv = { id: inviteId, kind: 'battle', fromRoom: joinedRoom, toRoom: toRoom, fromName: liveRooms[joinedRoom].host, toName: liveRooms[toRoom].host, durationSec: durationSec, rematchOf: null, createdAt: Date.now(), timer: null };
+    inv.timer = setTimeout(() => clearPkPending(inviteId, 'expired'), PK_INVITE_TTL);
+    pkPending[inviteId] = inv;
+    io.to(liveRooms[toRoom].hostId).emit("pk invite", { inviteId: inviteId, fromRoom: joinedRoom, fromName: liveRooms[joinedRoom].host, fromHostId: sock.id, durationSec: durationSec, expiresAt: Date.now() + PK_INVITE_TTL });
+    io.to(sock.id).emit("pk invite sent", { inviteId: inviteId, toRoom: toRoom, toName: liveRooms[toRoom].host, durationSec: durationSec });
   });
   sock.on("pk accept", (data) => {
     if (!data || typeof data !== "object") return;
     const fromRoom = typeof data.fromRoom === "string" ? data.fromRoom : "";
+    const inviteId = typeof data.inviteId === "string" ? data.inviteId : "";
     if (!joinedRoom || !isHostOf(sock.id, joinedRoom)) { if (joinedRoom && !isHostOf(sock.id, joinedRoom)) deny(sock, joinedRoom, "pk accept"); return; }
     if (!fromRoom || !liveRooms[fromRoom] || !liveRooms[joinedRoom]) return;
     if (pkForRoom(joinedRoom) || pkForRoom(fromRoom)) return;
-    if (liveRooms[fromRoom].mode === 'audio' || liveRooms[joinedRoom].mode === 'audio') return;
-    const pkId = 'pk-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-    const pk = { id: pkId, roomA: fromRoom, roomB: joinedRoom, hostA: liveRooms[fromRoom].hostId, hostB: sock.id, nameA: liveRooms[fromRoom].host, nameB: liveRooms[joinedRoom].host, scoreA: 0, scoreB: 0, endsAt: Date.now() + PK_DURATION, timer: null };
-    pk.timer = setTimeout(() => endPk(pkId, 'time'), PK_DURATION);
-    pkBattles[pkId] = pk;
-    pkByRoom[fromRoom] = pkId; pkByRoom[joinedRoom] = pkId;
-    const payload = { pkId: pkId, roomA: pk.roomA, roomB: pk.roomB, nameA: pk.nameA, nameB: pk.nameB, hostA: pk.hostA, hostB: pk.hostB, endsAt: pk.endsAt, scoreA: 0, scoreB: 0 };
-    io.to(fromRoom).emit("pk start", payload);
-    io.to(joinedRoom).emit("pk start", payload);
+    // V109: sirf asal pending invitation accept ho sakti hai (inviteId match zaroori — forged accept nahi).
+    const inv = inviteId ? pkPending[inviteId] : null;
+    if (!inv || inv.kind !== 'battle' || inv.fromRoom !== fromRoom || inv.toRoom !== joinedRoom) return;
+    if (inv.timer) clearTimeout(inv.timer);
+    delete pkPending[inviteId];
+    createPkBattle(fromRoom, joinedRoom, inv.durationSec, null);
   });
   sock.on("pk reject", (data) => {
     if (!data || typeof data !== "object") return;
     const fromRoom = typeof data.fromRoom === "string" ? data.fromRoom : "";
+    const inviteId = typeof data.inviteId === "string" ? data.inviteId : "";
     if (!fromRoom || !liveRooms[fromRoom]) return;
+    if (inviteId && pkPending[inviteId]) { if (pkPending[inviteId].timer) clearTimeout(pkPending[inviteId].timer); delete pkPending[inviteId]; }
     io.to(liveRooms[fromRoom].hostId).emit("pk declined", { reason: "declined" });
+  });
+  sock.on("pk cancel", (data) => { // V109: challenger apni pending invitation wapas le
+    if (!data || typeof data !== "object") return;
+    const inviteId = typeof data.inviteId === "string" ? data.inviteId : "";
+    const toRoom = typeof data.toRoom === "string" ? data.toRoom : "";
+    if (!joinedRoom || !isHostOf(sock.id, joinedRoom)) { if (joinedRoom && !isHostOf(sock.id, joinedRoom)) deny(sock, joinedRoom, "pk cancel"); return; }
+    const inv = inviteId ? pkPending[inviteId] : pkPendingForRoom(joinedRoom);
+    if (!inv || inv.fromRoom !== joinedRoom) return;
+    if (toRoom && inv.toRoom !== toRoom) return;
+    if (inv.timer) clearTimeout(inv.timer);
+    delete pkPending[inv.id];
+    if (liveRooms[inv.toRoom]) io.to(liveRooms[inv.toRoom].hostId).emit("pk invite cancelled", { inviteId: inv.id, fromRoom: inv.fromRoom });
+    io.to(sock.id).emit("pk invite cancelled", { inviteId: inv.id, toRoom: inv.toRoom, cancelledByMe: true });
+  });
+  sock.on("pk rematch", (data) => { // V109: pichli PK ka rematch maangein (10 min ke andar, wahi opponent)
+    if (!data || typeof data !== "object") return;
+    const toRoom = typeof data.toRoom === "string" ? data.toRoom : "";
+    if (!joinedRoom || !isHostOf(sock.id, joinedRoom)) { if (joinedRoom && !isHostOf(sock.id, joinedRoom)) deny(sock, joinedRoom, "pk rematch"); return; }
+    if (!toRoom || toRoom === joinedRoom || !liveRooms[toRoom]) return;
+    if (pkForRoom(joinedRoom) || pkForRoom(toRoom)) { io.to(sock.id).emit("pk rematch declined", { reason: "busy" }); return; }
+    if (pkPendingForRoom(joinedRoom) || pkPendingForRoom(toRoom)) { io.to(sock.id).emit("pk rematch declined", { reason: "pending" }); return; }
+    const last = pkLastResult[joinedRoom];
+    if (!last || last.opponentRoom !== toRoom || Date.now() - last.endedAt > 10 * 60 * 1000) { io.to(sock.id).emit("pk rematch declined", { reason: "no-recent-battle" }); return; }
+    const inviteId = 'pki-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    const inv = { id: inviteId, kind: 'rematch', fromRoom: joinedRoom, toRoom: toRoom, fromName: liveRooms[joinedRoom].host, toName: liveRooms[toRoom].host, durationSec: last.durationSec || 300, rematchOf: last.pkId, createdAt: Date.now(), timer: null };
+    inv.timer = setTimeout(() => clearPkPending(inviteId, 'expired'), PK_INVITE_TTL);
+    pkPending[inviteId] = inv;
+    io.to(liveRooms[toRoom].hostId).emit("pk rematch invite", { inviteId: inviteId, fromRoom: joinedRoom, fromName: liveRooms[joinedRoom].host, durationSec: inv.durationSec, prevPkId: last.pkId, prevScoreA: last.scoreA, prevScoreB: last.scoreB, prevWinnerName: last.winnerName || null });
+    io.to(sock.id).emit("pk rematch sent", { inviteId: inviteId, toRoom: toRoom, toName: liveRooms[toRoom].host });
+  });
+  sock.on("pk rematch accept", (data) => {
+    if (!data || typeof data !== "object") return;
+    const fromRoom = typeof data.fromRoom === "string" ? data.fromRoom : "";
+    const inviteId = typeof data.inviteId === "string" ? data.inviteId : "";
+    if (!joinedRoom || !isHostOf(sock.id, joinedRoom)) { if (joinedRoom && !isHostOf(sock.id, joinedRoom)) deny(sock, joinedRoom, "pk rematch accept"); return; }
+    if (!fromRoom || !liveRooms[fromRoom] || !liveRooms[joinedRoom]) return;
+    if (pkForRoom(joinedRoom) || pkForRoom(fromRoom)) return;
+    const inv = inviteId ? pkPending[inviteId] : null;
+    if (!inv || inv.kind !== 'rematch' || inv.fromRoom !== fromRoom || inv.toRoom !== joinedRoom) return;
+    if (inv.timer) clearTimeout(inv.timer);
+    delete pkPending[inviteId];
+    createPkBattle(fromRoom, joinedRoom, inv.durationSec, inv.rematchOf);
+  });
+  sock.on("pk rematch reject", (data) => {
+    if (!data || typeof data !== "object") return;
+    const fromRoom = typeof data.fromRoom === "string" ? data.fromRoom : "";
+    const inviteId = typeof data.inviteId === "string" ? data.inviteId : "";
+    if (!fromRoom || !liveRooms[fromRoom]) return;
+    if (inviteId && pkPending[inviteId]) { if (pkPending[inviteId].timer) clearTimeout(pkPending[inviteId].timer); delete pkPending[inviteId]; }
+    io.to(liveRooms[fromRoom].hostId).emit("pk rematch declined", { reason: "declined" });
+  });
+  sock.on("pk score", (data) => { // V109: client se score kabhi accept nahi — sirf server gift path se banta hai
+    deny(sock, joinedRoom || "", "pk score");
+  });
+  // ---- V109: Music state-sync (host-only controls; guests sirf sunte hain) ----
+  sock.on("music play", (data) => {
+    if (!data || typeof data !== "object") return;
+    if (!joinedRoom || !isHostOf(sock.id, joinedRoom)) { if (joinedRoom && !isHostOf(sock.id, joinedRoom)) deny(sock, joinedRoom, "music play"); return; }
+    const trackId = typeof data.trackId === "string" ? data.trackId : "";
+    const track = musicTrackById(joinedRoom, trackId);
+    if (!track) return; // sirf authorized track (library ya is room ka upload)
+    musicPlayTrack(joinedRoom, track);
+  });
+  sock.on("music pause", () => {
+    if (!joinedRoom || !isHostOf(sock.id, joinedRoom)) { if (joinedRoom && !isHostOf(sock.id, joinedRoom)) deny(sock, joinedRoom, "music pause"); return; }
+    const m = roomMusic[joinedRoom]; if (!m || !m.playing) return;
+    m.positionMs = Date.now() - (m.startedAt || Date.now());
+    m.playing = false;
+    broadcastMusicState(joinedRoom);
+  });
+  sock.on("music resume", () => {
+    if (!joinedRoom || !isHostOf(sock.id, joinedRoom)) { if (joinedRoom && !isHostOf(sock.id, joinedRoom)) deny(sock, joinedRoom, "music resume"); return; }
+    const m = roomMusic[joinedRoom]; if (!m || m.playing) return;
+    m.startedAt = Date.now() - (m.positionMs || 0);
+    m.playing = true;
+    broadcastMusicState(joinedRoom);
+  });
+  sock.on("music stop", () => {
+    if (!joinedRoom || !isHostOf(sock.id, joinedRoom)) { if (joinedRoom && !isHostOf(sock.id, joinedRoom)) deny(sock, joinedRoom, "music stop"); return; }
+    const m = roomMusic[joinedRoom]; if (!m) return;
+    delete roomMusic[joinedRoom];
+    io.to(joinedRoom).emit("music stopped", { room: joinedRoom });
+  });
+  sock.on("music next", () => {
+    if (!joinedRoom || !isHostOf(sock.id, joinedRoom)) { if (joinedRoom && !isHostOf(sock.id, joinedRoom)) deny(sock, joinedRoom, "music next"); return; }
+    const q = musicQueueFor(joinedRoom);
+    if (!q.length) return;
+    const cur = roomMusic[joinedRoom];
+    let idx = cur ? q.findIndex((t) => t.id === cur.trackId) : -1;
+    idx = (idx + 1) % q.length;
+    musicPlayTrack(joinedRoom, q[idx]);
+  });
+  sock.on("music prev", () => {
+    if (!joinedRoom || !isHostOf(sock.id, joinedRoom)) { if (joinedRoom && !isHostOf(sock.id, joinedRoom)) deny(sock, joinedRoom, "music prev"); return; }
+    const q = musicQueueFor(joinedRoom);
+    if (!q.length) return;
+    const cur = roomMusic[joinedRoom];
+    let idx = cur ? q.findIndex((t) => t.id === cur.trackId) : 0;
+    idx = (idx - 1 + q.length) % q.length;
+    musicPlayTrack(joinedRoom, q[idx]);
+  });
+  sock.on("music volume", (data) => {
+    if (!data || typeof data !== "object") return;
+    if (!joinedRoom || !isHostOf(sock.id, joinedRoom)) { if (joinedRoom && !isHostOf(sock.id, joinedRoom)) deny(sock, joinedRoom, "music volume"); return; }
+    let v = parseInt(data.volume, 10); if (isNaN(v)) return; v = Math.max(0, Math.min(100, v));
+    const m = roomMusic[joinedRoom]; if (!m) return;
+    m.volume = v; broadcastMusicState(joinedRoom);
   });
   sock.on("pk end", () => {
     if (!joinedRoom || !isHostOf(sock.id, joinedRoom)) return;
@@ -4542,6 +4920,7 @@ io.on("connection", (sock) => {
       if (seatsNow[wantSeat - 1]) { sock.emit("guest request failed", { room: roomId, reason: "taken" }); return; }
       guestSeq[roomId] = (guestSeq[roomId] || 0) + 1;
       seatsNow[wantSeat - 1] = { seat: wantSeat, guestId: sock.id, name: name, seq: guestSeq[roomId], hostMuted: live.speakFree === false }; // v67: speak freely OFF ho to naya guest mute hoke baithe
+      bumpSeatJoins(roomId, name); // V109: guest participation (seat joins count)
       io.to(sock.id).emit("guest approved", { room: roomId, seat: wantSeat, hostId: live.hostId, muted: seatsNow[wantSeat - 1].hostMuted });
       broadcastSeats(roomId);
       emitChatToRoom(roomId, { room: roomId, name: "System", text: name + " sat on seat " + wantSeat });
@@ -4552,6 +4931,7 @@ io.on("connection", (sock) => {
     if (firstFree === -1) { sock.emit("guest request failed", { room: roomId, reason: "full" }); return; }
     guestSeq[roomId] = (guestSeq[roomId] || 0) + 1;
     seatsNow[firstFree] = { seat: firstFree + 1, guestId: sock.id, name: name, seq: guestSeq[roomId], hostMuted: live.speakFree === false }; // v67: speak freely OFF ho to naya guest mute hoke baithe
+    bumpSeatJoins(roomId, name); // V109: guest participation (seat joins count)
     io.to(sock.id).emit("guest approved", { room: roomId, seat: firstFree + 1, hostId: live.hostId, muted: seatsNow[firstFree].hostMuted });
     broadcastSeats(roomId);
     emitChatToRoom(roomId, { room: roomId, name: "System", text: name + " sat on seat " + (firstFree + 1) });
@@ -4571,6 +4951,7 @@ io.on("connection", (sock) => {
     if (idx === -1) { sock.emit("guest request failed", { room: roomId, reason: "full" }); return; }
     guestSeq[roomId] = (guestSeq[roomId] || 0) + 1;
     seats[idx] = { seat: idx + 1, guestId: guestId, name: name, seq: guestSeq[roomId], hostMuted: liveRooms[roomId].speakFree === false }; // v67: speak freely OFF ho to naya guest mute hoke baithe
+    bumpSeatJoins(roomId, name); // V109: guest participation (seat joins count)
     removeJoinRequest(roomId, guestId); // v67: approve hua — pending request khatam
     io.to(guestId).emit("guest approved", { room: roomId, seat: idx + 1, hostId: sock.id, muted: seats[idx].hostMuted });
     broadcastSeats(roomId);
@@ -4622,7 +5003,8 @@ io.on("connection", (sock) => {
     const seat = seatsFor(roomId).find((x) => x && x.guestId === guestId);
     if (!isHostOf(sock.id, roomId) && seat && isRoomAdminNameServer(liveRooms[roomId], seat.name)) { deny(sock, roomId, "guest kick"); return; } // v108: admin doosre admin ko kick nahi kar sakta
     removeJoinRequest(roomId, guestId); // v67: kick hua — pending request bhi khatam
-    if (freeGuestSeat(roomId, guestId)) { if (seat) kickFromRoom(roomId, seat.name); io.to(guestId).emit("guest removed", { room: roomId }); } // v34: kick = is live mein dobara nahi
+    if (liveRooms[roomId]) liveRooms[roomId].speakQueue = (liveRooms[roomId].speakQueue || []).filter(function(q){ return q.guestId !== guestId; }); // V109: kick hua — raise-hand queue se bhi hatayein
+    if (freeGuestSeat(roomId, guestId)) { if (seat) kickFromRoom(roomId, seat.name); roomModLog(roomId, "kick", (sock.data && sock.data.userName) || "", seat ? seat.name : guestId, { guestId: guestId }); io.to(guestId).emit("guest removed", { room: roomId }); } // v34: kick = is live mein dobara nahi
   });
 
   // v32: Kick viewer — room se nikaale, block NA kare (block alag option hai)
@@ -4636,6 +5018,7 @@ io.on("connection", (sock) => {
     if ((sock.data.userName || "").toLowerCase() === target.toLowerCase()) return; // v36: khud ko kick nahi
     if (!isHostOf(sock.id, roomId) && isRoomAdminNameServer(liveRooms[roomId], target)) { deny(sock, roomId, "kick viewer"); return; } // v108: admin doosre admin ko kick nahi kar sakta
     kickFromRoom(roomId, target); // v34: is live mein dobara nahi aa sakta
+    roomModLog(roomId, "kick", (sock.data && sock.data.userName) || "", target, {}); // V109: mod history
     for (const [, x] of io.sockets.sockets) {
       const sName = (x.data && x.data.userName) || "";
       if (sName && sName.toLowerCase() === target.toLowerCase() && x.rooms.has(roomId)) {
@@ -4676,6 +5059,8 @@ io.on("connection", (sock) => {
     if (!joinedRoom || !liveRooms[joinedRoom]) return;
     const seat = seatsFor(joinedRoom).find((x) => x && x.guestId === sock.id);
     if (!seat) return; // sirf seated guest
+    // V109: host-muted guest khud ko unmute NAHI kar sakta — server par block (raise-hand accept bhi explicit host-mute nahi kholta)
+    if (seat.hostMuted && data.muted === false) { io.to(sock.id).emit("guest mute", { room: joinedRoom, muted: true }); return; }
     seat.selfMuted = !!data.muted;
     broadcastSeats(joinedRoom);
   });
@@ -4699,8 +5084,221 @@ io.on("connection", (sock) => {
     if (!seat) return;
     if (!isH && isRoomAdminNameServer(liveRooms[joinedRoom], seat.name)) { deny(sock, joinedRoom, "guest mute"); return; } // v108: admin doosre admin ko mute nahi kar sakta
     seat.hostMuted = !!data.muted;
+    seat.mutedByHost = !!data.muted; // V109: explicit host/admin mute — raise-hand accept is ko nahi kholta
+    roomModLog(joinedRoom, data.muted ? "mute" : "unmute", (sock.data && sock.data.userName) || "", seat.name, { guestId: guestId }); // V109: mod history
     broadcastSeats(joinedRoom);
     io.to(guestId).emit("guest mute", { room: joinedRoom, muted: seat.hostMuted });
+  });
+
+  // ===== V109: Raise hand / speak-request queue — guest haath uthaye, host accept/reject kare =====
+  sock.on("raise hand", (data) => {
+    if (!data || typeof data !== "object") return;
+    const roomId = typeof data.room === "string" ? data.room : "";
+    const live = liveRooms[roomId];
+    if (!live || socketRoom[sock.id] !== roomId) return;
+    const name = cleanName(data.name) || (sock.data && sock.data.userName) || "Guest";
+    if (isKickedFromRoom(roomId, name) || roomHiddenFor(name, live.host)) { sock.emit("speak request failed", { room: roomId, reason: "blocked" }); return; }
+    live.speakQueue = live.speakQueue || [];
+    if (live.speakQueue.some(function(q){ return q.guestId === sock.id; })) return; // pehle se queue mein
+    live.speakQueue.push({ guestId: sock.id, name: name, time: Date.now() });
+    sock.emit("hand raised", { room: roomId });
+    broadcastSpeakQueue(roomId);
+  });
+  sock.on("cancel raise hand", (data) => {
+    if (!data || typeof data !== "object") return;
+    const roomId = typeof data.room === "string" ? data.room : "";
+    const live = liveRooms[roomId];
+    if (!live || socketRoom[sock.id] !== roomId) return;
+    live.speakQueue = (live.speakQueue || []).filter(function(q){ return q.guestId !== sock.id; });
+    sock.emit("hand lowered", { room: roomId });
+    broadcastSpeakQueue(roomId);
+  });
+  sock.on("speak accept", (data) => {
+    if (!data || typeof data !== "object") return;
+    const roomId = typeof data.room === "string" ? data.room : "";
+    const guestId = typeof data.guestId === "string" ? data.guestId : "";
+    if (!isHostOf(sock.id, roomId)) { deny(sock, roomId, "speak accept"); return; }
+    const live = liveRooms[roomId]; if (!live) return;
+    const q = (live.speakQueue || []).find(function(x){ return x.guestId === guestId; });
+    if (!q) return;
+    live.speakQueue = (live.speakQueue || []).filter(function(x){ return x.guestId !== guestId; });
+    const seats = seatsFor(roomId);
+    const seated = seats.find(function(x){ return x && x.guestId === guestId; });
+    const hostName = (sock.data && sock.data.userName) || live.host || "";
+    if (seated) { // pehle se seat par — mic permission: explicit host-mute nahi khulta, speak-free mute khulta hai
+      if (!seated.mutedByHost) seated.hostMuted = false;
+      broadcastSeats(roomId);
+      io.to(guestId).emit("speak accepted", { room: roomId, seat: seated.seat, muted: seated.hostMuted });
+      roomModLog(roomId, "speak_accept", hostName, q.name, { seat: seated.seat, muted: seated.hostMuted });
+    } else {
+      const idx = seats.findIndex(function(x){ return !x; });
+      if (idx === -1) { sock.emit("speak request failed", { room: roomId, reason: "full" }); broadcastSpeakQueue(roomId); return; }
+      guestSeq[roomId] = (guestSeq[roomId] || 0) + 1;
+      seats[idx] = { seat: idx + 1, guestId: guestId, name: q.name, seq: guestSeq[roomId], hostMuted: live.speakFree === false };
+      bumpSeatJoins(roomId, q.name); // V109: guest participation (seat joins count)
+      io.to(guestId).emit("guest approved", { room: roomId, seat: idx + 1, hostId: sock.id, muted: seats[idx].hostMuted });
+      io.to(guestId).emit("speak accepted", { room: roomId, seat: idx + 1, muted: seats[idx].hostMuted });
+      broadcastSeats(roomId);
+      emitChatToRoom(roomId, { room: roomId, name: "System", text: q.name + " sat on seat " + (idx + 1) });
+      roomModLog(roomId, "speak_accept", hostName, q.name, { seat: idx + 1 });
+    }
+    broadcastSpeakQueue(roomId);
+  });
+  sock.on("speak reject", (data) => {
+    if (!data || typeof data !== "object") return;
+    const roomId = typeof data.room === "string" ? data.room : "";
+    const guestId = typeof data.guestId === "string" ? data.guestId : "";
+    if (!isHostOf(sock.id, roomId)) { deny(sock, roomId, "speak reject"); return; }
+    const live = liveRooms[roomId]; if (!live) return;
+    const q = (live.speakQueue || []).find(function(x){ return x.guestId === guestId; });
+    if (!q) return;
+    live.speakQueue = (live.speakQueue || []).filter(function(x){ return x.guestId !== guestId; });
+    io.to(guestId).emit("speak rejected", { room: roomId });
+    roomModLog(roomId, "speak_reject", (sock.data && sock.data.userName) || live.host || "", q.name, {});
+    broadcastSpeakQueue(roomId);
+  });
+
+  // ===== V109: Games — host-controlled, server-authoritative =====
+  sock.on("tod start", (data) => {
+    if (!data || typeof data !== "object") return;
+    const roomId = typeof data.room === "string" ? data.room : "";
+    if (!isHostOf(sock.id, roomId)) { deny(sock, roomId, "tod start"); return; }
+    const live = liveRooms[roomId]; if (!live) return;
+    live.games = live.games || { tod: null, quiz: null, poll: null, quizScores: {}, quizRound: 0 };
+    const cands = [];
+    seatsFor(roomId).forEach(function(s){ if (s) cands.push({ guestId: s.guestId, name: s.name }); });
+    if (!cands.length) { // koi seated guest nahi — room ke viewers mein se chunein (host ke ilawa)
+      for (const [, x] of io.sockets.sockets) { if (x.rooms.has(roomId) && x.id !== live.hostId && (x.data && x.data.userName)) cands.push({ guestId: x.id, name: x.data.userName }); }
+    }
+    if (!cands.length) { sock.emit("game error", { room: roomId, game: "tod", reason: "no players" }); return; }
+    const pick = cands[Math.floor(Math.random() * cands.length)];
+    const type = data.type === "truth" || data.type === "dare" ? data.type : (Math.random() < 0.5 ? "truth" : "dare");
+    const list = TOD_PROMPTS[type];
+    const prompt = list[Math.floor(Math.random() * list.length)];
+    live.games.tod = { id: "tod_" + Date.now().toString(36), playerId: pick.guestId, player: pick.name, type: type, prompt: prompt, status: "active", startedAt: Date.now() };
+    io.to(roomId).emit("game tod", { room: roomId, tod: live.games.tod });
+    emitChatToRoom(roomId, { room: roomId, name: "System", text: "🎲 Truth or Dare: " + pick.name + " — " + type + "!" });
+  });
+  sock.on("tod answer", (data) => {
+    if (!data || typeof data !== "object") return;
+    const roomId = typeof data.room === "string" ? data.room : "";
+    const live = liveRooms[roomId]; if (!live || !live.games || !live.games.tod) return;
+    const tod = live.games.tod;
+    if (tod.status !== "active" || tod.playerId !== sock.id) return; // sirf chuna gaya player jawab de sakta hai
+    tod.status = data.answer === "passed" ? "passed" : "answered";
+    io.to(roomId).emit("game tod", { room: roomId, tod: tod });
+    emitChatToRoom(roomId, { room: roomId, name: "System", text: tod.player + (tod.status === "passed" ? " passed 🙈" : " answered ✅") });
+  });
+  sock.on("tod end", (data) => {
+    if (!data || typeof data !== "object") return;
+    const roomId = typeof data.room === "string" ? data.room : "";
+    if (!isHostOf(sock.id, roomId)) { deny(sock, roomId, "tod end"); return; }
+    const live = liveRooms[roomId]; if (!live || !live.games) return;
+    live.games.tod = null;
+    io.to(roomId).emit("game tod", { room: roomId, tod: null });
+  });
+  sock.on("quiz start", (data) => {
+    if (!data || typeof data !== "object") return;
+    const roomId = typeof data.room === "string" ? data.room : "";
+    if (!isHostOf(sock.id, roomId)) { deny(sock, roomId, "quiz start"); return; }
+    const live = liveRooms[roomId]; if (!live) return;
+    live.games = live.games || { tod: null, quiz: null, poll: null, quizScores: {}, quizRound: 0 };
+    if (live.games.quiz) { sock.emit("game error", { room: roomId, game: "quiz", reason: "already running" }); return; }
+    const qb = QUIZ_BANK[live.games.quizRound % QUIZ_BANK.length];
+    live.games.quizRound++;
+    live.games.quiz = { id: "quiz_" + Date.now().toString(36), question: qb.q, options: qb.options, correct: qb.correct, answers: {}, startedAt: Date.now() };
+    io.to(roomId).emit("quiz start", { room: roomId, id: live.games.quiz.id, question: qb.q, options: qb.options });
+  });
+  sock.on("quiz answer", (data) => {
+    if (!data || typeof data !== "object") return;
+    const roomId = typeof data.room === "string" ? data.room : "";
+    const live = liveRooms[roomId]; if (!live || !live.games || !live.games.quiz) return;
+    if (socketRoom[sock.id] !== roomId) return;
+    const quiz = live.games.quiz;
+    const opt = parseInt(data.option, 10);
+    if (isNaN(opt) || opt < 0 || opt >= quiz.options.length) return;
+    if (quiz.answers[sock.id]) return; // ek dafa jawab — dobara nahi
+    quiz.answers[sock.id] = { name: (sock.data && sock.data.userName) || "Guest", option: opt };
+    const counts = quiz.options.map(function(){ return 0; });
+    Object.keys(quiz.answers).forEach(function(k){ counts[quiz.answers[k].option]++; });
+    io.to(roomId).emit("quiz update", { room: roomId, id: quiz.id, counts: counts, answered: Object.keys(quiz.answers).length });
+  });
+  sock.on("quiz end", (data) => {
+    if (!data || typeof data !== "object") return;
+    const roomId = typeof data.room === "string" ? data.room : "";
+    if (!isHostOf(sock.id, roomId)) { deny(sock, roomId, "quiz end"); return; }
+    const live = liveRooms[roomId]; if (!live || !live.games || !live.games.quiz) return;
+    const quiz = live.games.quiz;
+    const counts = quiz.options.map(function(){ return 0; });
+    const scorers = [];
+    Object.keys(quiz.answers).forEach(function(k){ const a = quiz.answers[k]; counts[a.option]++; if (a.option === quiz.correct) scorers.push(a.name); });
+    live.games.quizScores = live.games.quizScores || {};
+    scorers.forEach(function(n){ live.games.quizScores[n] = (live.games.quizScores[n] || 0) + 10; });
+    io.to(roomId).emit("quiz result", { room: roomId, id: quiz.id, question: quiz.question, options: quiz.options, correct: quiz.correct, counts: counts, scorers: scorers, scores: live.games.quizScores });
+    live.games.quiz = null;
+  });
+  sock.on("poll create", (data) => {
+    if (!data || typeof data !== "object") return;
+    const roomId = typeof data.room === "string" ? data.room : "";
+    if (!isHostOf(sock.id, roomId)) { deny(sock, roomId, "poll create"); return; }
+    const live = liveRooms[roomId]; if (!live) return;
+    live.games = live.games || { tod: null, quiz: null, poll: null, quizScores: {}, quizRound: 0 };
+    if (live.games.poll && live.games.poll.status === "open") { sock.emit("game error", { room: roomId, game: "poll", reason: "already running" }); return; }
+    const q = typeof data.question === "string" ? data.question.trim().slice(0, 120) : "";
+    const opts = Array.isArray(data.options) ? data.options.filter(function(o){ return typeof o === "string" && o.trim(); }).slice(0, 4).map(function(o){ return o.trim().slice(0, 40); }) : [];
+    if (!q || opts.length < 2) { sock.emit("game error", { room: roomId, game: "poll", reason: "need question + 2 options" }); return; }
+    live.games.poll = { id: "poll_" + Date.now().toString(36), question: q, options: opts, votes: {}, status: "open", startedAt: Date.now() };
+    io.to(roomId).emit("poll start", { room: roomId, id: live.games.poll.id, question: q, options: opts, counts: pollCounts(live.games.poll), total: 0 });
+  });
+  sock.on("poll vote", (data) => {
+    if (!data || typeof data !== "object") return;
+    const roomId = typeof data.room === "string" ? data.room : "";
+    const live = liveRooms[roomId]; if (!live || !live.games || !live.games.poll || live.games.poll.status !== "open") return;
+    if (socketRoom[sock.id] !== roomId) return;
+    const poll = live.games.poll;
+    const opt = parseInt(data.option, 10);
+    if (isNaN(opt) || opt < 0 || opt >= poll.options.length) return;
+    if (poll.votes[sock.id] !== undefined) { sock.emit("poll update", { room: roomId, id: poll.id, counts: pollCounts(poll), total: Object.keys(poll.votes).length }); return; } // ek vote — dobara nahi
+    poll.votes[sock.id] = opt;
+    io.to(roomId).emit("poll update", { room: roomId, id: poll.id, counts: pollCounts(poll), total: Object.keys(poll.votes).length });
+  });
+  sock.on("poll close", (data) => {
+    if (!data || typeof data !== "object") return;
+    const roomId = typeof data.room === "string" ? data.room : "";
+    if (!isHostOf(sock.id, roomId)) { deny(sock, roomId, "poll close"); return; }
+    const live = liveRooms[roomId]; if (!live || !live.games || !live.games.poll) return;
+    const poll = live.games.poll;
+    poll.status = "closed";
+    const counts = pollCounts(poll);
+    let winner = 0; counts.forEach(function(c, i){ if (c > counts[winner]) winner = i; });
+    io.to(roomId).emit("poll result", { room: roomId, id: poll.id, question: poll.question, options: poll.options, counts: counts, total: Object.keys(poll.votes).length, winner: winner });
+    live.games.poll = null;
+  });
+
+  // ===== V109: Room rules / slow mode / moderator actions history =====
+  sock.on("room rules", (data) => {
+    if (!data || typeof data !== "object") return;
+    const roomId = typeof data.room === "string" ? data.room : "";
+    if (!isHostOf(sock.id, roomId)) { deny(sock, roomId, "room rules"); return; }
+    const live = liveRooms[roomId]; if (!live) return;
+    live.roomRules = typeof data.rules === "string" ? data.rules.slice(0, 500) : "";
+    io.to(roomId).emit("room rules", { room: roomId, rules: live.roomRules });
+  });
+  sock.on("slow mode", (data) => {
+    if (!data || typeof data !== "object") return;
+    const roomId = typeof data.room === "string" ? data.room : "";
+    if (!isHostOf(sock.id, roomId)) { deny(sock, roomId, "slow mode"); return; }
+    const live = liveRooms[roomId]; if (!live) return;
+    const v = parseInt(data.seconds, 10);
+    live.slowMode = [0, 5, 10, 30].indexOf(v) !== -1 ? v : 0;
+    io.to(roomId).emit("slow mode", { room: roomId, seconds: live.slowMode });
+  });
+  sock.on("mod history", (data) => {
+    if (!data || typeof data !== "object") return;
+    const roomId = typeof data.room === "string" ? data.room : "";
+    if (!liveRooms[roomId]) return;
+    if (!isHostOf(sock.id, roomId) && !isRoomAdmin(sock, roomId)) { deny(sock, roomId, "mod history"); return; }
+    sock.emit("mod history", { room: roomId, history: roomModHistory[roomId] || [] });
   });
 
   // ---- v20: Guest media signalling — guest offer karta hai, host answer deta hai ----
@@ -4769,6 +5367,7 @@ io.on("connection", (sock) => {
     const hostName = liveRooms[roomId].host;
     if (!hostName || hostName.toLowerCase() === target.toLowerCase()) return;
     if (!addBlock(hostName, target)) return;
+    roomModLog(roomId, "block", (sock.data && sock.data.userName) || "", target, {}); // V109: mod history
     for (const [, s] of io.sockets.sockets) {
       const sName = (s.data && s.data.userName) || "";
       if (sName && sName.toLowerCase() === target.toLowerCase() && s.rooms.has(roomId)) {
