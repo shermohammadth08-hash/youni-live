@@ -46,6 +46,8 @@ const { Server } = require("socket.io");
 // mein code screen par dikhaya jata hai (sirf dev ke liye — production mein provider set karein).
 let nodemailer = null;
 try { nodemailer = require("nodemailer"); } catch (e) { nodemailer = null; }
+let firebaseAdmin = null;
+try { firebaseAdmin = require("firebase-admin"); } catch (e) { firebaseAdmin = null; } // V99: FCM Admin SDK — optional; push band rehta hai jab tak install + config na ho
 // V76-new: Admin Panel ka owner — SIRF is email wala account admin hai. Railway variable OWNER_EMAIL se badal sakte hain.
 const OWNER_EMAIL = (process.env.OWNER_EMAIL || "younusthaheem07@gmail.com").toLowerCase();
 // V76-new: Google Sign-In ke liye Google Cloud OAuth Client ID (Railway variable GOOGLE_CLIENT_ID).
@@ -474,7 +476,7 @@ function validateSettingsSection(section, values){
 }
 function publicAppConfig(){
   const s = appSettingsCache;
-  return { appName: s.general.appName, description: s.general.description, logoUrl: s.general.logoUrl, supportEmail: s.general.supportEmail, website: s.general.website, socials: s.general.socials, helpCenterUrl: s.support.helpCenterUrl, reportContact: s.support.reportContact, supportSocials: s.support.socials, faq: s.support.faq, maintenance: maintenanceInfo(), version: { latest: s.version.latest, minimum: s.version.minimum, announcement: s.version.announcement, updateUrl: s.version.updateUrl, forceUpdate: !!s.version.forceUpdate }, features: s.features };
+  return { appName: s.general.appName, description: s.general.description, logoUrl: s.general.logoUrl, supportEmail: s.general.supportEmail, website: s.general.website, socials: s.general.socials, helpCenterUrl: s.support.helpCenterUrl, reportContact: s.support.reportContact, supportSocials: s.support.socials, faq: s.support.faq, maintenance: maintenanceInfo(), version: { latest: s.version.latest, minimum: s.version.minimum, announcement: s.version.announcement, updateUrl: s.version.updateUrl, forceUpdate: !!s.version.forceUpdate }, features: s.features, firebase: firebaseWebConfig() }; // V99: public web config only — service account kabhi nahi
 }
 function handleAppConfig(req, res){ sendJSON(res, 200, { ok: true, config: publicAppConfig() }); }
 function handleGetLegal(req, res){
@@ -667,41 +669,76 @@ function resolveNotificationAudience(audience, users){
 }
 // V96: campaign deliver karein — idempotent (campaignId+user ki entry pehle se ho to dobara nahi likhte).
 // Recipients 100 ke chunks mein likhe jate hain (har chunk par ek save) taake bulk send app ko block na kare.
-function deliverNotificationCampaign(camp){
+async function deliverNotificationCampaign(camp){
   if (!camp || !camp.id) return null;
   const users = loadUsers();
   const res = resolveNotificationAudience(camp.audience, users);
-  const have = {};
-  notifInboxCache.forEach(function(e){ if (e && e.campaignId === camp.id) have[String(e.user).toLowerCase()] = true; });
-  const missing = res.recipients.filter(function(k){ return !have[k.toLowerCase()]; });
-  const CHUNK = 100;
-  for (let i = 0; i < missing.length; i += CHUNK) {
-    const chunk = missing.slice(i, i + CHUNK);
-    chunk.forEach(function(k){
-      notifInboxCache.push({ id: ntfiId(), campaignId: camp.id, user: k, title: camp.title, message: camp.message, category: camp.category, image: camp.image || "", actionLabel: camp.actionLabel || "", actionLink: camp.actionLink || "", status: "sent", createdAt: Date.now(), readAt: null });
-    });
-    if (notifInboxCache.length > 5000) notifInboxCache.splice(0, notifInboxCache.length - 5000);
-    saveNotifInbox(notifInboxCache);
+  const delivery = camp.delivery || "inapp"; // V99: inapp | push | both (default inapp — purani campaigns)
+  const wantInApp = delivery === "inapp" || delivery === "both";
+  const wantPush = (delivery === "push" || delivery === "both") && pushConfigured();
+  // (a) In-app block — V96 jaisa hi, sirf tab chalta hai jab delivery mein in-app ho.
+  let deliveredInApp = 0;
+  if (wantInApp) {
+    const have = {};
+    notifInboxCache.forEach(function(e){ if (e && e.campaignId === camp.id) have[String(e.user).toLowerCase()] = true; });
+    const missing = res.recipients.filter(function(k){ return !have[k.toLowerCase()]; });
+    const CHUNK = 100;
+    for (let i = 0; i < missing.length; i += CHUNK) {
+      const chunk = missing.slice(i, i + CHUNK);
+      chunk.forEach(function(k){
+        notifInboxCache.push({ id: ntfiId(), campaignId: camp.id, user: k, title: camp.title, message: camp.message, category: camp.category, image: camp.image || "", actionLabel: camp.actionLabel || "", actionLink: camp.actionLink || "", status: "sent", createdAt: Date.now(), readAt: null });
+      });
+      if (notifInboxCache.length > 5000) notifInboxCache.splice(0, notifInboxCache.length - 5000);
+      saveNotifInbox(notifInboxCache);
+    }
+    deliveredInApp = res.recipients.length; // jo recipients resolve hue, sab ko entry mili (missing + pehle wali)
   }
-  const delivered = res.recipients.length; // jo recipients resolve hue, sab ko entry mili (missing + pehle wali)
+  // (b) Push block — V99, ALAG try/catch: push fail ho to in-app kabhi nahi tootta.
+  let pushEligible = 0, pushInvalidRemoved = 0;
+  let pushFailedTokens = [];
+  if (wantPush) {
+    try {
+      const allTokens = pushTokensForUsers(res.recipients);
+      pushEligible = allTokens.length;
+      const alreadySent = {};
+      (camp.pushSentTokens || []).forEach(function(t){ alreadySent[t] = true; });
+      const toSend = allTokens.map(function(t){ return t.token; }).filter(function(t){ return !alreadySent[t]; });
+      const pr = await sendPushMulticast(toSend, camp);
+      (pr.sentTokens || []).forEach(function(t){ if (!alreadySent[t]) { (camp.pushSentTokens = camp.pushSentTokens || []).push(t); alreadySent[t] = true; } });
+      pushFailedTokens = pr.failedTokens || [];
+      pushInvalidRemoved = pr.invalidRemoved || 0;
+    } catch (e) { console.error("V99: push block failed (in-app safe):", e.message); }
+  }
+  const pushSentTotal = (camp.pushSentTokens || []).length;
+  camp.pushEligible = pushEligible;
+  camp.pushSent = pushSentTotal;
+  camp.pushFailed = pushFailedTokens.length;
+  camp.pushFailedTokens = pushFailedTokens;
+  camp.pushInvalidRemoved = (camp.pushInvalidRemoved || 0) + pushInvalidRemoved;
   const failed = res.unresolved.length;
-  camp.recipientCount = delivered;
-  camp.deliveredCount = delivered;
+  camp.recipientCount = res.recipients.length;
+  camp.deliveredCount = deliveredInApp;
   camp.failedCount = failed;
   camp.skippedBanned = res.skippedBanned;
   camp.skippedOptOut = res.skippedOptOut;
   camp.skippedDeactivated = res.skippedDeactivated;
   camp.sentAt = new Date().toISOString();
-  if (delivered === 0) camp.status = "failed";
-  else if (failed > 0) camp.status = "partially-failed";
-  else camp.status = "sent";
+  if (delivery === "inapp") { // V96 semantics byte-identical
+    if (deliveredInApp === 0) camp.status = "failed";
+    else if (failed > 0) camp.status = "partially-failed";
+    else camp.status = "sent";
+  } else { // V99: push/both — "Accepted by FCM" provider acceptance hai, confirmed device delivery nahi
+    if (deliveredInApp === 0 && pushSentTotal === 0) camp.status = "failed";
+    else if (camp.pushFailed > 0) camp.status = "partially-failed";
+    else camp.status = "sent";
+  }
   if (notifCampaignsCache.length > 5000) notifCampaignsCache.splice(0, notifCampaignsCache.length - 5000);
   saveNotifCampaigns(notifCampaignsCache);
   return camp;
 }
 // V96: scheduled campaigns ka processor — har 60s tick (room EXP wala pattern).
 // Claim pehle (status "processing" + save), phir deliver — dobara tick aaye to bhi duplicate nahi.
-function processDueNotifications(){
+async function processDueNotifications(){
   try {
     const now = Date.now();
     let due = notifCampaignsCache.filter(function(c){
@@ -710,12 +747,12 @@ function processDueNotifications(){
       if (c.status === "processing") return true; // crash ke baad reh gaya — resume (idempotent)
       return false;
     });
-    due.forEach(function(c){
+    for (const c of due) {
       c.status = "processing";
       saveNotifCampaigns(notifCampaignsCache);
-      deliverNotificationCampaign(c);
-      try { logModeration("notification_send", "system", c.id, "notification", "", { title: c.title, delivered: c.deliveredCount, failed: c.failedCount }); } catch (e) {}
-    });
+      await deliverNotificationCampaign(c);
+      try { logModeration("notification_send", "system", c.id, "notification", "", { title: c.title, delivered: c.deliveredCount, failed: c.failedCount, pushEligible: c.pushEligible || 0, pushSent: c.pushSent || 0, pushFailed: c.pushFailed || 0 }); } catch (e) {}
+    }
     return due.length;
   } catch (e) { console.error("processDueNotifications failed:", e.message); return 0; }
 }
@@ -728,7 +765,8 @@ function recoverNotifications(){
     notifCampaignsCache.forEach(function(c){
       if (!c || c.status !== "processing") return;
       const sent = notifInboxCache.filter(function(e){ return e && e.campaignId === c.id; }).length;
-      if (sent === 0) { c.status = "scheduled"; changed = true; }
+      const pushSent = (c.pushSentTokens || []).length;
+      if (sent === 0 && pushSent === 0) { c.status = "scheduled"; changed = true; } // V99: push bhi 0 ho to hi wapas scheduled — warna resume (missing tokens only)
     });
     if (changed) saveNotifCampaigns(notifCampaignsCache);
   } catch (e) { console.error("recoverNotifications failed:", e.message); }
@@ -745,7 +783,7 @@ function notifRateLimited(email){
   return false;
 }
 function notifCampaignPublic(c){
-  return { id: c.id, title: c.title, message: c.message, category: c.category, categoryLabel: NOTIF_CATEGORIES[c.category] || c.category, image: c.image || "", actionLabel: c.actionLabel || "", actionLink: c.actionLink || "", audience: c.audience || { type: "all" }, status: c.status, recipientCount: (typeof c.recipientCount === "number" ? c.recipientCount : null), deliveredCount: c.deliveredCount || 0, failedCount: c.failedCount || 0, skippedBanned: c.skippedBanned || 0, skippedOptOut: c.skippedOptOut || 0, skippedDeactivated: c.skippedDeactivated || 0, readCount: c.readCount || 0, createdBy: c.createdBy || "", createdAt: c.createdAt || "", scheduledAt: c.scheduledAt || "", scheduledTz: c.scheduledTz || "", sentAt: c.sentAt || "" };
+  return { id: c.id, title: c.title, message: c.message, category: c.category, categoryLabel: NOTIF_CATEGORIES[c.category] || c.category, image: c.image || "", actionLabel: c.actionLabel || "", actionLink: c.actionLink || "", audience: c.audience || { type: "all" }, status: c.status, recipientCount: (typeof c.recipientCount === "number" ? c.recipientCount : null), deliveredCount: c.deliveredCount || 0, failedCount: c.failedCount || 0, skippedBanned: c.skippedBanned || 0, skippedOptOut: c.skippedOptOut || 0, skippedDeactivated: c.skippedDeactivated || 0, readCount: c.readCount || 0, createdBy: c.createdBy || "", createdAt: c.createdAt || "", scheduledAt: c.scheduledAt || "", scheduledTz: c.scheduledTz || "", sentAt: c.sentAt || "", delivery: c.delivery || "inapp", pushEligible: c.pushEligible || 0, pushSent: c.pushSent || 0, pushFailed: c.pushFailed || 0, pushInvalidRemoved: c.pushInvalidRemoved || 0 }; // V99: push counts (default 0 — purani campaigns)
 }
 function handleAdminNotifPreview(data, res){
   const session = requireAdminToken(null, data, res);
@@ -753,14 +791,17 @@ function handleAdminNotifPreview(data, res){
   if (!featureOn("notifications")) return sendJSON(res, 503, { ok: false, error: "Notifications are turned off by the admin — no new announcements.", featureOff: "notifications" }); // V97
   const audience = (data && data.audience && typeof data.audience === "object") ? data.audience : { type: "all" };
   const r = resolveNotificationAudience(audience, loadUsers());
-  sendJSON(res, 200, { ok: true, count: r.recipients.length, skippedBanned: r.skippedBanned, skippedOptOut: r.skippedOptOut, skippedDeactivated: r.skippedDeactivated, totalUsers: r.totalUsers, unresolved: r.unresolved });
+  sendJSON(res, 200, { ok: true, count: r.recipients.length, skippedBanned: r.skippedBanned, skippedOptOut: r.skippedOptOut, skippedDeactivated: r.skippedDeactivated, totalUsers: r.totalUsers, unresolved: r.unresolved, pushDevices: countPushTokensForUsers(r.recipients), pushEnabled: pushConfigured() }); // V99
 }
-function handleAdminNotifCreate(data, res){
+async function handleAdminNotifCreate(data, res){
   const session = requireAdminToken(null, data, res);
   if (!session) return;
   if (!featureOn("notifications")) return sendJSON(res, 503, { ok: false, error: "Notifications are turned off by the admin — no new announcements.", featureOff: "notifications" }); // V97
   const err = validateNotifContent(data || {});
   if (err) return sendJSON(res, 400, { ok: false, error: err });
+  const delivery = (data && typeof data.delivery === "string") ? data.delivery.trim().toLowerCase() : "inapp";
+  if (["inapp", "push", "both"].indexOf(delivery) === -1) return sendJSON(res, 400, { ok: false, error: "Delivery must be in-app, push, or both." });
+  if ((delivery === "push" || delivery === "both") && !pushConfigured()) return sendJSON(res, 400, { ok: false, error: "Push is not configured yet — set the Firebase variables on Railway (FIREBASE_SERVICE_ACCOUNT + web config). See the V99 README." }); // V99: push campaign kabhi khamoshi se ghayab na ho
   const mode = data.mode === "schedule" ? "schedule" : "now";
   const audience = (data.audience && typeof data.audience === "object") ? data.audience : { type: "all" };
   const audType = ["all", "active", "inactive", "vip", "non-vip", "level", "specific"].indexOf(audience.type) !== -1 ? audience.type : "all";
@@ -798,6 +839,7 @@ function handleAdminNotifCreate(data, res){
     actionLink: (typeof data.actionLink === "string" ? data.actionLink.trim() : ""),
     audience: { type: audType, ids: (audType === "specific" ? (Array.isArray(audience.ids) ? audience.ids.map(function(x){ return String(x || "").trim(); }).filter(function(x){ return !!x; }) : []) : undefined), levelMin: (audType === "level" ? parseInt(audience.levelMin, 10) : undefined), levelMax: (audType === "level" ? parseInt(audience.levelMax, 10) : undefined) },
     status: (mode === "schedule" ? "scheduled" : "processing"),
+    delivery: delivery, pushEligible: 0, pushSent: 0, pushFailed: 0, pushInvalidRemoved: 0, pushSentTokens: [], pushFailedTokens: [], // V99
     recipientCount: (mode === "schedule" ? preview.recipients.length : 0), deliveredCount: 0, failedCount: 0,
     skippedBanned: preview.skippedBanned, skippedOptOut: preview.skippedOptOut, skippedDeactivated: preview.skippedDeactivated,
     readCount: 0, createdBy: session.email, createdAt: new Date().toISOString(),
@@ -809,8 +851,8 @@ function handleAdminNotifCreate(data, res){
   if (!saveNotifCampaigns(notifCampaignsCache)) return sendJSON(res, 500, { ok: false, error: "Could not be saved — please try again." });
   logModeration(mode === "schedule" ? "notification_schedule" : "notification_create", session.email, camp.id, "notification", "", { title: camp.title, category: camp.category, audience: camp.audience, scheduledAt: scheduledAt });
   if (mode === "now") {
-    deliverNotificationCampaign(camp);
-    logModeration("notification_send", session.email, camp.id, "notification", "", { title: camp.title, delivered: camp.deliveredCount, failed: camp.failedCount });
+    try { await deliverNotificationCampaign(camp); } catch (e) { console.error("V99: deliver failed (campaign kept as processing):", e.message); }
+    logModeration("notification_send", session.email, camp.id, "notification", "", { title: camp.title, delivered: camp.deliveredCount, failed: camp.failedCount, pushEligible: camp.pushEligible || 0, pushSent: camp.pushSent || 0, pushFailed: camp.pushFailed || 0 });
   }
   sendJSON(res, 200, { ok: true, campaign: notifCampaignPublic(camp) });
 }
@@ -856,7 +898,7 @@ function handleAdminNotifCancel(data, res){
   logModeration("notification_cancel", session.email, c.id, "notification", "", { title: c.title });
   sendJSON(res, 200, { ok: true, campaign: notifCampaignPublic(c) });
 }
-function handleAdminNotifRetry(data, res){
+async function handleAdminNotifRetry(data, res){
   const session = requireAdminToken(null, data, res);
   if (!session) return;
   const id = typeof data.id === "string" ? data.id.trim() : "";
@@ -865,8 +907,8 @@ function handleAdminNotifRetry(data, res){
   if (c.status !== "failed" && c.status !== "partially-failed") return sendJSON(res, 400, { ok: false, error: "Only a failed or partially-failed notification can be retried." });
   c.status = "processing";
   saveNotifCampaigns(notifCampaignsCache);
-  deliverNotificationCampaign(c);
-  logModeration("notification_retry", session.email, c.id, "notification", "", { title: c.title, delivered: c.deliveredCount, failed: c.failedCount });
+  try { await deliverNotificationCampaign(c); } catch (e) { console.error("V99: retry deliver failed:", e.message); }
+  logModeration("notification_retry", session.email, c.id, "notification", "", { title: c.title, delivered: c.deliveredCount, failed: c.failedCount, pushSent: c.pushSent || 0, pushFailed: c.pushFailed || 0 });
   sendJSON(res, 200, { ok: true, campaign: notifCampaignPublic(c) });
 }
 function handleAdminNotifAnalytics(req, res){
@@ -894,9 +936,14 @@ function handleAdminNotifAnalytics(req, res){
   const monthlyMap = {};
   inbox.forEach(function(e){ const k = new Date(e.createdAt || 0).toISOString().slice(0, 7); if (!monthlyMap[k]) monthlyMap[k] = { month: k, sent: 0, read: 0 }; monthlyMap[k].sent++; if (e.status === "read") monthlyMap[k].read++; });
   const monthly = Object.keys(monthlyMap).sort().slice(-12).map(function(k){ return monthlyMap[k]; });
+  const pushEligible = camps.reduce(function(s, c){ return s + (c.pushEligible || 0); }, 0);
+  const pushSent = camps.reduce(function(s, c){ return s + (c.pushSent || 0); }, 0);
+  const pushFailed = camps.reduce(function(s, c){ return s + (c.pushFailed || 0); }, 0);
+  const pushInvalidRemoved = camps.reduce(function(s, c){ return s + (c.pushInvalidRemoved || 0); }, 0);
   sendJSON(res, 200, { ok: true, analytics: {
     totalCampaigns: camps.length, totalTargeted: targeted, delivered: delivered, failed: failed,
     read: read, unread: delivered - read, readRate: delivered > 0 ? Math.round(read / delivered * 1000) / 10 : 0,
+    pushEligible: pushEligible, pushSent: pushSent, pushFailed: pushFailed, pushInvalidRemoved: pushInvalidRemoved, pushEnabled: pushConfigured(),
     daily: daily, weekly: weekly, monthly: monthly
   }});
 }
@@ -949,6 +996,150 @@ function handleNotifUnreadCount(req, res){
   if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name." });
   const unread = notifInboxCache.filter(function(e){ return e && String(e.user).toLowerCase() === key.toLowerCase() && e.status !== "read"; }).length;
   sendJSON(res, 200, { ok: true, unread: unread });
+}
+
+// ===== V99: FCM Push Notifications — WEB/PWA ONLY (native APK WebView mein web push nahi chalta) =====
+// Server kabhi bhi service-account key ya device token log/return nahi karta. Push band ho to
+// in-app system bilkul waisa hi chalta hai jaisa V96 mein tha — koi feature nahi tootta.
+const PUSH_TOKENS_FILE = path.join(DATA_DIR, "push-tokens.json");
+const PUSH_MAX_PER_USER = 10;
+const PUSH_MAX_TOKENS = 5000;
+function loadPushTokens(){ try { const s = JSON.parse(fs.readFileSync(PUSH_TOKENS_FILE, "utf8")); return Array.isArray(s) ? s : []; } catch (e) { return []; } }
+function savePushTokens(list){ try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(PUSH_TOKENS_FILE, JSON.stringify(list, null, 2)); return true; } catch (e) { console.error("push-tokens.json save nahi hua:", e.message); return false; } }
+let pushTokensCache = loadPushTokens();
+if (!fs.existsSync(PUSH_TOKENS_FILE)) savePushTokens(pushTokensCache);
+let pushAdminState = { enabled: false, error: "not configured" };
+function initFirebaseAdmin(){
+  if (!firebaseAdmin) { pushAdminState = { enabled: false, error: "firebase-admin not installed" }; console.log("V99: FCM push NOT configured — firebase-admin is not installed (run npm install)."); return; }
+  const raw = (process.env.FIREBASE_SERVICE_ACCOUNT || "").trim();
+  if (!raw) { pushAdminState = { enabled: false, error: "FIREBASE_SERVICE_ACCOUNT is not set" }; console.log("V99: FCM push NOT configured — FIREBASE_SERVICE_ACCOUNT is not set (in-app notifications still work)."); return; }
+  let sa = null;
+  try { sa = JSON.parse(raw); } catch (e) { pushAdminState = { enabled: false, error: "FIREBASE_SERVICE_ACCOUNT is not valid JSON" }; console.log("V99: FCM push NOT configured — FIREBASE_SERVICE_ACCOUNT is not valid JSON."); return; }
+  if (!sa || typeof sa !== "object" || !sa.private_key || !sa.client_email || !sa.project_id) { pushAdminState = { enabled: false, error: "FIREBASE_SERVICE_ACCOUNT is missing project_id / client_email / private_key" }; console.log("V99: FCM push NOT configured — service account is missing required fields."); return; }
+  try {
+    if (!firebaseAdmin.apps || firebaseAdmin.apps.length === 0) firebaseAdmin.initializeApp({ credential: firebaseAdmin.credential.cert(sa) });
+    pushAdminState = { enabled: true, error: "" };
+    console.log("V99: FCM push configured (project: " + sa.project_id + ").");
+  } catch (e) { pushAdminState = { enabled: false, error: "Firebase init failed" }; console.log("V99: FCM push NOT configured — Firebase init failed:", e.message); }
+}
+function pushConfigured(){ return !!(pushAdminState && pushAdminState.enabled && firebaseAdmin); }
+function firebaseWebConfig(){
+  const apiKey = (process.env.FIREBASE_WEB_API_KEY || "").trim();
+  const projectId = (process.env.FIREBASE_WEB_PROJECT_ID || "").trim();
+  const messagingSenderId = (process.env.FIREBASE_WEB_MESSAGING_SENDER_ID || "").trim();
+  const appId = (process.env.FIREBASE_WEB_APP_ID || "").trim();
+  const vapidKey = (process.env.FIREBASE_WEB_VAPID_KEY || "").trim();
+  if (!apiKey || !projectId || !messagingSenderId || !appId || !vapidKey) return null;
+  return { apiKey: apiKey, authDomain: (process.env.FIREBASE_WEB_AUTH_DOMAIN || "").trim(), projectId: projectId, messagingSenderId: messagingSenderId, appId: appId, vapidKey: vapidKey, pushEnabled: pushConfigured() };
+}
+initFirebaseAdmin();
+function withTimeout(promise, ms){
+  return new Promise(function(resolve, reject){
+    const t = setTimeout(function(){ reject(new Error("push send timed out")); }, ms);
+    if (t.unref) t.unref();
+    promise.then(function(v){ clearTimeout(t); resolve(v); }, function(e){ clearTimeout(t); reject(e); });
+  });
+}
+function pushTokensForUsers(recipientKeys){
+  const want = {};
+  (recipientKeys || []).forEach(function(k){ want[String(k).toLowerCase()] = true; });
+  return pushTokensCache.filter(function(t){ return t && t.token && want[String(t.user || "").toLowerCase()]; }).map(function(t){ return { token: t.token, user: t.user }; });
+}
+function countPushTokensForUsers(recipientKeys){ return pushTokensForUsers(recipientKeys).length; }
+function removePushTokens(tokens){
+  const drop = {};
+  (tokens || []).forEach(function(t){ drop[t] = true; });
+  const before = pushTokensCache.length;
+  pushTokensCache = pushTokensCache.filter(function(t){ return !(t && drop[t.token]); });
+  if (pushTokensCache.length !== before) savePushTokens(pushTokensCache);
+  return before - pushTokensCache.length;
+}
+const PUSH_INVALID_CODES = { "messaging/registration-token-not-registered": 1, "messaging/invalid-registration-token": 1, "messaging/invalid-argument": 1 };
+async function sendPushMulticast(tokens, camp){
+  const out = { sentTokens: [], failedTokens: [], invalidRemoved: 0 };
+  if (!tokens || !tokens.length) return out;
+  if (!pushConfigured()) return out;
+  let messaging = null;
+  try { messaging = firebaseAdmin.messaging(); } catch (e) { out.failedTokens = tokens.slice(); return out; }
+  const title = camp.title || "Chai Live";
+  const body = camp.message || "";
+  const link = typeof camp.actionLink === "string" ? camp.actionLink.trim() : "";
+  const msgBase = {
+    notification: { title: title, body: body },
+    data: { campaignId: String(camp.id || ""), category: String(camp.category || ""), actionLink: link },
+    webpush: { notification: { icon: "/icon-192.png", badge: "/icon-192.png", tag: String(camp.id || "chai-live") } }
+  };
+  if (camp.image && typeof camp.image === "string" && camp.image.indexOf("https://") === 0) msgBase.notification.image = camp.image;
+  if (link.indexOf("https://") === 0) msgBase.webpush.fcm_options = { link: link };
+  const toRemove = [];
+  for (let i = 0; i < tokens.length; i += 500) {
+    const chunk = tokens.slice(i, i + 500);
+    let resp = null;
+    try { resp = await withTimeout(messaging.sendEachForMulticast(Object.assign({ tokens: chunk }, msgBase)), 45000); }
+    catch (e) { chunk.forEach(function(t){ out.failedTokens.push(t); }); continue; }
+    const responses = (resp && Array.isArray(resp.responses)) ? resp.responses : [];
+    chunk.forEach(function(tok, idx){
+      const r = responses[idx];
+      if (r && r.success) { out.sentTokens.push(tok); return; }
+      const code = (r && r.error && r.error.code) || "";
+      if (PUSH_INVALID_CODES[code]) { toRemove.push(tok); return; }
+      out.failedTokens.push(tok);
+    });
+  }
+  if (toRemove.length) out.invalidRemoved = removePushTokens(toRemove);
+  return out;
+}
+function handlePushRegister(data, res){
+  const name = cleanName(data && data.name);
+  const token = (data && typeof data.token === "string") ? data.token.trim() : "";
+  if (!name) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
+  if (!token || token.length > 2000) return sendJSON(res, 400, { ok: false, error: "Invalid device token." });
+  const users = loadUsers();
+  const key = findUserKey(users, name);
+  if (!key) return sendJSON(res, 404, { ok: false, error: "No account with this name — please sign up first." });
+  const label = (data && typeof data.label === "string") ? data.label.trim().slice(0, 100) : "";
+  const now = Date.now();
+  const existing = pushTokensCache.find(function(t){ return t && t.token === token; });
+  if (existing) { existing.user = key; existing.label = label || existing.label || ""; existing.lastSeenAt = now; }
+  else {
+    pushTokensCache.push({ token: token, user: key, platform: "web", label: label, createdAt: now, lastSeenAt: now });
+    if (pushTokensCache.length > PUSH_MAX_TOKENS) pushTokensCache.splice(0, pushTokensCache.length - PUSH_MAX_TOKENS);
+    const mine = pushTokensCache.filter(function(t){ return t && String(t.user).toLowerCase() === key.toLowerCase(); }).sort(function(a, b){ return (a.createdAt || 0) - (b.createdAt || 0); });
+    if (mine.length > PUSH_MAX_PER_USER) { const drop = {}; mine.slice(0, mine.length - PUSH_MAX_PER_USER).forEach(function(t){ drop[t.token] = true; }); pushTokensCache = pushTokensCache.filter(function(t){ return !(t && drop[t.token]); }); }
+  }
+  savePushTokens(pushTokensCache);
+  const devices = pushTokensCache.filter(function(t){ return t && String(t.user).toLowerCase() === key.toLowerCase(); }).length;
+  sendJSON(res, 200, { ok: true, registered: true, pushEnabled: pushConfigured(), devices: devices });
+}
+function handlePushUnregister(data, res){
+  const name = cleanName(data && data.name);
+  const token = (data && typeof data.token === "string") ? data.token.trim() : "";
+  if (!name || !token) return sendJSON(res, 400, { ok: false, error: "Invalid request." });
+  const users = loadUsers();
+  const key = findUserKey(users, name);
+  if (!key) return sendJSON(res, 404, { ok: false, error: "No account with this name." });
+  const before = pushTokensCache.length;
+  pushTokensCache = pushTokensCache.filter(function(t){ return !(t && t.token === token && String(t.user).toLowerCase() === key.toLowerCase()); });
+  if (pushTokensCache.length !== before) savePushTokens(pushTokensCache);
+  sendJSON(res, 200, { ok: true, removed: pushTokensCache.length !== before });
+}
+function handlePushStatus(req, res){
+  const q = req.url.includes("?") ? req.url.split("?")[1] : "";
+  const params = new URLSearchParams(q);
+  const name = cleanName(params.get("name") || "");
+  if (!name) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
+  const users = loadUsers();
+  const key = findUserKey(users, name);
+  if (!key) return sendJSON(res, 404, { ok: false, error: "No account with this name." });
+  const devices = pushTokensCache.filter(function(t){ return t && String(t.user).toLowerCase() === key.toLowerCase(); }).length;
+  sendJSON(res, 200, { ok: true, pushEnabled: pushConfigured(), registeredDevices: devices });
+}
+function handleAdminPushStats(req, res){
+  if (!requireAdminToken(req, null, res)) return;
+  const byUser = {};
+  pushTokensCache.forEach(function(t){ if (!t || !t.token) return; const u = String(t.user || "").toLowerCase(); byUser[u] = (byUser[u] || 0) + 1; });
+  const tokensByUser = Object.keys(byUser).map(function(u){ return { user: u, count: byUser[u] }; }).sort(function(a, b){ return b.count - a.count; });
+  sendJSON(res, 200, { ok: true, pushEnabled: pushConfigured(), totalTokens: pushTokensCache.length, usersWithTokens: tokensByUser.length, tokensByUser: tokensByUser });
 }
 
 // V93: Temp ban expiry sweep — waqt khatam ho to ban khud-ba-khud khatam.
@@ -1710,7 +1901,7 @@ function backupDatabase() {
     const stamp = today + "-" + new Date().toISOString().slice(11, 19).replace(/:/g, "");
     const dir = path.join(BACKUP_DIR, stamp);
     fs.mkdirSync(dir, { recursive: true });
-    ["users.json", "blocks.json", "reports.json", "gifts.json", "daily.json", "lives.json", "dms.json", "transactions.json", "tickets.json", "schedules.json", "otps.json", "admin.json", "admin-sessions.json", "moderation.json", "gift-catalog.json", "vip-plans.json", "notifications.json", "notification-inbox.json", "app-settings.json", "legal.json", "settings-log.json"].forEach((f) => { // V93: moderation log bhi backup mein; V94: gift catalog + VIP plans bhi; V96: notifications + inbox bhi; V97: app settings + legal + settings log bhi
+    ["users.json", "blocks.json", "reports.json", "gifts.json", "daily.json", "lives.json", "dms.json", "transactions.json", "tickets.json", "schedules.json", "otps.json", "admin.json", "admin-sessions.json", "moderation.json", "gift-catalog.json", "vip-plans.json", "notifications.json", "notification-inbox.json", "app-settings.json", "legal.json", "settings-log.json", "push-tokens.json"].forEach((f) => { // V93: moderation log bhi backup mein; V94: gift catalog + VIP plans bhi; V96: notifications + inbox bhi; V97: app settings + legal + settings log bhi; V99: push tokens bhi
       const src = path.join(DATA_DIR, f);
       if (fs.existsSync(src)) { try { fs.copyFileSync(src, path.join(dir, f)); } catch (e) {} }
     });
@@ -3309,7 +3500,7 @@ function handleHeartbeat(data, res) {
 function handleRequest(req, res) {
   const url = req.url.split("?")[0];
 
-  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/profile" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim" || url === "/api/admin/ban" || url === "/api/admin/report-action" || url === "/api/auth/check-identifier" || url === "/api/auth/send-otp" || url === "/api/auth/verify-otp" || url === "/api/auth/signup" || url === "/api/auth/login" || url === "/api/auth/forgot-send-otp" || url === "/api/auth/reset-password" || url === "/api/auth/google" || url === "/api/auth/google-complete" || url === "/api/auth/link-email" || url === "/api/admin/setup" || url === "/api/admin/login" || url === "/api/admin/logout" || url === "/api/admin/reset-user-password" || url === "/api/admin/add-coins" || url === "/api/admin/deduct-coins" || url === "/api/admin/gift" || url === "/api/admin/vip-plan" || url === "/api/admin/vip-grant" || url === "/api/admin/vip-revoke" || url === "/api/admin/end-live" || url === "/api/admin/kick-participant" || url === "/api/admin/mute-participant" || url === "/api/admin/report-review" || url === "/api/admin/notifications/preview" || url === "/api/admin/notifications" || url === "/api/admin/notifications/cancel" || url === "/api/admin/notifications/retry" || url === "/api/notifications/read" || url === "/api/notifications/read-all" || url === "/api/admin/settings" || url === "/api/admin/legal")) { // V96: notifications; V97: app settings + legal
+  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/profile" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim" || url === "/api/admin/ban" || url === "/api/admin/report-action" || url === "/api/auth/check-identifier" || url === "/api/auth/send-otp" || url === "/api/auth/verify-otp" || url === "/api/auth/signup" || url === "/api/auth/login" || url === "/api/auth/forgot-send-otp" || url === "/api/auth/reset-password" || url === "/api/auth/google" || url === "/api/auth/google-complete" || url === "/api/auth/link-email" || url === "/api/admin/setup" || url === "/api/admin/login" || url === "/api/admin/logout" || url === "/api/admin/reset-user-password" || url === "/api/admin/add-coins" || url === "/api/admin/deduct-coins" || url === "/api/admin/gift" || url === "/api/admin/vip-plan" || url === "/api/admin/vip-grant" || url === "/api/admin/vip-revoke" || url === "/api/admin/end-live" || url === "/api/admin/kick-participant" || url === "/api/admin/mute-participant" || url === "/api/admin/report-review" || url === "/api/admin/notifications/preview" || url === "/api/admin/notifications" || url === "/api/admin/notifications/cancel" || url === "/api/admin/notifications/retry" || url === "/api/notifications/read" || url === "/api/notifications/read-all" || url === "/api/admin/settings" || url === "/api/admin/legal" || url === "/api/push/register" || url === "/api/push/unregister")) { // V96: notifications; V97: app settings + legal; V99: push register/unregister
     readBody(req).then((data) => {
       if (url === "/api/register") handleRegister(data, res);
       else if (url === "/api/login") handleLogin(data, res);
@@ -3367,6 +3558,8 @@ function handleRequest(req, res) {
       else if (url === "/api/admin/notifications/cancel") handleAdminNotifCancel(data, res); // V96: scheduled cancel
       else if (url === "/api/admin/notifications/retry") handleAdminNotifRetry(data, res); // V96: failed retry (missing only)
       else if (url === "/api/notifications/read") handleNotifRead(data, res); // V96: mark one read
+      else if (url === "/api/push/register") handlePushRegister(data, res); // V99: device token register
+      else if (url === "/api/push/unregister") handlePushUnregister(data, res); // V99: device token unregister
       else if (url === "/api/notifications/read-all") handleNotifReadAll(data, res); // V96: mark all read
       else if (url === "/api/admin/settings") handleAdminSettingsSave(data, res); // V97: settings save (section-wise)
       else if (url === "/api/admin/legal") handleAdminLegalSave(data, res); // V97: legal publish (new revision)
@@ -3416,6 +3609,8 @@ function handleRequest(req, res) {
   if (req.method === "GET" && url.startsWith("/api/admin/notifications-analytics")) { handleAdminNotifAnalytics(req, res); return; } // V96: notification analytics (real data only)
   if (req.method === "GET" && url.startsWith("/api/admin/notifications")) { if (url === "/api/admin/notifications" || url.startsWith("/api/admin/notifications?")) handleAdminNotifList(req, res); else sendJSON(res, 404, { ok: false, error: "Not found." }); return; } // V96: list + detail (?id=)
   if (req.method === "GET" && url.startsWith("/api/notifications/unread-count")) { handleNotifUnreadCount(req, res); return; } // V96: bell badge
+  if (req.method === "GET" && url.startsWith("/api/push/status")) { handlePushStatus(req, res); return; } // V99: push status (counts only)
+  if (req.method === "GET" && url.startsWith("/api/admin/push-stats")) { handleAdminPushStats(req, res); return; } // V99: admin push stats (counts only)
   if (req.method === "GET" && url === "/api/app-config") { handleAppConfig(req, res); return; } // V97: public app config (boot)
   if (req.method === "GET" && url.startsWith("/api/legal")) { handleGetLegal(req, res); return; } // V97: public legal doc (?type=)
   if (req.method === "GET" && url.startsWith("/api/version")) { handleVersionCheck(req, res); return; } // V97: version check (?v=v97)

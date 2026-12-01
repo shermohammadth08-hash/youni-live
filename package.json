@@ -15,8 +15,8 @@
     "node": ">=18"
   },
   "dependencies": {
-    "nodemailer": "^6.9.14",
+    "socket.io": "^4.7.5",
     "selfsigned": "^2.4.1",
-    "socket.io": "^4.7.5"
+    "firebase-admin": "^12.7.0"
   }
 }

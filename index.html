@@ -1288,6 +1288,21 @@
       #screen-admin .v98-draft-row { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin-top: .5rem; }
       #screen-admin .v98-link-btn { background: transparent; border: 0; color: #fca5a5; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; padding: .2rem .3rem; text-decoration: underline; }
       #screen-admin .v98-micro { color: #a5a3c0; font-size: .8rem; margin: .1rem 0 0; }
+      /* ============ V99: FCM Push — delivery pills, push warning, permission sheet. ============ */
+      #screen-admin .ntf-delivery { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .2rem; }
+      #screen-admin .ntf-delivery label { display: inline-flex; align-items: center; gap: .4rem; padding: .5rem .8rem; border-radius: 999px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.05); color: #e6e2f5; font-size: .88rem; font-weight: 700; cursor: pointer; }
+      #screen-admin .ntf-delivery label:has(input:checked) { background: linear-gradient(135deg, rgba(124,58,237,.7), rgba(219,39,119,.7)); border-color: transparent; color: #fff; }
+      #screen-admin .ntf-delivery label:has(input:disabled) { opacity: .45; cursor: not-allowed; }
+      #screen-admin .ntf-delivery input { accent-color: #db2777; }
+      #screen-admin .v99-push-warn { background: rgba(249,115,22,.12); border: 1px solid rgba(249,115,22,.4); color: #fed7aa; border-radius: 10px; padding: .55rem .75rem; }
+      #screen-admin .ntf-push-banner.v99-ok { background: rgba(34,197,94,.12); border-color: rgba(34,197,94,.45); color: #bbf7d0; }
+      .v99-push-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4000; background: #1a0f2e; border-top: 1px solid rgba(212,175,55,.55); border-radius: 18px 18px 0 0; padding: 1rem 1.1rem calc(1rem + env(safe-area-inset-bottom)); box-shadow: 0 -12px 40px rgba(0,0,0,.6); transform: translateY(105%); transition: transform .25s ease; max-width: 480px; margin: 0 auto; }
+      .v99-push-sheet.show { transform: translateY(0); }
+      .v99-push-sheet h3 { margin: 0 0 .3rem; color: #fff; font-size: 1.05rem; }
+      .v99-push-sheet p { margin: 0 0 .8rem; color: #d8d5ec; font-size: .9rem; line-height: 1.5; }
+      .v99-push-sheet .v99-push-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+      .v99-push-sheet .v99-btn-primary { min-height: 44px; padding: .6rem 1.25rem; border-radius: 12px; border: 1px solid transparent; background: linear-gradient(135deg, #7c3aed, #db2777); color: #fff; font: inherit; font-weight: 800; font-size: .9rem; cursor: pointer; }
+      .v99-push-sheet .v99-btn-secondary { min-height: 44px; padding: .6rem 1.25rem; border-radius: 12px; border: 1px solid rgba(255,255,255,.25); background: rgba(124,58,237,.16); color: #fff; font: inherit; font-weight: 800; font-size: .9rem; cursor: pointer; }
       #screen-admin .admin-side-nav { overflow-y: auto; }
       /* ============ V91: Premium Admin Panel redesign — hamesha dark purple theme (app theme se azaad). Sirf #screen-admin .admin-desktop ke andar. ============ */
       #screen-admin .admin-desktop { background: linear-gradient(180deg, #0b0b16, #12081f 55%, #0b0b16); color: #fff; }
@@ -2474,7 +2489,7 @@
                 </div>
                 <div id="adminNotifPane" style="display:none">
                   <h3 class="admin-sec-title">Notifications &amp; Announcements</h3>
-                  <p class="admin-note">Delivery is <b style="color:#fff">in-app only</b> — push notifications are not configured yet (see Analytics for what push needs).</p>
+                  <p class="admin-note" id="ntfDeliveryNote">Delivery is <b style="color:#fff">in-app only</b> — push notifications are not configured yet (see Analytics for what push needs).</p>
                   <div class="ntf-subtabs" id="adminNotifSubtabs">
                     <button type="button" class="ntf-subtab on" data-ntf-sub="create">Create Notification</button>
                     <button type="button" class="ntf-subtab" data-ntf-sub="history">Notification History</button>
@@ -2488,6 +2503,9 @@
                         <label>Title (1–100 characters) *</label><input id="ntfTitle" type="text" maxlength="100" placeholder="e.g. Weekend Live Event 🎉" />
                         <label>Message (1–500 characters) *</label><textarea id="ntfMessage" maxlength="500" rows="3" placeholder="Write the announcement message…"></textarea>
                         <label>Category *</label><select id="ntfCategory"><option value="general">General Announcement</option><option value="update">App Update</option><option value="maintenance">Maintenance</option><option value="gifts">Gifts</option><option value="vip">VIP Offers</option><option value="events">Events</option><option value="important">Important Notice</option></select><button type="button" class="v98-cat-btn" id="v98CatBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="v98CatList"><span class="v98-cat-label">General Announcement</span><span class="v98-cat-chev">▾</span></button>
+                        <label>Delivery *</label>
+                        <div class="ntf-delivery" id="ntfDelivery"><label><input type="radio" name="ntfDelivery" value="inapp" checked /> In-App Only</label><label><input type="radio" name="ntfDelivery" value="push" /> Push Only</label><label><input type="radio" name="ntfDelivery" value="both" /> In-App + Push</label></div>
+                        <p class="admin-note v99-push-warn" id="ntfPushWarn" style="display:none">Push is not configured yet — set the Firebase variables on Railway (see the V99 README). Push options are disabled until then.</p>
                         <label>Image (optional — URL or upload, under 200KB)</label><input id="ntfImageUrl" type="text" maxlength="500" placeholder="https://… (optional)" /><input id="ntfImageFile" type="file" accept="image/*" style="margin-top:.4rem" />
                         <label>Action button label (optional, max 30)</label><input id="ntfActionLabel" type="text" maxlength="30" placeholder="e.g. Open Live" />
                         <label>Destination / deep link (optional — https://, #route or chai-live://)</label><input id="ntfActionLink" type="text" maxlength="300" placeholder="e.g. https://chai-live.up.railway.app/ or #explore" />
@@ -2529,7 +2547,7 @@
                     <div id="adminNotifSchedList"><p class="bal-line">Loading…</p></div>
                   </div>
                   <div id="adminNotifAnalytics" style="display:none;margin-top:.8rem">
-                    <div class="ntf-push-banner"><b>Push notifications are NOT configured.</b> Delivery is in-app only. What push needs: (1) a push provider — Firebase Cloud Messaging project + server key, or a Web Push VAPID key pair; (2) a device-token/subscription store + subscription endpoint (no device tokens exist today); (3) a <span style="font-family:monospace">push</span> + <span style="font-family:monospace">notificationclick</span> handler in sw.js (it only has install/activate/fetch today); (4) a push-permission flow in the app / native mobile app.</div>
+                    <div class="ntf-push-banner" id="ntfPushBanner"><b>Push notifications are NOT configured.</b> Delivery is in-app only. What push needs: (1) a push provider — Firebase Cloud Messaging project + server key, or a Web Push VAPID key pair; (2) a device-token/subscription store + subscription endpoint (no device tokens exist today); (3) a <span style="font-family:monospace">push</span> + <span style="font-family:monospace">notificationclick</span> handler in sw.js (it only has install/activate/fetch today); (4) a push-permission flow in the app / native mobile app.</div>
                     <div class="admin-controls" style="margin-top:.8rem"><input id="adminNotifAnFrom" type="date" aria-label="From date" /><input id="adminNotifAnTo" type="date" aria-label="To date" /><button type="button" id="adminNotifAnApply" class="admin-gold-btn">Apply</button></div>
                     <div class="admin-stats" id="adminNotifAnStats" style="margin-top:.8rem"></div>
                     <div class="admin-chart-card" style="margin-top:.8rem"><h3>Daily activity (last 30 days)</h3><div id="adminNotifAnDaily"><p class="bal-line">Loading…</p></div></div>
@@ -2584,6 +2602,7 @@
               <button class="menu-row" id="videoQualityRow" type="button">Video Quality <span class="val" id="videoQualityVal">Auto (recommended)</span><span class="chev">›</span></button>
               <button class="menu-row" id="darkModeRow" type="button">Dark Mode <span class="val" id="darkModeVal">Use device settings</span><span class="chev">›</span></button>
               <button class="menu-row" id="notificationsRow" type="button">Notifications <span class="val" id="notifAnnVal">On</span><span class="chev">›</span></button>
+              <button class="menu-row" id="pushNotifRow" type="button">Push notifications <span class="val" id="pushNotifVal">Off</span><span class="chev">›</span></button>
               <button class="menu-row" id="languageRow" type="button">Language <span class="val" id="languageVal">English</span><span class="chev">›</span></button>
               <button class="menu-row" id="soundRow" type="button">Sound <span class="val" id="soundVal">On</span><span class="chev">›</span></button>
               <button class="menu-row" id="clearCacheRow" type="button">Clear Cache <span class="val">Free up space</span><span class="chev">›</span></button>
@@ -3267,7 +3286,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v98"; // V98: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v99"; // V99: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -3313,6 +3332,7 @@
           .then(function(r){ return r.json(); }).then(function(d){
             if (!d || !d.ok) return;
             lastProfile = d;
+            try { v99MaybePrompt(); } catch (e) {} // V99: profile load ke baad push prompt check
             setAvatar($("profileAvatar"), d.avatar || "", myName().charAt(0)); // v24
             myNumericId = d.id;
             /* v15: Friends = mutual follows; Level badge; Fans Group count. */
@@ -6606,7 +6626,7 @@
         if (sub === "history") { adminNotifDetailId = null; $("adminNotifDetail").style.display = "none"; loadAdminNotifHistory(); }
         if (sub === "scheduled") loadAdminNotifScheduled();
         if (sub === "analytics") loadAdminNotifAnalytics();
-        if (sub === "create") adminNotifUpdatePreview();
+        if (sub === "create") { v99RefreshPushState(); adminNotifUpdatePreview(); }
       }
       function adminNotifCollectAudience(){
         var type = "all";
@@ -6617,11 +6637,14 @@
         if (type === "specific") { aud.ids = $("ntfSpecificIds").value.split("\n").map(function(x){ return x.trim(); }).filter(function(x){ return !!x; }); }
         return aud;
       }
+      function v99NotifDelivery(){ var r = document.querySelector('#ntfDelivery input[name="ntfDelivery"]:checked'); return r ? r.value : "inapp"; }
+      function v99DeliveryLabel(d){ return d === "push" ? "Push Only" : d === "both" ? "In-App + Push" : "In-App Only"; }
       function adminNotifCollectForm(){
         return {
           title: $("ntfTitle").value.trim(),
           message: $("ntfMessage").value.trim(),
           category: $("ntfCategory").value,
+          delivery: v99NotifDelivery(),
           image: adminNotifFormImage || $("ntfImageUrl").value.trim(),
           actionLabel: $("ntfActionLabel").value.trim(),
           actionLink: $("ntfActionLink").value.trim(),
@@ -6634,6 +6657,8 @@
         if (!f.message) return "Please enter a notification message.";
         if (f.message.length > 500) return "Message must be 500 characters or less.";
         if (!NOTIF_CAT_LABELS[f.category]) return "Please choose a valid category.";
+        if (["inapp", "push", "both"].indexOf(f.delivery) === -1) return "Delivery must be in-app, push, or both.";
+        if ((f.delivery === "push" || f.delivery === "both") && !v99PushEnabled()) return "Push is not configured yet — set the Firebase variables on Railway first.";
         if (f.actionLabel && f.actionLabel.length > 30) return "Action button label must be 30 characters or less.";
         if (f.actionLink) {
           var l = f.actionLink;
@@ -6671,8 +6696,9 @@
             .then(function(d){
               if (!d || !d.ok) { box.innerHTML = "<p class='bal-line admin-err'>Could not count recipients.</p>"; return; }
               var extra = (d.unresolved && d.unresolved.length) ? ' · <span style="color:#fca5a5">' + d.unresolved.length + ' ID(s) not found: ' + adminEsc(d.unresolved.slice(0, 5).join(", ")) + (d.unresolved.length > 5 ? "…" : "") + '</span>' : "";
-              box.innerHTML = '<p class="admin-note">Estimated recipients: <b style="color:#fff">' + fmtFull(d.count) + '</b> of ' + fmtFull(d.totalUsers || 0) + ' users · ' + fmtFull(d.skippedBanned || 0) + ' banned excluded · ' + fmtFull(d.skippedOptOut || 0) + ' opted out · ' + fmtFull(d.skippedDeactivated || 0) + ' deactivated excluded' + extra + '</p>';
+              box.innerHTML = '<p class="admin-note">Estimated recipients: <b style="color:#fff">' + fmtFull(d.count) + '</b> of ' + fmtFull(d.totalUsers || 0) + ' users · ' + fmtFull(d.skippedBanned || 0) + ' banned excluded · ' + fmtFull(d.skippedOptOut || 0) + ' opted out · ' + fmtFull(d.skippedDeactivated || 0) + ' deactivated excluded · Push devices: <b style="color:#fff">' + fmtFull(d.pushDevices || 0) + '</b>' + (d.pushEnabled ? "" : ' <span style="color:#fca5a5">(push not configured)</span>') + extra + '</p>';
               box.setAttribute("data-count", String(d.count));
+              box.setAttribute("data-pushdevices", String(d.pushDevices || 0));
             })
             .catch(function(){ box.innerHTML = "<p class='bal-line admin-err'>Could not count recipients.</p>"; });
         }, 400);
@@ -6691,7 +6717,7 @@
         if (count > 50 && !confirm("Send this notification to " + count + " users?")) return;
         var btn = mode === "schedule" ? $("ntfScheduleBtn") : $("ntfSendBtn");
         if (btn) btn.disabled = true;
-        var body = { title: f.title, message: f.message, category: f.category, image: f.image, actionLabel: f.actionLabel, actionLink: f.actionLink, audience: f.audience, mode: mode, idempotencyKey: "ntf_" + Date.now().toString(36) + Math.floor(Math.random() * 100000).toString(36) };
+        var body = { title: f.title, message: f.message, category: f.category, image: f.image, actionLabel: f.actionLabel, actionLink: f.actionLink, audience: f.audience, delivery: f.delivery, mode: mode, idempotencyKey: "ntf_" + Date.now().toString(36) + Math.floor(Math.random() * 100000).toString(36) };
         if (mode === "schedule") { body.scheduledAt = new Date($("ntfScheduleAt").value).toISOString(); try { body.scheduledTz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { body.scheduledTz = ""; } }
         adminFetch("/api/admin/notifications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
           .then(function(d){
@@ -6699,7 +6725,7 @@
             if (!d || !d.ok) { toast(d && d.error ? d.error : "Could not send."); return; }
             var c = d.campaign || {};
             if (mode === "schedule") { toast("Notification scheduled for " + (c.scheduledAt ? new Date(c.scheduledAt).toLocaleString() : "later") + "."); }
-            else { toast(d.duplicate ? "Already sent (duplicate blocked)." : "Notification sent to " + fmtFull(c.deliveredCount || 0) + " users" + (c.failedCount ? " · " + c.failedCount + " failed" : "") + "."); }
+            else { toast(d.duplicate ? "Already sent (duplicate blocked)." : "Notification sent to " + fmtFull(c.deliveredCount || 0) + " users" + (c.failedCount ? " · " + c.failedCount + " failed" : "") + ((c.pushSent || 0) ? " · Push accepted by FCM for " + fmtFull(c.pushSent) + " devices" : "") + ((c.pushFailed || 0) ? " · Push failed " + fmtFull(c.pushFailed) : "") + "."); }
             $("ntfTitle").value = ""; $("ntfMessage").value = ""; $("ntfImageUrl").value = ""; $("ntfActionLabel").value = ""; $("ntfActionLink").value = ""; $("ntfScheduleAt").value = ""; $("ntfSpecificIds").value = "";
             adminNotifFormImage = "";
             adminNotifSwitchSub(mode === "schedule" ? "scheduled" : "history");
@@ -6721,7 +6747,7 @@
           if (pager) { pager.style.display = (d.total || 0) ? "" : "none"; $("adminNotifHistPageLabel").textContent = "Page " + adminNotifHistState.page + " of " + adminNotifHistState.pages + " (" + (d.total || 0) + " total)"; $("adminNotifHistPrev").disabled = adminNotifHistState.page <= 1; $("adminNotifHistNext").disabled = adminNotifHistState.page >= adminNotifHistState.pages; }
           if (!list.length) { box.innerHTML = adminEmptyHTML("No notifications yet."); return; }
           box.innerHTML = '<table class="admin-table"><thead><tr><th>ID</th><th>Title</th><th>Category</th><th>Audience</th><th>Recipients</th><th>Status</th><th>Created by</th><th>Created</th><th>Actions</th></tr></thead><tbody>' + list.map(function(n){
-            return '<tr data-admin-ntf-detail="' + adminEsc(n.id) + '" style="cursor:pointer"><td><span style="font-size:.82rem">' + adminEsc(n.id) + '</span></td><td><b>' + adminEsc(n.title) + '</b><br><span style="color:var(--ink-soft);font-size:.82rem">' + adminEsc((n.message || "").slice(0, 60)) + ((n.message || "").length > 60 ? "…" : "") + '</span></td><td><span class="ntf-cat">' + adminEsc(n.categoryLabel || adminNotifCatLabel(n.category)) + '</span></td><td>' + adminEsc(adminNotifAudLabel(n.audience)) + '</td><td><b>' + fmtFull(n.recipientCount == null ? 0 : n.recipientCount) + '</b><br><span style="color:var(--ink-soft);font-size:.82rem">Read ' + fmtFull(n.readCount || 0) + '</span></td><td>' + adminNotifStatusBadge(n.status) + '</td><td>' + adminEsc(n.createdBy || "—") + '</td><td>' + adminEsc(adminFmtWhen(n.createdAt)) + '<br><span style="color:var(--ink-soft);font-size:.82rem">' + (n.sentAt ? "Sent " + adminFmtWhen(n.sentAt) : (n.scheduledAt ? "Send " + adminFmtWhen(n.scheduledAt) : "")) + '</span></td><td><div class="au-actions"><button type="button" data-admin-ntf-detail="' + adminEsc(n.id) + '">View</button></div></td></tr>';
+            return '<tr data-admin-ntf-detail="' + adminEsc(n.id) + '" style="cursor:pointer"><td><span style="font-size:.82rem">' + adminEsc(n.id) + '</span></td><td><b>' + adminEsc(n.title) + '</b><br><span style="color:var(--ink-soft);font-size:.82rem">' + adminEsc((n.message || "").slice(0, 60)) + ((n.message || "").length > 60 ? "…" : "") + '</span></td><td><span class="ntf-cat">' + adminEsc(n.categoryLabel || adminNotifCatLabel(n.category)) + '</span><br><span style="color:var(--ink-soft);font-size:.78rem">' + adminEsc(v99DeliveryLabel(n.delivery)) + ((n.pushSent || 0) ? " · ⇪ " + fmtFull(n.pushSent) : "") + '</span></td><td>' + adminEsc(adminNotifAudLabel(n.audience)) + '</td><td><b>' + fmtFull(n.recipientCount == null ? 0 : n.recipientCount) + '</b><br><span style="color:var(--ink-soft);font-size:.82rem">Read ' + fmtFull(n.readCount || 0) + '</span></td><td>' + adminNotifStatusBadge(n.status) + '</td><td>' + adminEsc(n.createdBy || "—") + '</td><td>' + adminEsc(adminFmtWhen(n.createdAt)) + '<br><span style="color:var(--ink-soft);font-size:.82rem">' + (n.sentAt ? "Sent " + adminFmtWhen(n.sentAt) : (n.scheduledAt ? "Send " + adminFmtWhen(n.scheduledAt) : "")) + '</span></td><td><div class="au-actions"><button type="button" data-admin-ntf-detail="' + adminEsc(n.id) + '">View</button></div></td></tr>';
           }).join("") + '</tbody></table>';
         }).catch(function(){ if (adminNotifDetailId) return; box.innerHTML = "<p class='bal-line admin-err'>Could not load notifications.</p>"; });
       }
@@ -6741,6 +6767,7 @@
             '<p style="color:#d8d5ec">' + adminEsc(c.message) + '</p>' +
             (c.image ? '<p><img src="' + adminEsc(c.image) + '" alt="" style="max-width:320px;border-radius:12px" /></p>' : "") +
             '<p class="admin-note">Audience: <b style="color:#fff">' + adminEsc(adminNotifAudLabel(c.audience)) + '</b> · Targeted <b style="color:#fff">' + fmtFull(c.recipientCount == null ? 0 : c.recipientCount) + '</b> · Delivered <b style="color:#fff">' + fmtFull(c.deliveredCount || 0) + '</b> · Failed <b style="color:#fff">' + fmtFull(c.failedCount || 0) + '</b> · Read <b style="color:#fff">' + fmtFull(d.readCount || 0) + '</b> · Banned excluded ' + fmtFull(c.skippedBanned || 0) + ' · Opted out ' + fmtFull(c.skippedOptOut || 0) + '<br>Created by ' + adminEsc(c.createdBy || "—") + ' · Created ' + adminEsc(adminFmtWhen(c.createdAt)) + (c.scheduledAt ? ' · Scheduled ' + adminEsc(adminFmtWhen(c.scheduledAt)) + (c.scheduledTz ? ' (' + adminEsc(c.scheduledTz) + ')' : "") : "") + (c.sentAt ? ' · Sent ' + adminEsc(adminFmtWhen(c.sentAt)) : "") + '</p>' +
+            '<p class="admin-note">Delivery: <b style="color:#fff">' + adminEsc(v99DeliveryLabel(c.delivery)) + '</b> · Push devices eligible <b style="color:#fff">' + fmtFull(c.pushEligible || 0) + '</b> · Accepted by FCM <b style="color:#fff">' + fmtFull(c.pushSent || 0) + '</b> · Push failed <b style="color:#fff">' + fmtFull(c.pushFailed || 0) + '</b> · Invalid tokens removed <b style="color:#fff">' + fmtFull(c.pushInvalidRemoved || 0) + '</b><br><span style="color:#9d94c7">Accepted by FCM means the provider accepted it — not confirmed delivery to the device. Reads are tracked in-app only.</span></p>' +
             (c.actionLabel ? '<p>Action: <b>' + adminEsc(c.actionLabel) + '</b> → ' + adminEsc(c.actionLink || "") + '</p>' : "") +
             retryBtn +
             (recips.length ? '<table class="admin-table" style="margin-top:.8rem"><thead><tr><th>User</th><th>Status</th><th>Delivered</th><th>Read at</th></tr></thead><tbody>' + recips.map(function(r){
@@ -6775,7 +6802,12 @@
             '<div class="admin-stat st-gifts"><span class="st-ico">✓</span><b>' + fmtFull(a.delivered || 0) + '</b><span>Delivered (in-app)</span></div>' +
             '<div class="admin-stat st-banned"><span class="st-ico">✕</span><b>' + fmtFull(a.failed || 0) + '</b><span>Failed</span></div>' +
             '<div class="admin-stat st-coins"><span class="st-ico">👁</span><b>' + fmtFull(a.read || 0) + '</b><span>Read</span><small>Unread ' + fmtFull(a.unread || 0) + '</small></div>' +
-            '<div class="admin-stat st-reports"><span class="st-ico">%</span><b>' + (a.readRate || 0) + '%</b><span>Read rate</span></div>';
+            '<div class="admin-stat st-reports"><span class="st-ico">%</span><b>' + (a.readRate || 0) + '%</b><span>Read rate</span></div>' +
+            '<div class="admin-stat st-users"><span class="st-ico">⇪</span><b>' + fmtFull(a.pushSent || 0) + '</b><span>Push accepted (FCM)</span><small>Eligible ' + fmtFull(a.pushEligible || 0) + '</small></div>' +
+            '<div class="admin-stat st-banned"><span class="st-ico">✕</span><b>' + fmtFull(a.pushFailed || 0) + '</b><span>Push failed</span><small>Invalid removed ' + fmtFull(a.pushInvalidRemoved || 0) + '</small></div>' +
+            '<p class="admin-note" style="margin-top:.6rem">Accepted by FCM means the provider accepted it — not confirmed delivery to the device. Reads are tracked in-app only.</p>';
+          var _pb = $("ntfPushBanner");
+          if (_pb) { if (a.pushEnabled) { _pb.classList.add("v99-ok"); _pb.innerHTML = "<b>Push notifications are configured (Firebase).</b> Delivery can be In-App Only, Push Only, or In-App + Push — choose in the Create form. Accepted by FCM means the provider accepted it, not confirmed delivery to the device."; } else { _pb.classList.remove("v99-ok"); _pb.innerHTML = "<b>Push notifications are NOT configured.</b> Delivery is in-app only. To enable push: (1) create a Firebase project (free, no card), (2) add the 7 Railway variables from the V99 README, (3) redeploy. Until then, Push options stay disabled in the Create form."; } }
           var daily = a.daily || [];
           var maxD = Math.max.apply(null, daily.map(function(x){ return x.sent || 0; }).concat([1]));
           $("adminNotifAnDaily").innerHTML = daily.length ? daily.map(function(x){
@@ -9542,6 +9574,7 @@
             if (scr) { scr.classList.add("show"); var m = $("v97MaintMsg"); if (m) m.textContent = maint.message || "Chai Live is under maintenance. Please try again soon."; var t = $("v97MaintTimes"); if (t) t.textContent = (maint.startAt ? "From " + new Date(maint.startAt).toLocaleString() + " " : "") + (maint.endAt ? "until " + new Date(maint.endAt).toLocaleString() : ""); }
           }
         } else { if (scr) scr.classList.remove("show"); if (ban) ban.classList.remove("show"); }
+        try { v99InitPush(cfg.firebase); } catch (e) {}
         var f = cfg.features || {};
         function v97Hide(id, off){ var el = $(id); if (el) el.style.display = off ? "none" : ""; }
         v97Hide("goLiveBannerBtn", f.liveStreaming === false);
@@ -9571,6 +9604,120 @@
           }).catch(function(){ return d.config; });
         }).catch(function(){ return null; });
       }
+      /* ================= V99: FCM Push — web/PWA only. Firebase SDK lazy-load sirf tab jab /api/app-config mein firebase config ho. ================= */
+      var v99Push = { messaging: null, token: null, ready: false, _loading: false };
+      function v99PushSupported(){ try { return ("Notification" in window) && ("serviceWorker" in navigator); } catch (e) { return false; } }
+      function v99FirebaseConfig(){ var fb = window.__v97Config && window.__v97Config.firebase; return (fb && fb.apiKey) ? fb : null; }
+      function v99PushEnabled(){ var fb = window.__v97Config && window.__v97Config.firebase; return !!(fb && fb.pushEnabled); }
+      function v99CurrentPushToken(){ try { return localStorage.getItem("chai_push_token") || ""; } catch (e) { return ""; } }
+      function v99DeviceLabel(){ try { var ua = navigator.userAgent || ""; var m = ua.match(/\(([^;]+);/); var os = m ? m[1] : ""; var br = (/Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "Browser"); return (br + (os ? " · " + os : "")).slice(0, 100); } catch (e) { return "Browser"; } }
+      function v99InitPush(fb){
+        if (!fb || !fb.apiKey || v99Push.ready || v99Push._loading) return;
+        if (!v99PushSupported()) return;
+        v99Push._loading = true;
+        function boot(){
+          try {
+            if (window.firebase && window.firebase.messaging) { v99StartMessaging(); return; }
+            var s1 = document.createElement("script"); s1.src = "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js";
+            s1.onload = function(){ var s2 = document.createElement("script"); s2.src = "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"; s2.onload = function(){ v99StartMessaging(); }; s2.onerror = function(){ v99Push._loading = false; }; document.head.appendChild(s2); };
+            s1.onerror = function(){ v99Push._loading = false; };
+            document.head.appendChild(s1);
+          } catch (e) { v99Push._loading = false; }
+        }
+        boot();
+      }
+      function v99StartMessaging(){
+        try {
+          var fb = v99FirebaseConfig(); if (!fb) return;
+          if (!window.firebase.apps || !window.firebase.apps.length) window.firebase.initializeApp({ apiKey: fb.apiKey, authDomain: fb.authDomain || "", projectId: fb.projectId, messagingSenderId: fb.messagingSenderId, appId: fb.appId });
+          var messaging = window.firebase.messaging();
+          v99Push.messaging = messaging; v99Push.ready = true; v99Push._loading = false;
+          try { messaging.onMessage(function(payload){ var t = (payload && payload.notification && payload.notification.title) || "New announcement"; toast(t); }); } catch (e) {}
+          try { if (typeof messaging.onTokenRefresh === "function") messaging.onTokenRefresh(function(){ v99RegisterPushToken(true); }); } catch (e) {}
+          v99MaybePrompt();
+          v99UpdatePushRow();
+          if (window.Notification && Notification.permission === "granted") v99RegisterPushToken(false);
+        } catch (e) { v99Push._loading = false; }
+      }
+      function v99RegisterPushToken(force){
+        if (!v99Push.messaging || !currentUser) return Promise.resolve(false);
+        if (lastProfile && lastProfile.notifAnnouncements === false) return Promise.resolve(false);
+        var fb = v99FirebaseConfig(); if (!fb || !fb.vapidKey) return Promise.resolve(false);
+        if (!window.Notification || Notification.permission !== "granted") return Promise.resolve(false);
+        var regPromise = (navigator.serviceWorker && navigator.serviceWorker.ready) ? navigator.serviceWorker.ready : Promise.resolve(null);
+        return regPromise.then(function(reg){
+          return v99Push.messaging.getToken({ vapidKey: fb.vapidKey, serviceWorkerRegistration: reg || undefined });
+        }).then(function(token){
+          if (!token) return false;
+          var old = v99CurrentPushToken();
+          if (token === old && !force) return true;
+          return fetch("/api/push/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), token: token, platform: "web", label: v99DeviceLabel() }) })
+            .then(function(r){ return r.json(); }).then(function(d){ if (d && d.ok) { try { localStorage.setItem("chai_push_token", token); } catch (e) {} v99Push.token = token; v99UpdatePushRow(); return true; } return false; }).catch(function(){ return false; });
+        }).catch(function(){ return false; });
+      }
+      function v99UnregisterPushToken(){
+        var token = v99CurrentPushToken();
+        if (!token || !currentUser) return Promise.resolve(false);
+        return fetch("/api/push/unregister", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), token: token }) })
+          .then(function(r){ return r.json(); }).then(function(d){ try { localStorage.removeItem("chai_push_token"); } catch (e) {} v99Push.token = null; v99UpdatePushRow(); return !!(d && d.ok); }).catch(function(){ return false; });
+      }
+      function v99MaybePrompt(){
+        if (!v99Push.ready || !currentUser) return;
+        if (!window.Notification || Notification.permission !== "default") return;
+        try { if (localStorage.getItem("chai_push_asked") || localStorage.getItem("chai_push_declined")) return; } catch (e) { return; }
+        if (lastProfile && lastProfile.notifAnnouncements === false) return;
+        var sheet = $("v99PushSheet"); if (!sheet) return;
+        sheet.style.display = "";
+        sheet.classList.add("show");
+      }
+      function v99PushSheetHide(){ var s = $("v99PushSheet"); if (s) s.classList.remove("show"); }
+      function v99PushSheetAllow(){
+        try { localStorage.setItem("chai_push_asked", "1"); } catch (e) {}
+        v99PushSheetHide();
+        if (!window.Notification) return;
+        Notification.requestPermission().then(function(p){
+          if (p === "granted") { v99RegisterPushToken(true).then(function(ok){ toast(ok ? "Push notifications on — app band ho tab bhi khabar milegi." : "Push on nahi ho saka — dobara koshish karein."); }); }
+          else { try { localStorage.setItem("chai_push_declined", "1"); } catch (e) {} toast("Push notifications off hain — Settings se kabhi bhi on kar sakte hain."); }
+        }).catch(function(){});
+      }
+      function v99PushSheetLater(){
+        try { localStorage.setItem("chai_push_asked", "1"); localStorage.setItem("chai_push_declined", "1"); } catch (e) {}
+        v99PushSheetHide();
+      }
+      function v99UpdatePushRow(){
+        var val = $("pushNotifVal"); if (!val) return;
+        if (!v99PushSupported()) { val.textContent = "Not supported"; return; }
+        if (!v99FirebaseConfig() || !v99PushEnabled()) { val.textContent = "Not configured"; return; }
+        if (!currentUser) { val.textContent = "Off"; return; }
+        if (window.Notification && Notification.permission === "denied") { val.textContent = "Blocked"; return; }
+        fetch("/api/push/status?name=" + encodeURIComponent(myName())).then(function(r){ return r.json(); }).then(function(d){ if (!d || !d.ok) { val.textContent = "Off"; return; } val.textContent = (d.registeredDevices > 0) ? "On (" + d.registeredDevices + ")" : "Off"; }).catch(function(){ val.textContent = "Off"; });
+      }
+      function v99RefreshPushState(){
+        var warn = $("ntfPushWarn");
+        var note = $("ntfDeliveryNote");
+        adminFetch("/api/admin/push-stats").then(function(d){
+          var on = !!(d && d.ok && d.pushEnabled);
+          var radios = document.querySelectorAll('#ntfDelivery input[name="ntfDelivery"]');
+          radios.forEach(function(r){ if (r.value !== "inapp") r.disabled = !on; });
+          if (warn) warn.style.display = on ? "none" : "";
+          if (note) note.innerHTML = on ? 'Delivery: <b style="color:#fff">In-App, Push, or both</b> — choose in the Create form below.' : 'Delivery is <b style="color:#fff">in-app only</b> — push notifications are not configured yet (see Analytics for what push needs).';
+        }).catch(function(){});
+      }
+      (function(){
+        var ab = $("v99PushAllowBtn"); if (ab) ab.addEventListener("click", v99PushSheetAllow);
+        var lb = $("v99PushLaterBtn"); if (lb) lb.addEventListener("click", v99PushSheetLater);
+        var pr = $("pushNotifRow");
+        if (pr) pr.addEventListener("click", function(){
+          if (!currentUser) { toast("Log in first."); return; }
+          if (!v99PushSupported()) { toast("Is browser mein push notifications supported nahi hain."); return; }
+          if (!v99PushEnabled()) { toast("Push is not configured yet — Firebase variables Railway par set karein (V99 README)."); return; }
+          if (lastProfile && lastProfile.notifAnnouncements === false) { toast("Pehle Announcements on karein (Notifications row) — phir push on hoga."); return; }
+          if (window.Notification && Notification.permission === "denied") { toast("Browser mein notifications blocked hain — browser settings se allow karein."); return; }
+          if (v99CurrentPushToken()) { v99UnregisterPushToken().then(function(){ toast("Push notifications off — is device par ab push nahi aayega."); }); return; }
+          if (window.Notification && Notification.permission === "default") { Notification.requestPermission().then(function(p){ if (p === "granted") v99RegisterPushToken(true).then(function(ok){ toast(ok ? "Push notifications on." : "Push on nahi ho saka."); }); else toast("Push notifications off hain."); }); return; }
+          v99RegisterPushToken(true).then(function(ok){ toast(ok ? "Push notifications on." : "Push on nahi ho saka."); });
+        });
+      })();
       (function(){ var rb = $("v97MaintRetry"); if (rb) rb.addEventListener("click", function(){ loadAppConfig(); }); })();
       currentUser = loadUser();
       loadAppConfig(); // V97: boot par config + maintenance + version check
@@ -9579,6 +9726,11 @@
       else { lockApp(); if (window.location.hash === "#admin") openAdminLogin(); else showScreen("auth"); }
       if (window.location.protocol !== "file:") connectSocket(); // v21: Home par live list aaye — socket app khulte hi connect ho
     </script>
+    <div class="v99-push-sheet" id="v99PushSheet" role="dialog" aria-label="Push notifications" style="display:none">
+      <h3>🔔 Live aur announcements ki khabar turant milegi</h3>
+      <p>Push notifications on karein — app band ho tab bhi aap ko live aur announcements ki khabar milegi. Aap isay Settings se kabhi bhi band kar sakte hain.</p>
+      <div class="v99-push-actions"><button type="button" class="v99-btn-primary" id="v99PushAllowBtn">Allow</button><button type="button" class="v99-btn-secondary" id="v99PushLaterBtn">Not now</button></div>
+    </div>
     <script>
       // PWA: service worker register karein (sirf jab browser support kare).
       if ("serviceWorker" in navigator) {
