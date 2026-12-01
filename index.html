@@ -1263,6 +1263,31 @@
       #screen-admin .v97-status { min-height: 1.2rem; font-size: .88rem; font-weight: 700; }
       #screen-admin .v97-status.err { color: #fca5a5; }
       #screen-admin .v97-status.ok { color: #4ade80; }
+      /* ============ V98: UI polish — shared premium buttons + custom category dropdown + legal draft. ============ */
+      #screen-admin .v98-btn-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 1rem; }
+      #screen-admin .v98-btn { min-height: 44px; padding: .6rem 1.25rem; border-radius: 12px; font: inherit; font-weight: 800; font-size: .9rem; cursor: pointer; }
+      #screen-admin .v98-btn-primary { background: linear-gradient(135deg, #7c3aed, #db2777); color: #fff; border: 1px solid transparent; }
+      #screen-admin .v98-btn-primary:hover { filter: brightness(1.12); transform: translateY(-1px); }
+      #screen-admin .v98-btn-primary:active { transform: translateY(0) scale(.98); }
+      #screen-admin .v98-btn-secondary { background: rgba(124,58,237,.16); border: 1px solid rgba(255,255,255,.25); color: #fff; }
+      #screen-admin .v98-btn-secondary:hover { border-color: rgba(212,175,55,.7); background: rgba(124,58,237,.28); }
+      #screen-admin .v98-btn-secondary:active { transform: scale(.98); }
+      #screen-admin .v98-btn:focus-visible { outline: 2px solid #d4a017; outline-offset: 2px; }
+      #screen-admin #ntfCategory.v98-native-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+      #screen-admin .v98-cat-btn { width: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: .5rem; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: #fff; border-radius: 10px; padding: .6rem .75rem; font: inherit; font-size: .9rem; cursor: pointer; text-align: left; }
+      #screen-admin .v98-cat-btn:hover { border-color: rgba(212,175,55,.5); }
+      #screen-admin .v98-cat-btn:focus-visible { outline: none; border-color: #d4a017; box-shadow: 0 0 0 3px rgba(212,160,23,.18); }
+      #screen-admin .v98-cat-btn .v98-cat-chev { color: #d4a017; transition: transform .18s ease; flex: 0 0 auto; }
+      #screen-admin .v98-cat-btn[aria-expanded="true"] .v98-cat-chev { transform: rotate(180deg); }
+      .v98-cat-list { position: fixed; z-index: 2000; background: #1b1030; border: 1px solid rgba(255,255,255,.16); border-radius: 12px; box-shadow: 0 16px 40px rgba(0,0,0,.55); padding: .35rem; max-height: 300px; overflow-y: auto; }
+      .v98-cat-opt { display: flex; align-items: center; justify-content: space-between; gap: .5rem; width: 100%; box-sizing: border-box; background: transparent; border: 0; color: #fff; border-radius: 8px; padding: .55rem .7rem; font: inherit; font-size: .9rem; cursor: pointer; text-align: left; }
+      .v98-cat-opt:hover, .v98-cat-opt.v98-active { background: linear-gradient(135deg, rgba(124,58,237,.55), rgba(219,39,119,.55)); }
+      .v98-cat-opt[aria-selected="true"] { background: linear-gradient(135deg, rgba(124,58,237,.65), rgba(219,39,119,.65)); }
+      .v98-cat-opt .v98-check { color: #fbbf24; font-weight: 800; flex: 0 0 auto; }
+      #screen-admin .v98-draft-badge { display: inline-block; background: rgba(251,191,36,.16); border: 1px solid rgba(251,191,36,.55); color: #fbbf24; border-radius: 999px; padding: .2rem .7rem; font-size: .8rem; font-weight: 800; }
+      #screen-admin .v98-draft-row { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin-top: .5rem; }
+      #screen-admin .v98-link-btn { background: transparent; border: 0; color: #fca5a5; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; padding: .2rem .3rem; text-decoration: underline; }
+      #screen-admin .v98-micro { color: #a5a3c0; font-size: .8rem; margin: .1rem 0 0; }
       #screen-admin .admin-side-nav { overflow-y: auto; }
       /* ============ V91: Premium Admin Panel redesign — hamesha dark purple theme (app theme se azaad). Sirf #screen-admin .admin-desktop ke andar. ============ */
       #screen-admin .admin-desktop { background: linear-gradient(180deg, #0b0b16, #12081f 55%, #0b0b16); color: #fff; }
@@ -2371,7 +2396,7 @@
                       <div><label>Instagram</label><input type="url" id="v97GenIg" /></div>
                       <div><label>YouTube</label><input type="url" id="v97GenYt" /></div>
                       <div><label>TikTok</label><input type="url" id="v97GenTt" /></div>
-                      <div class="admin-form-row"><button type="button" class="primary" data-v97-save="general">Save General</button><button type="button" data-v97-cancel="general">Cancel</button></div>
+                      <div class="admin-form-row v98-btn-row"><button type="button" class="v98-btn v98-btn-primary" data-v97-save="general">Save General</button><button type="button" class="v98-btn v98-btn-secondary" data-v97-cancel="general">Cancel</button></div>
                       <div class="v97-status" id="v97Status-general"></div>
                     </div>
                   </div>
@@ -2383,7 +2408,7 @@
                       <div><label>Start (optional — leave empty to start now)</label><input type="datetime-local" id="v97MaintStart" /></div>
                       <div><label>End (optional — leave empty for open-ended)</label><input type="datetime-local" id="v97MaintEnd" /></div>
                       <div><label>Timezone label (display only — times are stored in UTC)</label><input type="text" id="v97MaintTz" placeholder="e.g. Asia/Karachi" /></div>
-                      <div class="admin-form-row"><button type="button" class="primary" data-v97-save="maintenance">Save Maintenance</button><button type="button" data-v97-cancel="maintenance">Cancel</button></div>
+                      <div class="admin-form-row v98-btn-row"><button type="button" class="v98-btn v98-btn-primary" data-v97-save="maintenance">Save Maintenance</button><button type="button" class="v98-btn v98-btn-secondary" data-v97-cancel="maintenance">Cancel</button></div>
                       <div class="v97-status" id="v97Status-maintenance"></div>
                     </div>
                   </div>
@@ -2395,7 +2420,7 @@
                       <div><label>Announcement (max 500)</label><textarea id="v97VerAnnounce" maxlength="500"></textarea></div>
                       <div><label>Update URL (https://, optional)</label><input type="url" id="v97VerUrl" /></div>
                       <label class="v97-check"><input type="checkbox" id="v97VerForce" /> <span><b>Force update</b><span>Users below the minimum version must update before using the app.</span></span></label>
-                      <div class="admin-form-row"><button type="button" class="primary" data-v97-save="version">Save Version</button><button type="button" data-v97-cancel="version">Cancel</button></div>
+                      <div class="admin-form-row v98-btn-row"><button type="button" class="v98-btn v98-btn-primary" data-v97-save="version">Save Version</button><button type="button" class="v98-btn v98-btn-secondary" data-v97-cancel="version">Cancel</button></div>
                       <div class="v97-status" id="v97Status-version"></div>
                     </div>
                   </div>
@@ -2403,7 +2428,7 @@
                     <div class="v97-form">
                       <p class="admin-note">Feature flags are enforced by the SERVER — turning one off blocks the action for everyone (the app also hides the button). Disabling never deletes data and never ends active rooms; re-enabling restores everything.</p>
                       <div id="v97FeatList"></div>
-                      <div class="admin-form-row"><button type="button" class="primary" data-v97-save="features">Save Features</button><button type="button" data-v97-cancel="features">Cancel</button></div>
+                      <div class="admin-form-row v98-btn-row"><button type="button" class="v98-btn v98-btn-primary" data-v97-save="features">Save Features</button><button type="button" class="v98-btn v98-btn-secondary" data-v97-cancel="features">Cancel</button></div>
                       <div class="v97-status" id="v97Status-features"></div>
                     </div>
                   </div>
@@ -2413,7 +2438,10 @@
                       <div><label>Document</label><select id="v97LegalType"><option value="privacy">Privacy Policy</option><option value="terms">Terms &amp; Conditions</option><option value="guidelines">Community Guidelines</option><option value="safety">Safety</option></select></div>
                       <div id="v97LegalCurrent" class="admin-note"></div>
                       <div><label>Text (1–20,000 characters; only b, i, u, p, br, ul, ol, li, strong, em are kept — scripts and other HTML are stripped)</label><textarea id="v97LegalText" style="min-height:200px" maxlength="20000"></textarea></div>
-                      <div class="admin-form-row"><button type="button" class="primary" id="v97LegalPublishBtn">Publish New Revision</button></div>
+                      <div id="v98LegalDraftRow" class="v98-draft-row" style="display:none"><span class="v98-draft-badge">Draft — not published yet</span><button type="button" class="v98-link-btn" id="v98LegalDiscardBtn">Discard draft</button></div>
+                      <div class="admin-form-row v98-btn-row"><button type="button" class="v98-btn v98-btn-primary" id="v97LegalPublishBtn" title="Publishes the text above as a new revision. The old version stays in the revision history.">Publish</button><button type="button" class="v98-btn v98-btn-secondary" id="v98LegalNewRevisionBtn" title="Starts a new draft from the published text. Nothing goes live until you press Publish.">New Revision</button></div>
+                      <p class="v98-micro"><b style="color:#fff">Publish</b> — publishes the text above as a new revision. The old version stays in the revision history.</p>
+                      <p class="v98-micro"><b style="color:#fff">New Revision</b> — starts a new draft from the published text. Nothing goes live until you press Publish.</p>
                       <div class="v97-status" id="v97Status-legal"></div>
                       <h4 style="color:#fff;margin-top:.6rem">Revision history</h4>
                       <div id="v97LegalRevisions"><p class="bal-line">Loading…</p></div>
@@ -2429,7 +2457,7 @@
                       <div><label>YouTube</label><input type="url" id="v97SupYt" /></div>
                       <div><label>TikTok</label><input type="url" id="v97SupTt" /></div>
                       <div><label>FAQ — one per line, format: Question || Answer</label><textarea id="v97SupFaq" style="min-height:160px" placeholder="How do I go live? || Tap Go Live…"></textarea></div>
-                      <div class="admin-form-row"><button type="button" class="primary" data-v97-save="support">Save Support</button><button type="button" data-v97-cancel="support">Cancel</button></div>
+                      <div class="admin-form-row v98-btn-row"><button type="button" class="v98-btn v98-btn-primary" data-v97-save="support">Save Support</button><button type="button" class="v98-btn v98-btn-secondary" data-v97-cancel="support">Cancel</button></div>
                       <div class="v97-status" id="v97Status-support"></div>
                     </div>
                   </div>
@@ -2459,7 +2487,7 @@
                         <h4>Create Notification</h4>
                         <label>Title (1–100 characters) *</label><input id="ntfTitle" type="text" maxlength="100" placeholder="e.g. Weekend Live Event 🎉" />
                         <label>Message (1–500 characters) *</label><textarea id="ntfMessage" maxlength="500" rows="3" placeholder="Write the announcement message…"></textarea>
-                        <label>Category *</label><select id="ntfCategory"><option value="general">General Announcement</option><option value="update">App Update</option><option value="maintenance">Maintenance</option><option value="gifts">Gifts</option><option value="vip">VIP Offers</option><option value="events">Events</option><option value="important">Important Notice</option></select>
+                        <label>Category *</label><select id="ntfCategory"><option value="general">General Announcement</option><option value="update">App Update</option><option value="maintenance">Maintenance</option><option value="gifts">Gifts</option><option value="vip">VIP Offers</option><option value="events">Events</option><option value="important">Important Notice</option></select><button type="button" class="v98-cat-btn" id="v98CatBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="v98CatList"><span class="v98-cat-label">General Announcement</span><span class="v98-cat-chev">▾</span></button>
                         <label>Image (optional — URL or upload, under 200KB)</label><input id="ntfImageUrl" type="text" maxlength="500" placeholder="https://… (optional)" /><input id="ntfImageFile" type="file" accept="image/*" style="margin-top:.4rem" />
                         <label>Action button label (optional, max 30)</label><input id="ntfActionLabel" type="text" maxlength="30" placeholder="e.g. Open Live" />
                         <label>Destination / deep link (optional — https://, #route or chai-live://)</label><input id="ntfActionLink" type="text" maxlength="300" placeholder="e.g. https://chai-live.up.railway.app/ or #explore" />
@@ -3239,7 +3267,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v97"; // V97: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v98"; // V98: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -6838,6 +6866,7 @@
       var adminSettingsSub = "general";
       var adminSettingsData = null;
       var adminLegalData = null;
+      var v98LegalDraft = false; // V98: true jab admin "New Revision" se draft shuru kare — tab v97RenderLegal textarea ko overwrite nahi karta.
       var adminSettingsLogPage = 0;
       var V97_FEATURES = [
         ["liveStreaming", "Live Streaming", "Hosts can go live and viewers can join rooms."],
@@ -6959,7 +6988,7 @@
         var doc = adminLegalData[t];
         if (!doc) return;
         $("v97LegalCurrent").textContent = "Current: v" + doc.current.version + " · published " + (doc.current.publishedAt ? new Date(doc.current.publishedAt).toLocaleString() : "—") + " by " + (doc.current.publishedBy || "—");
-        if (document.activeElement !== $("v97LegalText")) $("v97LegalText").value = doc.current.text;
+        if (document.activeElement !== $("v97LegalText") && !v98LegalDraft) $("v97LegalText").value = doc.current.text;
         $("v97LegalRevisions").innerHTML = (doc.revisions || []).map(function(r){
           return '<div class="pf-row"><div class="pf-mid"><b>v' + r.version + '</b><span>' + adminEsc((r.publishedAt ? new Date(r.publishedAt).toLocaleString() : "—") + " · by " + (r.publishedBy || "—")) + '</span><span style="white-space:pre-wrap">' + adminEsc((r.text || "").slice(0, 300)) + ((r.text || "").length > 300 ? "…" : "") + '</span></div></div>';
         }).join("") || '<p class="bal-line">No revisions yet.</p>';
@@ -6986,7 +7015,21 @@
       document.querySelectorAll("#v97SubTabs .v97-subtab").forEach(function(b){ b.addEventListener("click", function(){ adminSettingsSwitchSub(b.getAttribute("data-v97-sub")); }); });
       document.querySelectorAll("[data-v97-save]").forEach(function(b){ b.addEventListener("click", function(){ v97SaveSection(b.getAttribute("data-v97-save")); }); });
       document.querySelectorAll("[data-v97-cancel]").forEach(function(b){ b.addEventListener("click", function(){ v97RenderSettings(); v97SetStatus(b.getAttribute("data-v97-cancel"), "Changes discarded — showing the last saved values.", true); }); });
-      $("v97LegalType").addEventListener("change", function(){ if (adminLegalData) v97RenderLegal(); });
+      /* V98: legal draft helpers — draft sirf editor mein rehta hai, Publish dabaye baghair kuch live nahi hota. */
+      function v98LegalShowDraft(on){
+        v98LegalDraft = on;
+        var row = $("v98LegalDraftRow"); if (row) row.style.display = on ? "" : "none";
+      }
+      function v98LegalClearDraft(){
+        v98LegalShowDraft(false);
+      }
+      function v98LegalRestorePublished(){
+        v98LegalClearDraft();
+        if (!adminLegalData) return;
+        var doc = adminLegalData[$("v97LegalType").value];
+        if (doc && doc.current) $("v97LegalText").value = doc.current.text;
+      }
+      $("v97LegalType").addEventListener("change", function(){ v98LegalClearDraft(); if (adminLegalData) v97RenderLegal(); });
       $("v97LegalPublishBtn").addEventListener("click", function(){
         var type = $("v97LegalType").value, text = $("v97LegalText").value;
         if (!text.trim() || text.length > 20000) { v97SetStatus("legal", "Legal text must be 1–20,000 characters.", false); return; }
@@ -6994,8 +7037,17 @@
         v97SetStatus("legal", "Publishing…", true);
         adminFetch("/api/admin/legal", { method: "POST", body: JSON.stringify({ type: type, text: text }) }).then(function(d){
           if (!d || !d.ok) { v97SetStatus("legal", (d && d.error) || "Could not publish.", false); return; }
-          loadAdminLegal(); v97SetStatus("legal", "Published as v" + d.current.version + ".", true);
+          v98LegalClearDraft(); loadAdminLegal(); v97SetStatus("legal", "Published as v" + d.current.version + ".", true);
         }).catch(function(){ v97SetStatus("legal", "Could not publish — check your connection.", false); });
+      });
+      $("v98LegalNewRevisionBtn").addEventListener("click", function(){
+        if (!adminLegalData) { v97SetStatus("legal", "Legal docs are still loading — try again in a moment.", false); return; }
+        v98LegalShowDraft(true);
+        v97SetStatus("legal", "Draft started from the published text. Nothing goes live until you press Publish.", true);
+      });
+      $("v98LegalDiscardBtn").addEventListener("click", function(){
+        v98LegalRestorePublished();
+        v97SetStatus("legal", "Draft discarded — showing the published text.", true);
       });
       $("v97LogSearchBtn").addEventListener("click", function(){ adminSettingsLogPage = 0; loadAdminSettingsLog(); });
       $("v97LogPrev").addEventListener("click", function(){ if (adminSettingsLogPage > 0) { adminSettingsLogPage--; loadAdminSettingsLog(); } });
@@ -7104,6 +7156,104 @@
       $("adminTxTo").addEventListener("change", adminTxSearchChanged);
       $("adminTxPrev").addEventListener("click", function(){ if (adminTxState.page > 1) { adminTxState.page--; loadAdminTransactions(); } });
       $("adminTxNext").addEventListener("click", function(){ if (adminTxState.page < adminTxState.pages) { adminTxState.page++; loadAdminTransactions(); } });
+      /* V98: custom category dropdown — native #ntfCategory select hi data source hai; yeh button+listbox sirf uska styled chehra hai. */
+      var v98CatDropdownDone = false;
+      function v98InitNotifCategoryDropdown(){
+        if (v98CatDropdownDone) return;
+        var sel = $("ntfCategory"); var btn = $("v98CatBtn");
+        if (!sel || !btn) return;
+        v98CatDropdownDone = true;
+        sel.classList.add("v98-native-hidden");
+        var list = document.createElement("div");
+        list.id = "v98CatList"; list.className = "v98-cat-list"; list.setAttribute("role", "listbox"); list.setAttribute("aria-label", "Category");
+        list.style.display = "none";
+        var opts = [];
+        Array.prototype.forEach.call(sel.options, function(o){
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "v98-cat-opt"; b.setAttribute("role", "option");
+          b.setAttribute("data-value", o.value); b.setAttribute("aria-selected", o.value === sel.value ? "true" : "false");
+          b.innerHTML = '<span>' + adminEsc(o.textContent) + '</span><span class="v98-check">' + (o.value === sel.value ? "✓" : "") + '</span>';
+          b.addEventListener("click", function(){ v98CatSelect(o.value, true); });
+          b.addEventListener("mouseenter", function(){ v98CatSetActive(opts.indexOf(b), false); });
+          list.appendChild(b); opts.push(b);
+        });
+        document.body.appendChild(list);
+        var isOpen = false; var activeIdx = -1;
+        function v98CatSync(){
+          var lab = btn.querySelector(".v98-cat-label");
+          if (lab) lab.textContent = adminNotifCatLabel(sel.value);
+          btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+          opts.forEach(function(b){
+            var on = b.getAttribute("data-value") === sel.value;
+            b.setAttribute("aria-selected", on ? "true" : "false");
+            var c = b.querySelector(".v98-check"); if (c) c.textContent = on ? "✓" : "";
+          });
+        }
+        function v98CatPosition(){
+          var r = btn.getBoundingClientRect();
+          var w = Math.max(r.width || 220, 220);
+          list.style.width = w + "px";
+          list.style.left = Math.max(8, r.left) + "px";
+          var below = r.bottom + 6;
+          var estH = Math.min(300, opts.length * 44 + 12);
+          if (below + estH > window.innerHeight - 8 && r.top - 6 - estH > 8) list.style.top = (r.top - 6 - estH) + "px";
+          else list.style.top = below + "px";
+        }
+        function v98CatSetActive(i, focusIt){
+          if (i < 0 || i >= opts.length) return;
+          activeIdx = i;
+          opts.forEach(function(b, j){ b.classList.toggle("v98-active", j === i); });
+          if (focusIt) opts[i].focus();
+        }
+        function v98CatOpen(focusIdx){
+          if (isOpen) return;
+          isOpen = true; v98CatPosition(); list.style.display = "";
+          btn.setAttribute("aria-expanded", "true");
+          var cur = opts.findIndex(function(b){ return b.getAttribute("data-value") === sel.value; });
+          v98CatSetActive(typeof focusIdx === "number" ? focusIdx : (cur >= 0 ? cur : 0), true);
+        }
+        function v98CatClose(focusBtn){
+          if (!isOpen) return;
+          isOpen = false; list.style.display = "none";
+          btn.setAttribute("aria-expanded", "false");
+          opts.forEach(function(b){ b.classList.remove("v98-active"); });
+          activeIdx = -1;
+          if (focusBtn) btn.focus();
+        }
+        function v98CatSelect(value, focusBtn){
+          sel.value = value;
+          sel.dispatchEvent(new Event("input", { bubbles: true }));
+          sel.dispatchEvent(new Event("change", { bubbles: true }));
+          v98CatSync(); v98CatClose(focusBtn);
+        }
+        btn.addEventListener("click", function(){ if (isOpen) v98CatClose(false); else v98CatOpen(); });
+        btn.addEventListener("keydown", function(e){
+          if (e.key === "ArrowDown") { e.preventDefault(); if (!isOpen) v98CatOpen(0); else v98CatSetActive(Math.min(activeIdx + 1, opts.length - 1), true); }
+          else if (e.key === "ArrowUp") { e.preventDefault(); if (!isOpen) v98CatOpen(opts.length - 1); else v98CatSetActive(Math.max(activeIdx - 1, 0), true); }
+          else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (isOpen) v98CatClose(false); else v98CatOpen(); }
+          else if (e.key === "Escape") { if (isOpen) { e.preventDefault(); v98CatClose(true); } }
+          else if (e.key === "Home") { e.preventDefault(); if (!isOpen) v98CatOpen(0); else v98CatSetActive(0, true); }
+          else if (e.key === "End") { e.preventDefault(); if (!isOpen) v98CatOpen(opts.length - 1); else v98CatSetActive(opts.length - 1, true); }
+        });
+        list.addEventListener("keydown", function(e){
+          if (e.key === "ArrowDown") { e.preventDefault(); v98CatSetActive(Math.min(activeIdx + 1, opts.length - 1), true); }
+          else if (e.key === "ArrowUp") { e.preventDefault(); v98CatSetActive(Math.max(activeIdx - 1, 0), true); }
+          else if (e.key === "Home") { e.preventDefault(); v98CatSetActive(0, true); }
+          else if (e.key === "End") { e.preventDefault(); v98CatSetActive(opts.length - 1, true); }
+          else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); var b = opts[activeIdx]; if (b) v98CatSelect(b.getAttribute("data-value"), true); }
+          else if (e.key === "Escape") { e.preventDefault(); v98CatClose(true); }
+          else if (e.key === "Tab") { v98CatClose(false); }
+        });
+        document.addEventListener("click", function(e){
+          if (!isOpen) return;
+          if (btn.contains(e.target) || list.contains(e.target)) return;
+          v98CatClose(false);
+        });
+        window.addEventListener("resize", function(){ if (isOpen) v98CatClose(false); });
+        window.addEventListener("scroll", function(){ if (isOpen) v98CatClose(false); }, true);
+        sel.addEventListener("change", function(){ v98CatSync(); });
+        v98CatSync();
+      }
       /* V96: Notifications controls — sub-tabs / composer / history / scheduled / analytics */
       document.querySelectorAll("#adminNotifSubtabs .ntf-subtab").forEach(function(b){
         b.addEventListener("click", function(){ adminNotifSwitchSub(b.getAttribute("data-ntf-sub")); });
@@ -7111,6 +7261,7 @@
       ["ntfTitle", "ntfMessage", "ntfCategory", "ntfImageUrl", "ntfActionLabel", "ntfActionLink"].forEach(function(id){
         var el = $(id); if (el) el.addEventListener("input", adminNotifUpdatePreview);
       });
+      v98InitNotifCategoryDropdown(); // V98: custom category dropdown — ek dafa attach.
       document.querySelectorAll('#ntfAudience input[name="ntfAud"]').forEach(function(r){
         r.addEventListener("change", function(){
           $("ntfSpecificIds").style.display = (r.value === "specific" && r.checked) ? "" : "none";
