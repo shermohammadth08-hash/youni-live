@@ -260,6 +260,83 @@
         display: grid; place-items: center; margin-top: .1rem;
       }
 
+      /* ============ V104: Go Live premium redesign — compact cards, gradient modes, sticky Go Live. ============ */
+      #screen-golive { padding-bottom: 5.5rem; } /* v104: sticky CTA ke neeche steps ki aakhri line chhup na jaye */
+      #screen-golive .golive-wrap { padding: .5rem .9rem 0; }
+      #screen-golive .v104-head { display: flex; align-items: flex-start; gap: .55rem; margin: .1rem 0 .65rem; }
+      #screen-golive .v104-back { flex: 0 0 auto; width: auto; margin-top: 0; padding: .4rem .65rem; min-height: 2.2rem; border-radius: 12px; }
+      #screen-golive .v104-head-text { flex: 1; min-width: 0; }
+      #screen-golive .v104-head-text h2 { margin: 0; font-size: 1.2rem; line-height: 1.25; }
+      #screen-golive .v104-head-text .sub { margin: .15rem 0 0; font-size: .82rem; line-height: 1.45; }
+      #screen-golive .v104-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: .65rem .7rem .7rem; margin-bottom: .6rem; }
+      #screen-golive .v104-card-label { margin: 0 0 .5rem; font-size: .7rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-soft); }
+      #screen-golive .v104-card .field { margin-bottom: .6rem; }
+      #screen-golive .v104-card .field:last-child { margin-bottom: 0; }
+      #screen-golive .v104-card .field label { font-size: .82rem; }
+      #screen-golive .v104-count { float: right; font-size: .7rem; font-weight: 600; color: var(--ink-soft); }
+      #screen-golive .v104-hint { margin: .5rem 0 0; font-size: .75rem; color: var(--ink-soft); line-height: 1.4; }
+      /* mode tabs — premium gradient selected state */
+      #screen-golive #modeTabs { margin: 0; }
+      #screen-golive #modeTabs .mode-tab { display: flex; flex-direction: column; align-items: center; gap: .12rem; padding: .55rem .15rem .5rem; border-radius: 14px; background: rgba(255,255,255,.045); }
+      #screen-golive #modeTabs .mode-tab svg { width: 20px; height: 20px; }
+      #screen-golive #modeTabs .mode-tab .v104-mode-name { font-size: .78rem; line-height: 1.2; }
+      #screen-golive #modeTabs .mode-tab .v104-mode-sub { font-size: .64rem; font-weight: 600; color: var(--ink-soft); line-height: 1.2; }
+      #screen-golive #modeTabs .mode-tab.on { background: linear-gradient(135deg, #7c3aed, #db2777); border-color: transparent; color: #fff; box-shadow: 0 6px 18px rgba(219,39,119,.35); }
+      #screen-golive #modeTabs .mode-tab.on .v104-mode-sub { color: rgba(255,255,255,.85); }
+      /* seat preview — compact strip of 8 mini seats + count */
+      #screen-golive .seat-preview, #screen-golive .seat-preview.audio { display: flex; align-items: center; gap: 5px; margin: .55rem 0 0; flex-wrap: wrap; }
+      #screen-golive .seat-preview .seat-ph { flex: 1 1 0; aspect-ratio: 1; max-width: 26px; min-width: 0; border-radius: 50%; border: 1.5px dashed rgba(255,255,255,.4); background: rgba(124,58,237,.14); display: flex; align-items: center; justify-content: center; padding: 0; }
+      #screen-golive .seat-preview .seat-ph b { font-size: 1rem; color: #c4b5fd; }
+      #screen-golive .seat-preview .v104-seat-count { margin-left: auto; padding-left: .4rem; font-size: .72rem; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
+      /* title + category */
+      #screen-golive .field input[type="text"]:focus { outline: none; border-color: #d4a017; box-shadow: 0 0 0 3px rgba(212,160,23,.18); }
+      #screen-golive #liveCat.v104-native-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+      #screen-golive .v104-cat-btn { width: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: .5rem; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; color: var(--ink); padding: .6rem .75rem; font: inherit; font-size: .95rem; min-height: 2.75rem; cursor: pointer; }
+      #screen-golive .v104-cat-btn:hover { border-color: rgba(212,175,55,.5); }
+      #screen-golive .v104-cat-btn:focus-visible { outline: none; border-color: #d4a017; box-shadow: 0 0 0 3px rgba(212,160,23,.18); }
+      #screen-golive .v104-cat-btn .v104-cat-chev { color: #d4a017; transition: transform .18s ease; flex: 0 0 auto; }
+      #screen-golive .v104-cat-btn[aria-expanded="true"] .v104-cat-chev { transform: rotate(180deg); }
+      /* backgrounds — compact grids */
+      #screen-golive #themePick { grid-template-columns: repeat(6, 1fr); gap: .45rem; }
+      #screen-golive #themePick .theme-pick { height: 46px; border-radius: 10px; border-width: 2px; position: relative; }
+      #screen-golive #themePick .theme-pick.on { border-color: #db2777; box-shadow: 0 0 0 2px rgba(219,39,119,.35); }
+      #screen-golive #themePick .theme-pick.on::after { content: "✓"; position: absolute; top: 2px; right: 4px; font-size: .7rem; font-weight: 800; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
+      #screen-golive #coverPick { grid-template-columns: repeat(4, 1fr); gap: .45rem; margin-top: .5rem; }
+      #screen-golive #coverPick .cover-pick { border-width: 2px; position: relative; }
+      #screen-golive #coverPick .cover-pick img { height: 56px; }
+      #screen-golive #coverPick .cover-pick span { height: 56px !important; font-size: .8rem; }
+      #screen-golive #coverPick .cover-pick.on { border-color: #db2777; box-shadow: 0 0 0 2px rgba(219,39,119,.35); }
+      #screen-golive #coverPick .cover-pick.on::after { content: "✓"; position: absolute; top: 2px; right: 4px; z-index: 1; font-size: .7rem; font-weight: 800; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+      /* privacy cards + toggles */
+      #screen-golive .v104-privacy { margin: 0 0 .55rem; }
+      #screen-golive .v104-privacy .mode-tab { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: .1rem; padding: .55rem .65rem .5rem; border-radius: 14px; background: rgba(255,255,255,.045); position: relative; }
+      #screen-golive .v104-privacy .mode-tab svg { width: 18px; height: 18px; }
+      #screen-golive .v104-privacy .mode-tab .v104-mode-name { font-size: .85rem; }
+      #screen-golive .v104-privacy .mode-tab .v104-mode-sub { font-size: .68rem; font-weight: 600; color: var(--ink-soft); }
+      #screen-golive .v104-privacy .mode-tab.on { background: linear-gradient(135deg, rgba(124,58,237,.35), rgba(219,39,119,.35)); border-color: #db2777; color: #fff; box-shadow: 0 0 0 1px rgba(219,39,119,.5); }
+      #screen-golive .v104-privacy .mode-tab.on .v104-mode-sub { color: rgba(255,255,255,.85); }
+      #screen-golive .v104-privacy .mode-tab.on::after { content: "✓"; position: absolute; top: .35rem; right: .55rem; color: #fbbf24; font-weight: 800; font-size: .85rem; }
+      #screen-golive .v104-toggle { display: flex; align-items: center; justify-content: space-between; gap: .8rem; background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 14px; padding: .55rem .7rem; margin-top: .5rem; }
+      #screen-golive .v104-toggle h3 { margin: 0; font-size: .9rem; }
+      #screen-golive .v104-toggle .bal { margin: .1rem 0 0; font-size: .76rem; color: var(--ink-soft); }
+      #screen-golive .v104-toggle .switch .slider { background: rgba(255,255,255,.22); border: 1px solid rgba(255,255,255,.18); }
+      #screen-golive .v104-toggle .switch input:checked + .slider { background: linear-gradient(135deg, #7c3aed, #db2777); border-color: transparent; box-shadow: 0 0 12px rgba(219,39,119,.45); }
+      /* sticky Go Live CTA — hamesha reachable */
+      #screen-golive .v104-sticky-cta { position: sticky; bottom: 0; z-index: 20; padding: .6rem .9rem calc(.7rem + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); box-shadow: 0 -8px 24px rgba(0,0,0,.35); }
+      #screen-golive .btn-live { background: linear-gradient(135deg, #7c3aed, #db2777); box-shadow: 0 10px 24px rgba(219,39,119,.4); transition: filter .15s ease, transform .15s ease; }
+      #screen-golive .btn-live:hover { filter: brightness(1.1); }
+      #screen-golive .btn-live:active { transform: scale(.98); }
+      #screen-golive .btn-live:disabled { opacity: .8; filter: saturate(.6); }
+      #screen-golive .btn-live.v104-loading { animation: v104-pulse 1s ease-in-out infinite; }
+      @keyframes v104-pulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.25); } }
+      #screen-golive .v104-sticky-cta .note { margin: .5rem 0 0; }
+      #screen-golive .v104-https { font-size: .78rem; color: var(--ink-soft); line-height: 1.45; margin: .7rem 0 0; }
+      /* info steps — compact 2x2 grid */
+      #screen-golive .v104-steps { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: .7rem 0 0; }
+      #screen-golive .v104-steps li { border: 1px solid var(--line); border-radius: 12px; padding: .55rem .6rem; background: rgba(255,255,255,.03); font-size: .78rem; line-height: 1.4; }
+      #screen-golive .v104-steps .n { background: linear-gradient(135deg, #7c3aed, #db2777); color: #fff; }
+      @media (max-width: 360px) { #screen-golive .v104-steps { grid-template-columns: 1fr; } }
+
       /* ---------- Login / Sign up ---------- */
       .app.locked .topbar, .app.locked .tabbar { display: none; }
       .auth-wrap { padding: 2.2rem .9rem 0; }
@@ -985,11 +1062,8 @@
       .v73-profile .note { color: #a5a3c0; }
       .v73-profile .hist-empty { color: #a5a3c0; }
       .v73-profile .pf-sec-title { font-size: 1rem; margin: .2rem 0 .6rem; color: #fff; }
-      /* top bar */
-      .pf-topbar { display: flex; align-items: center; justify-content: space-between; padding: .7rem .9rem .4rem; }
-      .pf-brand { display: inline-flex; align-items: center; gap: .35rem; font-weight: 800; font-size: 1.05rem; color: #fff; letter-spacing: .02em; }
-      .pf-brand-text { background: linear-gradient(135deg, #fbbf24, #f59e0b); -webkit-background-clip: text; background-clip: text; color: transparent; } /* v73: new logo — "Chai" gold */
-      .pf-brand-text span { background: linear-gradient(135deg, #c084fc, #ec4899); -webkit-background-clip: text; background-clip: text; color: transparent; } /* v73: new logo — "Live" purple-pink */
+      /* top bar — v105: brand removed (main app topbar is the single header); actions stay right-aligned */
+      .pf-topbar { display: flex; align-items: center; justify-content: flex-end; padding: .7rem .9rem .4rem; }
       .pf-top-actions { display: flex; gap: .5rem; }
       .pf-icon-btn { position: relative; width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.07); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
       .pf-icon-btn svg { width: 1.25rem; height: 1.25rem; }
@@ -1862,53 +1936,59 @@
 
         <!-- ===== GO LIVE ===== -->
         <section class="screen" id="screen-golive">
-          <div class="golive-wrap">
-            <button class="btn-auth-secondary" id="goliveBackBtn" type="button">← Back</button>
-            <h2>Start Your Live</h2>
-            <p class="sub">Write a title, choose a cover and go live — just like Bigo Live. Viewers and chat in the demo are samples.</p>
-            <div class="mode-tabs" id="modeTabs">
-              <button type="button" class="mode-tab on" data-mode="multi">Multi-guest LIVE</button>
-              <button type="button" class="mode-tab" data-mode="video">LIVE</button>
-              <button type="button" class="mode-tab" data-mode="audio">Audio LIVE</button>
-            </div>
-            <div class="seat-preview" id="seatPreview"></div>
-            <div class="field">
-              <label for="liveTitle">Live title</label>
-              <input type="text" id="liveTitle" maxlength="60" placeholder="E.g.: Tonight is for you" />
-            </div>
-            <div class="field">
-              <label for="liveCat">Category</label>
-              <select id="liveCat">
-                <option value="Music">Music</option>
-                <option value="Chat">Chat</option>
-                <option value="Gaming">Gaming</option>
-                <option value="Dance">Dance</option>
-                <option value="Cooking">Cooking</option>
-              </select>
-            </div>
-            <div class="field" id="goLiveBgField">
-              <label>Background</label>
-              <div class="covers" id="themePick"></div>
-              <div class="covers" id="coverPick" style="margin-top:.55rem"></div>
-            </div>
-            <div class="field">
-              <label>Room privacy</label>
-              <div class="mode-tabs" id="goLiveModeTabs">
-                <button type="button" class="mode-tab on" data-roommode="open">Open — anyone can join</button>
-                <button type="button" class="mode-tab" data-roommode="invite">Invitation — approve guests</button>
+          <div class="golive-wrap v104">
+            <div class="v104-head">
+              <button class="btn-auth-secondary v104-back" id="goliveBackBtn" type="button" aria-label="Back">←</button>
+              <div class="v104-head-text">
+                <h2>Start Your Live</h2>
+                <p class="sub">Write a title, choose a cover and go live — just like Bigo Live. Viewers and chat in the demo are samples.</p>
               </div>
             </div>
-            <div class="wallet" style="margin-top:.6rem">
-              <div class="row">
+            <div class="v104-card">
+              <p class="v104-card-label">Room mode</p>
+              <div class="mode-tabs" id="modeTabs">
+                <button type="button" class="mode-tab on" data-mode="multi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3.2 2.9-4.8 5.5-4.8s4.7 1.6 5.5 4.8"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.6c2.6.3 4.2 1.8 4.9 4.4"/></svg><span class="v104-mode-name">Multi-guest LIVE</span><span class="v104-mode-sub">8 guests · video</span></button>
+                <button type="button" class="mode-tab" data-mode="video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10.5l7-3.5v10l-7-3.5" fill="currentColor" stroke="none"/></svg><span class="v104-mode-name">LIVE</span><span class="v104-mode-sub">Camera</span></button>
+                <button type="button" class="mode-tab" data-mode="audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="v104-mode-name">Audio LIVE</span><span class="v104-mode-sub">8 guests · voice</span></button>
+              </div>
+              <div class="seat-preview" id="seatPreview"></div>
+            </div>
+            <div class="v104-card">
+              <div class="field">
+                <label for="liveTitle">Live title <span class="v104-count" id="v104TitleCount">0/60</span></label>
+                <input type="text" id="liveTitle" maxlength="60" placeholder="E.g.: Tonight is for you" />
+              </div>
+              <div class="field">
+                <label for="liveCat">Category</label>
+                <select id="liveCat">
+                  <option value="Music">Music</option>
+                  <option value="Chat">Chat</option>
+                  <option value="Gaming">Gaming</option>
+                  <option value="Dance">Dance</option>
+                  <option value="Cooking">Cooking</option>
+                </select><button type="button" class="v104-cat-btn" id="v104CatBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="v104CatList"><span class="v104-cat-label">Music</span><span class="v104-cat-chev">▾</span></button>
+              </div>
+            </div>
+            <div class="v104-card" id="goLiveBgField">
+              <p class="v104-card-label">Background</p>
+              <div class="covers" id="themePick"></div>
+              <div class="covers" id="coverPick"></div>
+              <p class="v104-hint">Tap a gradient or a cover — or pick a photo from your gallery.</p>
+            </div>
+            <div class="v104-card">
+              <p class="v104-card-label">Room privacy</p>
+              <div class="mode-tabs v104-privacy" id="goLiveModeTabs">
+                <button type="button" class="mode-tab on" data-roommode="open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg><span class="v104-mode-name">Open</span><span class="v104-mode-sub">Anyone can join</span></button>
+                <button type="button" class="mode-tab" data-roommode="invite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="8" r="3.5"/><path d="M4.5 20c.7-3.4 2.8-5 5.5-5 1.2 0 2.3.3 3.2.9"/><path d="M15.5 17.5l2 2 3.5-3.5"/></svg><span class="v104-mode-name">Invitation</span><span class="v104-mode-sub">You approve guests</span></button>
+              </div>
+              <div class="v104-toggle">
                 <div>
                   <h3>Guests can speak freely</h3>
                   <p class="bal">Guests join unmuted</p>
                 </div>
                 <label class="switch"><input type="checkbox" id="goLiveSpeakFree" checked><span class="slider"></span></label>
               </div>
-            </div>
-            <div class="wallet" style="margin-top:.6rem">
-              <div class="row">
+              <div class="v104-toggle">
                 <div>
                   <h3>Allow chat</h3>
                   <p class="bal">Viewers can send chat messages</p>
@@ -1916,30 +1996,29 @@
                 <label class="switch"><input type="checkbox" id="goLiveChatOn" checked><span class="slider"></span></label>
               </div>
             </div>
-            <button class="btn-live" id="startLiveBtn" type="button">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10.5l7-3.5v10l-7-3.5" fill="currentColor" stroke="none"/></svg>
-              Go Live
-            </button>
-            <p class="note" id="camError" style="display:none;color:#ff9d9d"></p>
-            <p class="note" id="liveHttpsNote">Camera needs a secure connection — this page is already secure, so the camera works here.</p>
-            <ul class="steps">
+            <p class="note v104-https" id="liveHttpsNote">Camera needs a secure connection — this page is already secure, so the camera works here.</p>
+            <ul class="steps v104-steps">
               <li><span class="n">1</span><span>As soon as your live starts, your room will appear in everyone's Home feed.</span></li>
               <li><span class="n">2</span><span>Viewers will chat and send gifts — gifts grow your earnings (beans).</span></li>
               <li><span class="n">3</span><span>When your live ends, you'll get a full report: how many people came and how many gifts you got.</span></li>
-              <li><span class="n">4</span><span>Multi-guest live: up to 4 guests can join your live on video — viewers tap "Join as guest" and you approve them.</span></li>
+              <li><span class="n">4</span><span>Multi-guest live: up to 8 guests can join on video — viewers tap "Join as guest" and you approve them.</span></li>
             </ul>
+          </div>
+          <div class="v104-sticky-cta">
+            <button class="btn-live" id="startLiveBtn" type="button">
+              <svg class="v104-ico-cam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10.5l7-3.5v10l-7-3.5" fill="currentColor" stroke="none"/></svg>
+              <svg class="v104-ico-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+              <span class="v104-btn-label">Go Live</span>
+            </button>
+            <p class="note" id="camError" style="display:none;color:#ff9d9d"></p>
           </div>
         </section>
 
         <!-- ===== PROFILE ===== -->
                 <section class="screen" id="screen-profile">
           <div class="profile-wrap v73-profile">
-            <!-- ===== v73: Profile top bar — logo, bell, settings ===== -->
+            <!-- ===== v105: Profile top bar — bell + settings only (duplicate Chai Live branding removed; the main app topbar above is the single header) ===== -->
             <div class="pf-topbar">
-              <span class="pf-brand">
-                <img src="/icon-192.png" alt="Chai Live" style="width:1.7rem;height:1.7rem;border-radius:8px;flex:none" />
-                <span class="pf-brand-text">Chai <span>Live</span></span>
-              </span>
               <span class="pf-top-actions">
                 <button class="pf-icon-btn" id="profileBellBtn" type="button" aria-label="Notifications">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>
@@ -3319,7 +3398,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v103"; // V103: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v106"; // V106: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -5252,7 +5331,7 @@
         var g = document.createElement("button"); // v32: gallery se room DP
         g.type = "button"; g.className = "cover-pick" + ((chosenCover && chosenCover.indexOf("data:") === 0) ? " on" : "");
         g.setAttribute("aria-label", "Cover from gallery");
-        g.innerHTML = '<span style="display:flex;align-items:center;justify-content:center;height:74px;font-size:.85rem;color:#fff;background:#2a2140">+ Gallery</span>';
+        g.innerHTML = '<span style="display:flex;align-items:center;justify-content:center;height:56px;font-size:.85rem;color:#fff;background:#2a2140">+ Gallery</span>';
         g.addEventListener("click", function(){ galleryCoverMode = 'golive'; $("galleryCoverFile").click(); });
         wrap.appendChild(g);
         Object.keys(IMG).forEach(function(k){
@@ -5284,19 +5363,141 @@
           document.querySelectorAll("#goLiveModeTabs .mode-tab").forEach(function(x){ x.classList.toggle("on", x === b); });
         });
       });
-      function renderGoLiveSeats(){ // v25: preview mein multi=4 seats, audio=8 seats
+      function renderGoLiveSeats(){ // v25: preview; v104: dono modes mein 8 seats — asal room mein bhi 8 hain (v64), preview ka 4 purana tha
         var w = $("seatPreview");
-        var n = liveMode === 'audio' ? 8 : 4;
+        var n = 8;
         w.innerHTML = "";
-        for (var i = 0; i < n; i++) { var d = document.createElement("div"); d.className = "seat-ph"; d.innerHTML = "<b>+</b>Guest seat"; w.appendChild(d); }
+        for (var i = 0; i < n; i++) { var d = document.createElement("div"); d.className = "seat-ph"; d.innerHTML = "<b>+</b>"; w.appendChild(d); }
+        var c = document.createElement("span"); c.className = "v104-seat-count"; c.textContent = n + " seats"; w.appendChild(c);
         w.classList.toggle("audio", liveMode === 'audio');
         w.style.display = (liveMode === 'video') ? "none" : "";
+      }
+      /* V104: Go Live UX — category dropdown (V98 pattern: native select hi data source hai), title counter, Go Live button icon. */
+      function v104SyncGoLiveBtn(){
+        var btn = $("startLiveBtn"); if (!btn) return;
+        var audio = (liveMode === 'audio');
+        var cam = btn.querySelector(".v104-ico-cam"); var mic = btn.querySelector(".v104-ico-mic");
+        if (cam) cam.style.display = audio ? "none" : "";
+        if (mic) mic.style.display = audio ? "" : "none";
+      }
+      function v104SetGoLiveLoading(on){
+        var btn = $("startLiveBtn"); if (!btn) return;
+        btn.classList.toggle("v104-loading", !!on);
+        var lab = btn.querySelector(".v104-btn-label");
+        if (lab) lab.textContent = on ? "Starting…" : "Go Live";
+      }
+      var v104CatDropdownDone = false;
+      function v104InitLiveCatDropdown(){
+        if (v104CatDropdownDone) return;
+        var sel = $("liveCat"); var btn = $("v104CatBtn");
+        if (!sel || !btn) return;
+        v104CatDropdownDone = true;
+        sel.classList.add("v104-native-hidden");
+        var list = document.createElement("div");
+        list.id = "v104CatList"; list.className = "v98-cat-list"; list.setAttribute("role", "listbox"); list.setAttribute("aria-label", "Category");
+        list.style.display = "none";
+        var opts = [];
+        Array.prototype.forEach.call(sel.options, function(o){
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "v98-cat-opt"; b.setAttribute("role", "option");
+          b.setAttribute("data-value", o.value); b.setAttribute("aria-selected", o.value === sel.value ? "true" : "false");
+          b.innerHTML = '<span>' + adminEsc(o.textContent) + '</span><span class="v98-check">' + (o.value === sel.value ? "✓" : "") + '</span>';
+          b.addEventListener("click", function(){ v104CatSelect(o.value, true); });
+          b.addEventListener("mouseenter", function(){ v104CatSetActive(opts.indexOf(b), true); });
+          list.appendChild(b); opts.push(b);
+        });
+        document.body.appendChild(list);
+        var isOpen = false; var activeIdx = -1;
+        function v104CatSync(){
+          var lab = btn.querySelector(".v104-cat-label");
+          if (lab) lab.textContent = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : sel.value;
+          btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+          opts.forEach(function(b){
+            var on = b.getAttribute("data-value") === sel.value;
+            b.setAttribute("aria-selected", on ? "true" : "false");
+            var c = b.querySelector(".v98-check"); if (c) c.textContent = on ? "✓" : "";
+          });
+        }
+        function v104CatPosition(){
+          var r = btn.getBoundingClientRect();
+          var w = Math.max(r.width || 220, 220);
+          list.style.width = w + "px";
+          list.style.left = Math.max(8, r.left) + "px";
+          var below = r.bottom + 6;
+          var estH = Math.min(300, opts.length * 44 + 12);
+          if (below + estH > window.innerHeight - 8 && r.top - 6 - estH > 8) list.style.top = (r.top - 6 - estH) + "px";
+          else list.style.top = below + "px";
+        }
+        function v104CatSetActive(i, focusIt){
+          if (i < 0 || i >= opts.length) return;
+          activeIdx = i;
+          opts.forEach(function(b, j){ b.classList.toggle("v98-active", j === i); });
+          if (focusIt) opts[i].focus();
+        }
+        function v104CatOpen(focusIdx){
+          if (isOpen) return;
+          isOpen = true; v104CatPosition(); list.style.display = "";
+          btn.setAttribute("aria-expanded", "true");
+          var cur = opts.findIndex(function(b){ return b.getAttribute("data-value") === sel.value; });
+          v104CatSetActive(typeof focusIdx === "number" ? focusIdx : (cur >= 0 ? cur : 0), true);
+        }
+        function v104CatClose(focusBtn){
+          if (!isOpen) return;
+          isOpen = false; list.style.display = "none";
+          btn.setAttribute("aria-expanded", "false");
+          opts.forEach(function(b){ b.classList.remove("v98-active"); });
+          activeIdx = -1;
+          if (focusBtn) btn.focus();
+        }
+        function v104CatSelect(value, focusBtn){
+          sel.value = value;
+          sel.dispatchEvent(new Event("input", { bubbles: true }));
+          sel.dispatchEvent(new Event("change", { bubbles: true }));
+          v104CatSync(); v104CatClose(focusBtn);
+        }
+        btn.addEventListener("click", function(){ if (isOpen) v104CatClose(false); else v104CatOpen(); });
+        btn.addEventListener("keydown", function(e){
+          if (e.key === "ArrowDown") { e.preventDefault(); if (!isOpen) v104CatOpen(0); else v104CatSetActive(Math.min(activeIdx + 1, opts.length - 1), true); }
+          else if (e.key === "ArrowUp") { e.preventDefault(); if (!isOpen) v104CatOpen(opts.length - 1); else v104CatSetActive(Math.max(activeIdx - 1, 0), true); }
+          else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (isOpen) v104CatClose(false); else v104CatOpen(); }
+          else if (e.key === "Escape") { if (isOpen) { e.preventDefault(); v104CatClose(true); } }
+          else if (e.key === "Home") { e.preventDefault(); if (!isOpen) v104CatOpen(0); else v104CatSetActive(0, true); }
+          else if (e.key === "End") { e.preventDefault(); if (!isOpen) v104CatOpen(opts.length - 1); else v104CatSetActive(opts.length - 1, true); }
+        });
+        list.addEventListener("keydown", function(e){
+          if (e.key === "ArrowDown") { e.preventDefault(); v104CatSetActive(Math.min(activeIdx + 1, opts.length - 1), true); }
+          else if (e.key === "ArrowUp") { e.preventDefault(); v104CatSetActive(Math.max(activeIdx - 1, 0), true); }
+          else if (e.key === "Home") { e.preventDefault(); v104CatSetActive(0, true); }
+          else if (e.key === "End") { e.preventDefault(); v104CatSetActive(opts.length - 1, true); }
+          else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); var b = opts[activeIdx]; if (b) v104CatSelect(b.getAttribute("data-value"), true); }
+          else if (e.key === "Escape") { e.preventDefault(); v104CatClose(true); }
+          else if (e.key === "Tab") { v104CatClose(false); }
+        });
+        document.addEventListener("click", function(e){
+          if (!isOpen) return;
+          if (btn.contains(e.target) || list.contains(e.target)) return;
+          v104CatClose(false);
+        });
+        window.addEventListener("resize", function(){ if (isOpen) v104CatClose(false); });
+        window.addEventListener("scroll", function(){ if (isOpen) v104CatClose(false); }, true);
+        sel.addEventListener("change", function(){ v104CatSync(); });
+        v104CatSync();
+      }
+      function v104InitGoLiveUX(){
+        v104InitLiveCatDropdown();
+        v104SyncGoLiveBtn();
+        var t = $("liveTitle"); var c = $("v104TitleCount");
+        if (t && c) {
+          var upd = function(){ c.textContent = (t.value.length || 0) + "/60"; };
+          t.addEventListener("input", upd); upd();
+        }
       }
       document.querySelectorAll("#modeTabs .mode-tab").forEach(function(b){
         b.addEventListener("click", function(){
           liveMode = b.getAttribute("data-mode");
           document.querySelectorAll("#modeTabs .mode-tab").forEach(function(x){ x.classList.toggle("on", x === b); });
           renderGoLiveSeats();
+          v104SyncGoLiveBtn(); // v104: audio mode mein mic icon, baaqi mein camera
           $("goLiveBgField").style.display = (liveMode === 'video') ? "none" : ""; // v29: plain LIVE mein background nahi
         });
       });
@@ -5308,9 +5509,11 @@
         if (camErr) camErr.style.display = "none";
         var btn = $("startLiveBtn");
         btn.disabled = true;
+        v104SetGoLiveLoading(true); // v104: loading state — dobara dabana roko
         // Pehle camera + mic — audio mode mein sirf mic
         (liveMode === 'audio' ? startMic() : startCamera()).then(function(stream){
           btn.disabled = false;
+          v104SetGoLiveLoading(false); // v104
           localStream = stream;
           flushPendingWatchers(); // v40: jo watcher stream se pehle aaye the
           var liveRoomId = "live-" + myName().toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -5345,6 +5548,7 @@
           }, 6000);
         }).catch(function(err){
           btn.disabled = false;
+          v104SetGoLiveLoading(false); // v104
           if (!camAvailable()) {
             if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") showCamError("To go live from this phone, open https://" + window.location.hostname + ":3443 in your phone browser. On first open, tap Advanced and then Proceed — the security warning is expected because the certificate is self-made.");
             else showCamError("Camera is not available in this browser — open the app in Chrome and allow camera access, then try again.");
@@ -9629,6 +9833,7 @@
       loadLiveGifts(); // V94: server catalog se taaza prices (fail ho to built-in list rehti hai)
       renderMusicGrid(); // v24
       renderGoLiveSeats(); // v25
+      v104InitGoLiveUX(); // v104: category dropdown + title counter + Go Live button icon
       renderThemePick(); renderCovers(); // v26
       renderCovers();
       renderReportReasons(); // v8
