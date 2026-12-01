@@ -1806,6 +1806,25 @@
         .pf-cover-text { font-size: 1.15rem; }
       }
 
+      /* ================= V110: Audio Room Integration — one premium design system ================= */
+      /* Control Center menu (☰): dark purple/black, gold accents, smooth open */
+      #sideMenu.v110-menu { background: linear-gradient(180deg,#1d1136,#0d0a18); border: 1px solid rgba(255,215,0,.35); border-radius: 16px; padding: .5rem; min-width: 13rem; box-shadow: 0 12px 34px rgba(0,0,0,.55); }
+      #roomView.audio-mode #sideMenu.v110-menu { background: linear-gradient(180deg,#1d1136,#0d0a18); border-color: rgba(255,215,0,.35); } /* V110: audio-mode rule (line ~707) flat rgba deta hai — gradient jeetna chahiye */
+      #sideMenu.v110-menu.open { animation: v110MenuIn .18s ease; }
+      @keyframes v110MenuIn { from { opacity: 0; transform: translateY(-50%) translateX(8px); } to { opacity: 1; transform: translateY(-50%) translateX(0); } }
+      .v110-menu-head { color: #ffd700; font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; padding: .35rem .6rem .5rem; border-bottom: 1px solid rgba(255,215,0,.25); margin-bottom: .35rem; }
+      #sideMenu.v110-menu button { display: flex; align-items: center; gap: .6rem; width: 100%; border: 0; background: transparent; color: #fff; font-size: .92rem; font-weight: 600; text-align: left; padding: .6rem .6rem; border-radius: 10px; cursor: pointer; }
+      #sideMenu.v110-menu button:hover, #sideMenu.v110-menu button:active { background: rgba(168,85,247,.22); }
+      #sideMenu.v110-menu button svg, #sideMenu.v110-menu button span:first-child { flex-shrink: 0; }
+      #sideMenu.v110-menu .v109-badge { background: #e8334d; color: #fff; }
+      /* One premium look for every in-room tray — explicit dark, theme-independent (placed last so it wins) */
+      #musicTray, #pkTray, #gamesTray, #speakQueueTray, #themeTray, #rulesTray, #giftTray, #viewersTray { background: linear-gradient(180deg,#17102a,#0d0a18); color: #fff; border-top: 1px solid rgba(255,215,0,.35); }
+      #musicTray h3, #pkTray h3, #gamesTray h3, #speakQueueTray h3, #themeTray h3, #rulesTray h3, #giftTray h3, #viewersTray h3 { color: #ffd700; }
+      #musicTray .bal-line, #pkTray .bal-line, #gamesTray .bal-line, #speakQueueTray .bal-line, #themeTray .bal-line, #rulesTray .bal-line, #giftTray .bal-line, #viewersTray .bal-line { color: #c9c3e0; }
+      #viewersTrayList .wname, #roomPanelViewers .wname { color: #fff; }
+      #viewersTrayList .wlevel, #roomPanelViewers .wlevel { color: #ffd700; background: rgba(255,215,0,.14); border-color: rgba(255,215,0,.4); }
+      .v110-microw { width: 100%; margin-bottom: .6rem; }
+
     </style>
   </head>
   <body>
@@ -3144,12 +3163,15 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 11V7a2 2 0 012-2h8a2 2 0 012 2v4"/><path d="M4 11h16v3a2 2 0 01-2 2H6a2 2 0 01-2-2v-3z"/><path d="M6 16v3M18 16v3"/></svg>
           <span class="rp-badge" id="rpPanelBadge" style="display:none">0</span>
         </button>
-        <div id="sideMenu">
+        <div id="sideMenu" class="v110-menu">
+          <div class="v110-menu-head">Control Center</div>
           <button type="button" id="sideMenuMusic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Music</span></button>
-          <button type="button" id="sideMenuGames"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">🎮</span><span>Games</span></button>
-          <button type="button" id="sideMenuSpeak"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">🙋</span><span>Speak requests <span class="v109-badge" id="sideMenuSpeakBadge" style="display:none">0</span></span></button>
-          <button type="button" id="sideMenuPk"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">⚡</span><span id="sideMenuPkTxt">PK</span></button>
-          <button type="button" id="sideMenuMic"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">🎙️</span><span id="sideMenuMicTxt">Mic Off</span></button>
+          <button type="button" id="sideMenuPk"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">⚡</span><span id="sideMenuPkTxt">PK Battle</span></button>
+          <button type="button" id="sideMenuSpeak"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">🎙️</span><span>Microphone Controls <span class="v109-badge" id="sideMenuSpeakBadge" style="display:none">0</span></span></button>
+          <button type="button" id="sideMenuGames"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">🎮</span><span>Room Games</span></button>
+          <button type="button" id="sideMenuSettings"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">⚙️</span><span>Room Settings</span></button>
+          <button type="button" id="sideMenuGuests"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">👥</span><span>Guest Management</span></button>
+          <button type="button" id="sideMenuMod"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">🛡️</span><span>Room Moderation</span></button>
           <button type="button" id="sideMenuCam"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">📷</span><span id="sideMenuCamTxt">Camera Off</span></button>
         </div>
 
@@ -3397,8 +3419,12 @@
         <!-- V109: Speak requests (raise-hand queue) — host accept/reject, admin read-only -->
         <div class="gift-tray" id="speakQueueTray">
           <button class="tray-x" id="speakQueueTrayX" type="button" aria-label="Close">✕</button>
-          <h3>Speak requests</h3>
+          <h3>Microphone Controls</h3>
           <p class="bal-line">Guests raising their hand to speak. Host accepts to seat them.</p>
+          <button type="button" class="rs-row v110-microw" id="speakMyMicRow" style="display:none">
+            <span><b>My microphone</b><span class="rs-hint" id="speakMyMicHint">Your mic is on.</span></span>
+            <span class="rs-switch on" id="speakMyMicToggle" role="switch" aria-checked="true"></span>
+          </button>
           <div id="speakQueueList"></div>
         </div>
 
@@ -3726,7 +3752,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v109"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v110"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -5039,6 +5065,15 @@
       function renderSpeakQueue(){
         var n = speakQueue.length;
         var b1 = $("sideMenuSpeakBadge"); if (b1) { b1.textContent = n; b1.style.display = n ? "" : "none"; }
+        var mmr = $("speakMyMicRow"); // V110: host ka apna mic toggle — Microphone Controls panel ke andar
+        if (mmr) {
+          var isH = !!(room && room.isHost);
+          mmr.style.display = isH ? "" : "none";
+          if (isH) {
+            var tgl = $("speakMyMicToggle"); if (tgl) { tgl.classList.toggle("on", !hostMicMuted); tgl.setAttribute("aria-checked", String(!hostMicMuted)); }
+            var mh = $("speakMyMicHint"); if (mh) mh.textContent = hostMicMuted ? "Your mic is off." : "Your mic is on.";
+          }
+        }
         var rc = $("ritSpeakCount"); if (rc) rc.textContent = n;
         var list = $("speakQueueList"); if (!list) return;
         list.innerHTML = "";
@@ -5140,6 +5175,7 @@
       $("sideMenuGames").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); renderGamesHost(); $("gamesTray").classList.add("open"); });
       $("gamesBtn").addEventListener("click", function(){ renderGamesHost(); $("gamesTray").classList.add("open"); }); // V109: chat row se Games (guest bhi khel sake)
       $("sideMenuSpeak").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); renderSpeakQueue(); $("speakQueueTray").classList.add("open"); });
+      $("speakMyMicRow").addEventListener("click", function(){ if (!room || !room.isHost) return; toggleHostMic(); toast(hostMicMuted ? "Mic off." : "Mic on."); renderSpeakQueue(); }); // V110: panel ke andar host mic toggle
       $("gamesTrayX").addEventListener("click", function(){ $("gamesTray").classList.remove("open"); });
       $("speakQueueTrayX").addEventListener("click", function(){ $("speakQueueTray").classList.remove("open"); });
       $("rulesTrayX").addEventListener("click", function(){ $("rulesTray").classList.remove("open"); });
@@ -6924,20 +6960,21 @@
         });
       });
       $("musicIconBtn").addEventListener("click", function(){ renderMusicGrid(); $("musicTray").classList.toggle("open"); }); // v59: music icon (chat row mein)
-      function syncSideMenu(){ // v69: ☰ menu ke Mic/Camera/PK labels ki haalat — menu khulte waqt + toggle ke baad
-        var mic = $("sideMenuMic"), cam = $("sideMenuCam"), pk = $("sideMenuPk");
-        if (mic) { var mt = $("sideMenuMicTxt"); if (mt) mt.textContent = hostMicMuted ? "Mic On" : "Mic Off"; mic.style.display = ""; }
+      function syncSideMenu(){ // v69: ☰ menu ke Camera/PK labels ki haalat — menu khulte waqt + toggle ke baad; V110: Mic item hata — host mic ab tile menu + Microphone Controls panel mein
+        var cam = $("sideMenuCam"), pk = $("sideMenuPk");
         if (cam) {
           var isAudio = !!(room && room.data && room.data.mode === 'audio'); // Audio mein camera nahi hota
           cam.style.display = isAudio ? "none" : "";
           var ct = $("sideMenuCamTxt"); if (ct) ct.textContent = hostCamOn ? "Camera Off" : "Camera On";
         }
-        if (pk) { var pt = $("sideMenuPkTxt"); if (pt) pt.textContent = pkInfo ? "End PK" : "PK"; }
+        if (pk) { var pt = $("sideMenuPkTxt"); if (pt) pt.textContent = pkInfo ? "End PK" : "PK Battle"; }
       }
       $("sideMenuBtn").addEventListener("click", function(ev){ if (ev) ev.stopPropagation(); syncSideMenu(); var m = $("sideMenu"); if (m) m.classList.toggle("open"); }); // v62: hamburger menu kholo/band karo
       $("sideMenuMusic").addEventListener("click", function(){ renderMusicGrid(); $("musicTray").classList.toggle("open"); var m = $("sideMenu"); if (m) m.classList.remove("open"); }); // v62: menu se music
       $("sideMenuPk").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); if (!room || !room.isHost) { toast("Only the host can start a PK."); return; } if (pkInfo) { if (socket) socket.emit("pk end"); return; } renderPkList(); $("pkTray").classList.add("open"); }); // v62: menu se PK; V109: toggle nahi — dobara kholne par band na ho (challenge ke baad tray khuli rehti hai)
-      $("sideMenuMic").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); if (!room || !room.isHost) { toast("Only the host can mute the mic."); return; } toggleHostMic(); toast(hostMicMuted ? "Mic off." : "Mic on."); syncSideMenu(); }); // v69: menu se host ka mic on/off
+      $("sideMenuSettings").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); openRoomSettings(); }); // V110: menu se Room Settings (host-only, openRoomSettings guard karta hai)
+      $("sideMenuGuests").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); openViewersTray(); }); // V110: menu se Guest Management (viewers tray)
+      $("sideMenuMod").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); if (!room || !room.isHost) { toast("Only the host can view moderation history."); return; } openRoomSettings(); requestModHistory(); setTimeout(function(){ var b = $("rsModHistBtn"); if (b && b.scrollIntoView) b.scrollIntoView({ block: "nearest" }); }, 150); }); // V110: menu se Room Moderation (settings + history)
       $("sideMenuCam").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); if (!room || !room.isHost) { toast("Only the host can change the camera."); return; } setHostCam(!hostCamOn); toast(hostCamOn ? "Camera on." : "Camera off."); syncSideMenu(); }); // v69: menu se host ka camera on/off
       document.addEventListener("click", function(ev){ var m = $("sideMenu"); if (!m || !m.classList.contains("open")) return; var b = $("sideMenuBtn"); if (m.contains(ev.target) || (b && b.contains(ev.target))) return; m.classList.remove("open"); }); // v62: bahar tap karo to menu band
       $("stopMusicBtn").addEventListener("click", function(){ stopMusic(); $("musicTray").classList.remove("open"); }); // v24
