@@ -142,10 +142,10 @@ let txCache = loadTx();
 function txId(){ return "tx_" + Date.now().toString(36) + Math.floor(Math.random() * 100000).toString(36); }
 (function migrateTx(){
   let changed = false;
-  txCache.forEach(function(t){ if (!t) return; if (!t.id) { t.id = txId(); changed = true; } if (t.prevBalance === undefined) { t.prevBalance = null; changed = true; } if (t.newBalance === undefined) { t.newBalance = null; changed = true; } if (!t.status) { t.status = "completed"; changed = true; } });
+  txCache.forEach(function(t){ if (!t) return; if (!t.id) { t.id = txId(); changed = true; } if (t.prevBalance === undefined) { t.prevBalance = null; changed = true; } if (t.newBalance === undefined) { t.newBalance = null; changed = true; } if (t.prevBeans === undefined) { t.prevBeans = null; changed = true; } if (t.newBeans === undefined) { t.newBeans = null; changed = true; } if (!t.status) { t.status = "completed"; changed = true; } }); // V100: purani rows mein prevBeans/newBeans null
   if (changed) saveTx(txCache);
 })();
-function logTx(user, type, amount, text, extra){ if (!user) return; extra = extra || {}; txCache.push({ id: txId(), user: user, type: type, amount: amount, text: text, time: Date.now(), prevBalance: (extra.prevBalance === undefined ? null : extra.prevBalance), newBalance: (extra.newBalance === undefined ? null : extra.newBalance), status: "completed", key: typeof extra.key === "string" ? extra.key : "" }); if (txCache.length > 5000) txCache.splice(0, txCache.length - 5000); saveTx(txCache); }
+function logTx(user, type, amount, text, extra){ if (!user) return; extra = extra || {}; txCache.push({ id: txId(), user: user, type: type, amount: amount, text: text, time: Date.now(), prevBalance: (extra.prevBalance === undefined ? null : extra.prevBalance), newBalance: (extra.newBalance === undefined ? null : extra.newBalance), prevBeans: (extra.prevBeans === undefined ? null : extra.prevBeans), newBeans: (extra.newBeans === undefined ? null : extra.newBeans), status: "completed", key: typeof extra.key === "string" ? extra.key : "" }); if (txCache.length > 5000) txCache.splice(0, txCache.length - 5000); saveTx(txCache); } // V100: gift_received ka asal faida beans hai — prevBeans/newBeans bhi log hon
 const COVER_DIR = path.join(DATA_DIR, "covers"); // v73: profile cover photos
 // v73: support tickets (Help & Support).
 const TICKETS_FILE = path.join(DATA_DIR, "tickets.json");
@@ -240,7 +240,11 @@ function normalizeUser(u, users) {
 // v14: Level — har 100 XP par ek level, Level 1 se shuru, zyada se zyada 100.
 function levelFor(xp) { return Math.min(100, Math.floor((xp || 0) / 100) + 1); }
 function findUserKey(users, name) {
-  return Object.keys(users).find((k) => k.toLowerCase() === name.toLowerCase());
+  if (!name) return undefined;
+  const byKey = Object.keys(users).find((k) => k.toLowerCase() === String(name).toLowerCase());
+  if (byKey) return byKey;
+  // V100: one-time ID change ke baad login naye User ID se bhi ho — u.id bhi match karein (key match primary rehta hai)
+  return Object.keys(users).find((k) => users[k] && users[k].id !== undefined && users[k].id !== null && String(users[k].id).toLowerCase() === String(name).toLowerCase());
 }
 
 // V76-new: Admin Panel — SIRF app owner (Younus). Admin auth ab username se nahi, admin session token se hoti hai
@@ -476,7 +480,7 @@ function validateSettingsSection(section, values){
 }
 function publicAppConfig(){
   const s = appSettingsCache;
-  return { appName: s.general.appName, description: s.general.description, logoUrl: s.general.logoUrl, supportEmail: s.general.supportEmail, website: s.general.website, socials: s.general.socials, helpCenterUrl: s.support.helpCenterUrl, reportContact: s.support.reportContact, supportSocials: s.support.socials, faq: s.support.faq, maintenance: maintenanceInfo(), version: { latest: s.version.latest, minimum: s.version.minimum, announcement: s.version.announcement, updateUrl: s.version.updateUrl, forceUpdate: !!s.version.forceUpdate }, features: s.features, firebase: firebaseWebConfig() }; // V99: public web config only — service account kabhi nahi
+  return { appName: s.general.appName, description: s.general.description, logoUrl: s.general.logoUrl, supportEmail: s.general.supportEmail, website: s.general.website, socials: s.general.socials, helpCenterUrl: s.support.helpCenterUrl, reportContact: s.support.reportContact, supportSocials: s.support.socials, faq: s.support.faq, googleConfigured: !!GOOGLE_CLIENT_ID, maintenance: maintenanceInfo(), version: { latest: s.version.latest, minimum: s.version.minimum, announcement: s.version.announcement, updateUrl: s.version.updateUrl, forceUpdate: !!s.version.forceUpdate }, features: s.features, firebase: firebaseWebConfig() }; // V99: public web config only — service account kabhi nahi; V100: googleConfigured flag
 }
 function handleAppConfig(req, res){ sendJSON(res, 200, { ok: true, config: publicAppConfig() }); }
 function handleGetLegal(req, res){
@@ -518,6 +522,9 @@ function handleAdminSettingsSave(data, res){
     if (k === "socials" && typeof values[k] === "object") appSettingsCache[section][k] = Object.assign({}, appSettingsCache[section][k] || {}, values[k]);
     else appSettingsCache[section][k] = values[k];
   });
+  // V100: support email do jagah likhi hai (general.supportEmail parhta hai, Support tab support.supportEmail save karta hai) — dono taraf mirror karein
+  if (section === "support" && values.supportEmail !== undefined) appSettingsCache.general.supportEmail = values.supportEmail;
+  if (section === "general" && values.supportEmail !== undefined) appSettingsCache.support.supportEmail = values.supportEmail;
   if (!saveAppSettings(appSettingsCache)) { appSettingsCache[section] = prev; return sendJSON(res, 500, { ok: false, error: "Could not save — please try again." }); }
   Object.keys(values).forEach(function(k){
     const oldV = (k === "socials") ? prev[k] : prev[k];
@@ -602,7 +609,15 @@ function isValidNotifImage(img){
   const s = img.trim();
   if (!s) return true;
   if (s.indexOf("https://") === 0) return true;
-  if (s.indexOf("data:image/") === 0) return s.length <= 200 * 1024; // 200KB data URL (avatar/cover wala pattern)
+  // V100: sirf JPEG/PNG data URL — SVG (script le ja sakta hai) aur baaki types band; bytes bhi check karein
+  if (s.indexOf("data:image/jpeg;base64,") === 0 || s.indexOf("data:image/png;base64,") === 0) {
+    if (s.length > 200 * 1024) return false;
+    try {
+      const b64 = s.split(",")[1] || "";
+      const buf = Buffer.from(b64, "base64");
+      return isRealImage(buf, s.indexOf("data:image/png;") === 0 ? "png" : "jpeg");
+    } catch (e) { return false; }
+  }
   return false;
 }
 function validateNotifContent(d){
@@ -1278,22 +1293,39 @@ function sendJSON(res, status, obj) {
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let data = "";
+    let totalReceived = 0;
+    let overSoft = false;
+    let settled = false;
+    function done(err, val) { if (settled) return; settled = true; if (err) reject(err); else resolve(val); }
     req.on("data", (chunk) => {
-      data += chunk;
-      if (data.length > 300000) { // v24: avatar photo bhi isi se aati hai
-        req.destroy();
-        reject(new Error("Body too big"));
+      totalReceived += chunk.length;
+      if (totalReceived > 5000000) { // V100: hard cap 5MB — connection band karein
+        try { req.destroy(); } catch (e) {}
+        done(new Error("Body too big"));
+        return;
       }
+      if (totalReceived > 1000000) { overSoft = true; return; } // V100: soft cap 1MB — chunk khate rahein, save na karein (connection zinda rehta hai)
+      data += chunk;
     });
     req.on("end", () => {
+      if (overSoft) return done(new Error("Body too big"));
       try {
-        resolve(JSON.parse(data || "{}"));
+        done(null, JSON.parse(data || "{}"));
       } catch (e) {
-        reject(new Error("Invalid JSON"));
+        done(new Error("Invalid JSON"));
       }
     });
-    req.on("error", reject);
+    req.on("error", (e) => done(e));
   });
+}
+
+// V100: data URL ka prefix kaafi nahi — asal bytes check karein (PNG/JPEG magic bytes).
+// EXE ya HTML bytes ko .png naam se save hone se rokein.
+function isRealImage(buf, kind) {
+  if (!buf || !Buffer.isBuffer(buf) || buf.length < 8) return false;
+  if (kind === "png") return buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4E && buf[3] === 0x47 && buf[4] === 0x0D && buf[5] === 0x0A && buf[6] === 0x1A && buf[7] === 0x0A;
+  if (kind === "jpeg") return buf[0] === 0xFF && buf[1] === 0xD8 && buf[2] === 0xFF;
+  return false;
 }
 
 // v24: Profile photo upload — client 256px JPEG bhejta hai, file /data/avatars mein.
@@ -1306,6 +1338,7 @@ function handleAvatar(data, res) {
   if (!m) return sendJSON(res, 400, { ok: false, error: "Please choose a photo." });
   const buf = Buffer.from(m[2], "base64");
   if (buf.length > 200 * 1024) return sendJSON(res, 400, { ok: false, error: "Photo is too big." });
+  if (!isRealImage(buf, m[1])) return sendJSON(res, 400, { ok: false, error: "Please choose a real photo (JPEG or PNG)." }); // V100: sirf prefix nahi, bytes bhi check
   const users = loadUsers();
   const key = findUserKey(users, name);
   if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name — please sign up first." });
@@ -1402,6 +1435,7 @@ function handleCover(data, res) {
   if (!m) return sendJSON(res, 400, { ok: false, error: "Please choose a cover photo." });
   const buf = Buffer.from(m[2], "base64");
   if (buf.length > 400 * 1024) return sendJSON(res, 400, { ok: false, error: "Cover photo is too big." });
+  if (!isRealImage(buf, m[1])) return sendJSON(res, 400, { ok: false, error: "Please choose a real photo (JPEG or PNG)." }); // V100: sirf prefix nahi, bytes bhi check
   const users = loadUsers();
   const key = findUserKey(users, name);
   if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name — please sign up first." });
@@ -1610,7 +1644,7 @@ function handleDeactivate(data, res) {
   const users = loadUsers();
   const key = findUserKey(users, name);
   if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name — please sign up first." });
-  if (users[key].pass !== hashPassword(password)) return sendJSON(res, 400, { ok: false, error: "Wrong password." });
+  if (!verifyPassword(password, users[key].pass)) return sendJSON(res, 400, { ok: false, error: "Wrong password." }); // V100: hashPassword har dafa naya salt banata hai — kabhi match nahi hota; verifyPassword use karein
   normalizeUser(users[key], users);
   users[key].deactivated = true;
   if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Could not deactivate — please try again." });
@@ -1799,18 +1833,21 @@ function handleRegister(data, res) {
   sendJSON(res, 200, { ok: true, name: name, id: users[name].id });
 }
 
-function handleLogin(data, res) {
+function handleLogin(req, data, res) { // V100: req bhi — user login rate limit (IP) ke liye
   const name = typeof data.name === "string" ? data.name.trim() : "";
   const password = typeof data.password === "string" ? data.password : "";
   if (!name || !password) return sendJSON(res, 400, { ok: false, error: "Please enter your name and password." });
+  if (userLoginBlocked(req, name, res)) return; // V100: 5 ghalat koshishein → 15 min 429
   const users = loadUsers();
   if (sweepExpiredBans(users)) saveUsers(users); // V93: temp ban ki expiry — banned check se pehle
   const key = Object.keys(users).find((k) => k.toLowerCase() === name.toLowerCase());
-  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name — please sign up first." });
+  if (!key) { userLoginFail(req, name); return sendJSON(res, 400, { ok: false, error: "No account with this name — please sign up first." }); }
   const _mb = maintenanceBlockFor(users, key); if (_mb) return sendJSON(res, 503, { ok: false, error: _mb, maintenance: true }); // V97: maintenance — owner kabhi band nahi
   if (!verifyPassword(password, users[key].pass)) { // V76-new: scrypt + legacy SHA-256 dono verify
+    userLoginFail(req, name); // V100
     return sendJSON(res, 400, { ok: false, error: "Wrong password." });
   }
+  userLoginOk(req, name); // V100: sahi password — counter clear
   if (users[key].deactivated) { // v73: deactivated account login nahi kar sakta
     return sendJSON(res, 400, { ok: false, error: "This account is deactivated. Contact support to reactivate it." });
   }
@@ -2225,16 +2262,18 @@ function handleAuthSignup(data, res) {
   consumeVerifyToken(email, "signup");
   sendJSON(res, 200, { ok: true, name: key, id: users[key].id, displayName: displayName });
 }
-function handleAuthLogin(data, res) {
+function handleAuthLogin(req, data, res) { // V100: req bhi — user login rate limit (IP) ke liye
   const identifier = typeof data.identifier === "string" ? data.identifier.trim() : "";
   const password = typeof data.password === "string" ? data.password : "";
   if (!identifier || !password) return sendJSON(res, 400, { ok: false, error: "Please enter your email/username and password." });
+  if (userLoginBlocked(req, identifier, res)) return; // V100: 5 ghalat koshishein → 15 min 429
   const users = loadUsers();
   if (sweepExpiredBans(users)) saveUsers(users); // V93: temp ban ki expiry — banned check se pehle
   const key = findUserByEmailOrName(users, identifier);
-  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this email or username — please sign up first." });
+  if (!key) { userLoginFail(req, identifier); return sendJSON(res, 400, { ok: false, error: "No account with this email or username — please sign up first." }); }
   const _mb2 = maintenanceBlockFor(users, key); if (_mb2) return sendJSON(res, 503, { ok: false, error: _mb2, maintenance: true }); // V97: maintenance — owner kabhi band nahi
-  if (!verifyPassword(password, users[key].pass)) return sendJSON(res, 400, { ok: false, error: "Wrong password." });
+  if (!verifyPassword(password, users[key].pass)) { userLoginFail(req, identifier); return sendJSON(res, 400, { ok: false, error: "Wrong password." }); } // V100
+  userLoginOk(req, identifier); // V100: sahi password — counter clear
   if (users[key].deactivated) return sendJSON(res, 400, { ok: false, error: "This account is deactivated. Contact support to reactivate it." });
   if (users[key].banned) return sendJSON(res, 400, { ok: false, error: "This account has been banned by the admin." });
   if (isLegacyHash(users[key].pass)) users[key].pass = hashPassword(password); // V76-new: legacy hash upgrade
@@ -2426,6 +2465,36 @@ function adminLoginFail(req, email) {
   adminLoginAttempts[key] = rec;
 }
 function adminLoginOk(req, email) { delete adminLoginAttempts[adminLoginKey(req, email)]; }
+// V100: User login rate limiting — admin wala pattern (5 ghalat koshishein per email/username + IP → 15 min 429, kamyab login par clear).
+// Sirf /api/login aur /api/auth/login par; OTP verify ke apne limits hain, wahan nahi.
+const USER_LOGIN_MAX_ATTEMPTS = 5;
+const USER_LOGIN_BLOCK_MS = 15 * 60 * 1000;
+const userLoginAttempts = {}; // key (identifier + "|" + IP) -> { fails, blockedUntil }
+function userLoginKey(req, identifier) {
+  var ip = "";
+  try {
+    var fwd = req && req.headers && req.headers["x-forwarded-for"];
+    ip = (typeof fwd === "string" ? fwd.split(",")[0] : "").trim() || (req && req.socket && req.socket.remoteAddress) || "";
+  } catch (e) {}
+  return String(identifier || "").toLowerCase() + "|" + ip;
+}
+function userLoginBlocked(req, identifier, res) {
+  var rec = userLoginAttempts[userLoginKey(req, identifier)];
+  if (rec && rec.blockedUntil && Date.now() < rec.blockedUntil) {
+    var mins = Math.ceil((rec.blockedUntil - Date.now()) / 60000);
+    sendJSON(res, 429, { ok: false, error: "Too many wrong attempts. Please try again in " + mins + " minute" + (mins === 1 ? "" : "s") + "." });
+    return true;
+  }
+  return false;
+}
+function userLoginFail(req, identifier) {
+  var key = userLoginKey(req, identifier);
+  var rec = userLoginAttempts[key] || { fails: 0, blockedUntil: 0 };
+  rec.fails += 1;
+  if (rec.fails >= USER_LOGIN_MAX_ATTEMPTS) rec.blockedUntil = Date.now() + USER_LOGIN_BLOCK_MS;
+  userLoginAttempts[key] = rec;
+}
+function userLoginOk(req, identifier) { delete userLoginAttempts[userLoginKey(req, identifier)]; }
 function newAdminToken(email) {
   const token = crypto.randomBytes(32).toString("hex");
   adminSessions[token] = { email: email, createdAt: Date.now(), expiresAt: null }; // V92: no expiry — permanent
@@ -2443,9 +2512,7 @@ function adminTokenFrom(req, data) {
   if (data && typeof data.adminToken === "string" && data.adminToken) return data.adminToken;
   if (!req) return "";
   if (req.headers && typeof req.headers["x-admin-token"] === "string" && req.headers["x-admin-token"]) return req.headers["x-admin-token"];
-  const q = req.url && req.url.indexOf("?") !== -1 ? req.url.split("?")[1] : "";
-  const t = new URLSearchParams(q).get("token");
-  return t || "";
+  return ""; // V100: ?token= query se token lena band — token URL/log mein leak hota tha (body + header hi kaafi)
 }
 function requireAdminToken(req, data, res) {
   const s = validAdminToken(adminTokenFrom(req, data));
@@ -2458,7 +2525,7 @@ function handleAdminSetup(req, data, res) {
   const confirm = typeof data.confirmPassword === "string" ? data.confirmPassword : "";
   if (adminLoginBlocked(req, email, res)) return; // V89: rate limit
   if (email !== OWNER_EMAIL) { adminLoginFail(req, email); return sendJSON(res, 403, { ok: false, error: "Only the pre-authorized owner email can set up the Admin Panel." }); }
-  if (loadAdmin()) { adminLoginFail(req, email); return sendJSON(res, 400, { ok: false, error: "Admin account already exists — please log in." }); }
+  if (loadAdmin()) { return sendJSON(res, 400, { ok: false, error: "Admin account already exists — please log in." }); } // V100: already-exists par fail count NA karein — warna 5 setup koshishein owner ko 15 min lock kar deti hain
   if (password.length < 8) { adminLoginFail(req, email); return sendJSON(res, 400, { ok: false, error: "Admin password must be at least 8 characters." }); }
   if (password !== confirm) { adminLoginFail(req, email); return sendJSON(res, 400, { ok: false, error: "Passwords do not match." }); }
   const admin = { email: email, passHash: hashPassword(password), createdAt: new Date().toISOString() };
@@ -2473,13 +2540,14 @@ function handleAdminLogin(req, data, res) {
   if (email !== OWNER_EMAIL) { adminLoginFail(req, email); return sendJSON(res, 403, { ok: false, error: "Access denied. Only the app owner can log in here." }); }
   const admin = loadAdmin();
   if (!admin) { adminLoginFail(req, email); return sendJSON(res, 400, { ok: false, error: "Admin account is not set up yet. Please set up the admin password first." }); }
-  if (!verifyPassword(password, admin.passHash)) { adminLoginFail(req, email); return sendJSON(res, 400, { ok: false, error: "Wrong password." }); }
+  if (!verifyPassword(password, admin.passHash)) { adminLoginFail(req, email); return sendJSON(res, 401, { ok: false, error: "Wrong password." }); } // V100: ghalat password = 401 (auth failure), 400 nahi
   adminLoginOk(req, email);
   sendJSON(res, 200, { ok: true, token: newAdminToken(email) });
 }
 function handleAdminLogout(data, res) {
   const token = adminTokenFrom(null, data);
-  if (token && adminSessions[token]) { delete adminSessions[token]; saveAdminSessions(); }
+  if (!token || !adminSessions[token]) return sendJSON(res, 401, { ok: false, error: "Admin login required." }); // V100: bina token logout = 401
+  delete adminSessions[token]; saveAdminSessions();
   sendJSON(res, 200, { ok: true });
 }
 // V88: admin token verify — panel khulne se pehle client token check karta hai (bina data bheje).
@@ -2511,11 +2579,11 @@ function handleAdminAddCoins(data, res) {
   const session = requireAdminToken(null, data, res);
   if (!session) return; // V76-new: sirf owner ka admin token
   const target = cleanName(data.target);
-  const amount = Math.floor(Number(data.amount));
+  const amount = Number(data.amount); // V100: pehle raw value check karein — Math.floor(10.5) = 10 chhupata tha
   const reason = typeof data.reason === "string" ? data.reason.trim().slice(0, 200) : "";
   const idemKey = typeof data.idempotencyKey === "string" ? data.idempotencyKey.trim().slice(0, 80) : "";
   if (!target) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
-  if (!Number.isFinite(amount) || amount < 1 || amount > 10000000) return sendJSON(res, 400, { ok: false, error: "Amount must be between 1 and 10,000,000 coins." });
+  if (!Number.isFinite(amount) || !Number.isInteger(amount) || amount < 1 || amount > 10000000) return sendJSON(res, 400, { ok: false, error: "Amount must be a whole number between 1 and 10,000,000 coins." }); // V100: 10.5 jaisi fractional amount band
   const users = loadUsers();
   const key = findUserByEmailOrName(users, target);
   if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name or email." });
@@ -2537,12 +2605,12 @@ function handleAdminDeductCoins(data, res) {
   const session = requireAdminToken(null, data, res);
   if (!session) return;
   const target = cleanName(data.target);
-  const amount = Math.floor(Number(data.amount));
+  const amount = Number(data.amount); // V100: pehle raw value check karein — Math.floor(10.5) = 10 chhupata tha
   const reason = typeof data.reason === "string" ? data.reason.trim().slice(0, 200) : "";
   const idemKey = typeof data.idempotencyKey === "string" ? data.idempotencyKey.trim().slice(0, 80) : "";
   if (!target) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
   if (!reason) return sendJSON(res, 400, { ok: false, error: "Please enter a reason for deducting coins." });
-  if (!Number.isFinite(amount) || amount < 1 || amount > 10000000) return sendJSON(res, 400, { ok: false, error: "Amount must be between 1 and 10,000,000 coins." });
+  if (!Number.isFinite(amount) || !Number.isInteger(amount) || amount < 1 || amount > 10000000) return sendJSON(res, 400, { ok: false, error: "Amount must be a whole number between 1 and 10,000,000 coins." }); // V100: 10.5 jaisi fractional amount band
   const users = loadUsers();
   const key = findUserByEmailOrName(users, target);
   if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name or email." });
@@ -2613,7 +2681,7 @@ function handleAdminTransactions(req, res) {
   if (to) { const tt = new Date(to + "T23:59:59Z").getTime(); if (Number.isFinite(tt)) list = list.filter(function(t){ return t && (t.time || 0) <= tt; }); }
   const total = list.length;
   const page = list.slice(offset, offset + limit).map(function(t){
-    return { id: t.id || "", user: t.user || "", userId: idMap[(t.user || "").toLowerCase()] || "", type: t.type || "", amount: t.amount || 0, prevBalance: (t.prevBalance === undefined ? null : t.prevBalance), newBalance: (t.newBalance === undefined ? null : t.newBalance), status: t.status || "completed", text: t.text || "", time: t.time || 0 };
+    return { id: t.id || "", user: t.user || "", userId: idMap[(t.user || "").toLowerCase()] || "", type: t.type || "", amount: t.amount || 0, prevBalance: (t.prevBalance === undefined ? null : t.prevBalance), newBalance: (t.newBalance === undefined ? null : t.newBalance), prevBeans: (t.prevBeans === undefined ? null : t.prevBeans), newBeans: (t.newBeans === undefined ? null : t.newBeans), status: t.status || "completed", text: t.text || "", time: t.time || 0 }; // V100: prevBeans/newBeans bhi wapas dein
   });
   sendJSON(res, 200, { ok: true, transactions: page, total: total });
 }
@@ -3108,6 +3176,7 @@ function handleAdminKickParticipant(data, res) {
       x.emit("you were kicked", { room: roomId, message: "The admin removed you from this live." });
     }
   }
+  broadcastViewers(roomId); // V100: admin kick ke baad baqi viewers ko naya count bhejein
   logModeration("participant_remove", session.email, target, "user", reason, { kind: "viewer", name: target, room: roomId });
   sendJSON(res, 200, { ok: true });
 }
@@ -3253,6 +3322,7 @@ function handleGift(data, res) {
   }
   const prevGiftFrom = users[fromKey].coins;
   const prevGiftTo = users[toKey].coins;
+  const prevBeansTo = users[toKey].beans || 0; // V100: receiver ka asal faida beans hai, coins nahi
   users[fromKey].coins -= cost;
   users[toKey].beans += cost;
   users[toKey].giftsReceived += 1;
@@ -3260,7 +3330,7 @@ function handleGift(data, res) {
   users[fromKey].xp = (users[fromKey].xp || 0) + 1; // v14: gift bhejna = +1 XP
   if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Gift could not be saved — please try again." });
   logTx(fromKey, "gift_sent", -cost, "Gift " + gift + " to " + toKey, { prevBalance: prevGiftFrom, newBalance: users[fromKey].coins }); // v73: wallet activity; V94: prev/new
-  logTx(toKey, "gift_received", cost, "Gift " + gift + " from " + fromKey, { prevBalance: prevGiftTo, newBalance: users[toKey].coins }); // v73: wallet activity; V94: prev/new (receiver ke coins nahi badalte)
+  logTx(toKey, "gift_received", cost, "Gift " + gift + " from " + fromKey + " (+" + cost + " beans)", { prevBalance: prevGiftTo, newBalance: users[toKey].coins, prevBeans: prevBeansTo, newBeans: users[toKey].beans }); // V100: receiver ke coins nahi badalte — beans badalte hain, wahi log hon
   giftTokens.push({ from: from, to: to, gift: gift, cost: cost, time: Date.now() });
   if (giftTokens.length > 200) giftTokens.splice(0, giftTokens.length - 200);
   giftLogCache.push({ from: from, to: to, gift: gift, cost: cost, time: Date.now() }); // v66: gift history — Gifts sent tab
@@ -3306,7 +3376,7 @@ function handleGetProfile(req, res) {
     followers: followers.length, following: following.length,
     followersList: hidden ? [] : followers.slice(0, 200),
     followingList: hidden ? [] : following.slice(0, 200),
-    beans: u.beans || 0, giftsReceived: u.giftsReceived || 0,
+    beans: u.beans || 0, giftsReceived: u.giftsReceived || 0, coins: u.coins || 0, vip: vipStatus(u), // V100: profile mein coins + VIP status bhi (pehle ghayab the)
     bio: u.bio || "", cover: u.cover || "", likesReceived: u.likesReceived || 0, activeBadge: u.activeBadge || "",
     lang: u.lang || "en", notifFollows: u.notifFollows !== false, notifGifts: u.notifGifts !== false, notifLikes: u.notifLikes !== false, notifMessages: u.notifMessages !== false, notifAnnouncements: u.notifAnnouncements !== false, soundOn: u.soundOn !== false,
     country: (u.locationOn && !hidden) ? (u.country || "") : "",
@@ -3338,6 +3408,7 @@ function handleFollow(data, res, unfollow) {
   normalizeUser(users[fromKey], users);
   normalizeUser(users[toKey], users);
   if (!unfollow && users[toKey].allowFollow === false) return sendJSON(res, 400, { ok: false, error: "This user does not accept new followers." });
+  if (!unfollow && (hasBlocked(toKey, fromKey) || hasBlocked(fromKey, toKey))) return sendJSON(res, 400, { ok: false, error: "You cannot follow this user." }); // V100: block ke baad follow band — dono taraf se
   if (unfollow) {
     users[fromKey].following = users[fromKey].following.filter((n) => n.toLowerCase() !== toKey.toLowerCase());
     users[toKey].followers = users[toKey].followers.filter((n) => n.toLowerCase() !== fromKey.toLowerCase());
@@ -3503,7 +3574,7 @@ function handleRequest(req, res) {
   if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/profile" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim" || url === "/api/admin/ban" || url === "/api/admin/report-action" || url === "/api/auth/check-identifier" || url === "/api/auth/send-otp" || url === "/api/auth/verify-otp" || url === "/api/auth/signup" || url === "/api/auth/login" || url === "/api/auth/forgot-send-otp" || url === "/api/auth/reset-password" || url === "/api/auth/google" || url === "/api/auth/google-complete" || url === "/api/auth/link-email" || url === "/api/admin/setup" || url === "/api/admin/login" || url === "/api/admin/logout" || url === "/api/admin/reset-user-password" || url === "/api/admin/add-coins" || url === "/api/admin/deduct-coins" || url === "/api/admin/gift" || url === "/api/admin/vip-plan" || url === "/api/admin/vip-grant" || url === "/api/admin/vip-revoke" || url === "/api/admin/end-live" || url === "/api/admin/kick-participant" || url === "/api/admin/mute-participant" || url === "/api/admin/report-review" || url === "/api/admin/notifications/preview" || url === "/api/admin/notifications" || url === "/api/admin/notifications/cancel" || url === "/api/admin/notifications/retry" || url === "/api/notifications/read" || url === "/api/notifications/read-all" || url === "/api/admin/settings" || url === "/api/admin/legal" || url === "/api/push/register" || url === "/api/push/unregister")) { // V96: notifications; V97: app settings + legal; V99: push register/unregister
     readBody(req).then((data) => {
       if (url === "/api/register") handleRegister(data, res);
-      else if (url === "/api/login") handleLogin(data, res);
+      else if (url === "/api/login") handleLogin(req, data, res); // V100: req bhi — rate limit ke liye
       else if (url === "/api/block") handleBlock(data, res);
       else if (url === "/api/unblock") handleUnblock(data, res);
       else if (url === "/api/coins/claim") handleClaimCoins(data, res);
@@ -3533,7 +3604,7 @@ function handleRequest(req, res) {
       else if (url === "/api/auth/send-otp") handleAuthSendOtp(data, res); // V76-new: OTP bhejein
       else if (url === "/api/auth/verify-otp") handleAuthVerifyOtp(data, res); // V76-new: OTP verify
       else if (url === "/api/auth/signup") handleAuthSignup(data, res); // V76-new: email signup
-      else if (url === "/api/auth/login") handleAuthLogin(data, res); // V76-new: email/username login
+      else if (url === "/api/auth/login") handleAuthLogin(req, data, res); // V76-new: email/username login — V100: req bhi, rate limit ke liye
       else if (url === "/api/auth/forgot-send-otp") handleAuthForgotSendOtp(data, res); // V76-new: forgot password OTP
       else if (url === "/api/auth/reset-password") handleAuthResetPassword(data, res); // V76-new: password reset
       else if (url === "/api/auth/google") handleAuthGoogle(data, res); // V76-new: Google sign-in
@@ -3565,7 +3636,10 @@ function handleRequest(req, res) {
       else if (url === "/api/admin/legal") handleAdminLegalSave(data, res); // V97: legal publish (new revision)
       else if (url === "/api/settings") handleSettings(data, res); // v73
       else handleReport(data, res);
-    }).catch(() => sendJSON(res, 400, { ok: false, error: "Invalid data sent." }));
+    }).catch((e) => { // V100: "Body too big" = 413, baaki invalid data = 400
+      if (e && e.message === "Body too big") return sendJSON(res, 413, { ok: false, error: "Request is too big — please send a smaller file." });
+      sendJSON(res, 400, { ok: false, error: "Invalid data sent." });
+    });
     return;
   }
 
@@ -4333,6 +4407,7 @@ io.on("connection", (sock) => {
       }
     }
     sock.emit("viewer kicked", { room: roomId, target: target });
+    broadcastViewers(roomId); // V100: kick ke baad baqi viewers ko naya count bhejein (warna 3 par atka rehta hai)
   });
 
   // v32: Room admin — host kisi ko admin banaye / hataye
@@ -4461,6 +4536,7 @@ io.on("connection", (sock) => {
       }
     }
     sock.emit("user blocked", { room: roomId, target: target });
+    broadcastViewers(roomId); // V100: block ke baad baqi viewers ko naya count bhejein
   });
 
   sock.on("offer", (data) => {

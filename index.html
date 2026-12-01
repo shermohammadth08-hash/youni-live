@@ -432,7 +432,7 @@
       .follow-row { padding: .55rem .2rem; border-bottom: 1px solid #eee; cursor: pointer; font-weight: 600; }
       .stat span { font-size: .72rem; color: var(--ink-soft); }
       .level-bar { height: 10px; background: #ececf1; border-radius: 99px; overflow: hidden; margin-top: .8rem; }
-      #levelText { font-size: .85rem; font-weight: 600; color: var(--ink); }
+      #levelText { font-size: .85rem; font-weight: 600; color: #a5a3c0; } /* V100: dark profile par near-black var(--ink) parha nahi jata tha — .pf-level-text ka color ID rule se haar jata tha */
       .level-fill { height: 100%; background: #f5b301; width: 0%; }
       .wallet {
         margin-top: .8rem; background: var(--surface); border: 1px solid var(--line);
@@ -858,7 +858,7 @@
         position: absolute; left: 50%; bottom: 5.6rem; transform: translateX(-50%) translateY(20px);
         background: var(--ink); color: var(--bg); font-size: .84rem; font-weight: 650;
         padding: .6rem .95rem; border-radius: 999px; opacity: 0; pointer-events: none;
-        transition: opacity .25s ease, transform .25s ease; z-index: 80; white-space: nowrap;
+        transition: opacity .25s ease, transform .25s ease; z-index: 80; white-space: normal; text-align: center; line-height: 1.4; /* V100: nowrap hataya — lamba toast 390px par kat-ta tha */
         max-width: 92%;
       }
       .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -1024,7 +1024,7 @@
       .pf-stat b { display: block; font-size: 1.05rem; }
       .pf-stat span { font-size: .75rem; color: #a5a3c0; }
       .pf-level-bar { margin: .9rem 1rem 0; }
-      .pf-level-text { text-align: center; margin-top: .35rem; }
+      .pf-level-text { text-align: center; margin-top: .35rem; color: #a5a3c0; } /* V100: dark profile par near-black text parha nahi jata tha */
       /* wallet */
       .pf-wallet { position: relative; display: flex; align-items: center; gap: .7rem; margin: 1rem .9rem 0; padding: .9rem 1rem; border-radius: 16px; background: linear-gradient(120deg, #7c3aed, #a855f7 55%, #ec4899); box-shadow: 0 12px 28px rgba(168,85,247,.4); color: #fff; cursor: pointer; overflow: hidden; }
       .pf-wallet-left { flex: 1; min-width: 0; }
@@ -1419,6 +1419,9 @@
       #screen-admin .admin-back-btn { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: #fff; border-radius: 10px; padding: .45rem .85rem; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; margin-bottom: .9rem; }
       #screen-admin .admin-back-btn:hover { background: rgba(255,255,255,.12); border-color: rgba(212,160,23,.45); }
       #screen-admin .admin-note { color: #a5a3c0; font-size: .82rem; margin-top: .5rem; }
+      /* V100: admin panel ke file buttons native white "Choose File" na dikhayein — dark premium style */
+      #screen-admin input[type="file"]::file-selector-button, #screen-admin input[type="file"]::-webkit-file-upload-button { background: #7c3aed; color: #fff; border: 1px solid #a855f7; border-radius: 8px; padding: .45rem .8rem; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+      #screen-admin input[type="file"]::file-selector-button:hover, #screen-admin input[type="file"]::-webkit-file-upload-button:hover { background: #8b5cf6; }
       #screen-admin .admin-host-link { cursor: pointer; color: #fff; }
       #screen-admin .admin-host-link:hover { color: #fbbf24; text-decoration: underline; }
       #screen-admin .admin-table tr[data-admin-room-row] { cursor: pointer; }
@@ -3286,7 +3289,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v99"; // V99: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v100"; // V100: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -6031,12 +6034,13 @@
       function saveAdminToken(t){ try { if (t) localStorage.setItem("chai_admin_token", t); else localStorage.removeItem("chai_admin_token"); } catch (e) {} }
       function adminFetch(path, opts){
         opts = opts || {};
-        var sep = path.indexOf("?") === -1 ? "?" : "&";
-        var url = path + sep + "token=" + encodeURIComponent(getAdminToken());
+        var h = opts.headers || {}; // V100: token ?token= query se nahi, x-admin-token header se (server ne query band kar di)
+        h["x-admin-token"] = getAdminToken();
+        opts.headers = h;
         if (opts.body) {
           try { var b = JSON.parse(opts.body); b.adminToken = getAdminToken(); opts.body = JSON.stringify(b); } catch (e) {}
         }
-        return fetch(url, opts).then(function(r){
+        return fetch(path, opts).then(function(r){
           if (r.status === 401) onAdminSessionExpired(); // V90: session dead (restart/logout) — "Admin only." ki jagah login screen par wapas
           return r.json();
         });
@@ -6308,7 +6312,7 @@
           '<h4>Host</h4><p><span class="au-av">' + av + '</span> <b class="admin-host-link" data-admin-view="' + adminEsc(r.host) + '">' + adminEsc(r.host) + '</b> <span style="color:var(--ink-soft);font-size:.85rem">ID ' + adminEsc(r.hostId) + ' · Lv.' + (r.hostLevel || 1) + '</span> ' + (adminUserBannedFlag(r.host) ? '<span class="au-badge banned">BANNED</span>' : '<span class="au-status active">Active</span>') + ' <button type="button" data-admin-view="' + adminEsc(r.host) + '" style="margin-left:.5rem">View profile</button></p>' +
           '<h4>Seated guests (' + seats.length + ')</h4>' + (seats.length ? '<table class="admin-table"><thead><tr><th>Guest</th><th>Seat</th><th>Status</th><th>Actions</th></tr></thead><tbody>' + seats.map(function(g){
             var gmuted = !!(g.muted || g.hostMuted);
-            return '<tr><td><b>' + adminEsc(g.name) + '</b><br><span style="color:var(--ink-soft);font-size:.82rem">ID ' + adminEsc(g.userId || g.guestId || "") + '</span></td><td>Seat ' + (g.seat != null ? g.seat : "—") + '</td><td>' + (gmuted ? '<span class="au-status banned">Muted</span>' : '<span class="au-status active">Live</span>') + (g.camOff ? ' <span class="au-status st-dismissed">Cam off</span>' : '') + '</td><td><div class="au-actions"><button type="button" data-admin-mute="' + adminEsc(g.guestId || "") + '" data-room="' + adminEsc(r.roomId) + '" data-muted="' + (gmuted ? "1" : "0") + '">' + (gmuted ? "Unmute" : "Mute") + '</button><button type="button" class="danger" data-admin-kick="' + adminEsc(g.guestId || "") + '" data-room="' + adminEsc(r.roomId) + '" data-kind="guest">Remove</button></div></td></tr>';
+            return '<tr><td><b>' + adminEsc(g.name) + '</b><br><span style="color:var(--ink-soft);font-size:.82rem">ID ' + adminEsc(g.userId || g.guestId || "") + '</span></td><td>Seat ' + (g.seat != null ? g.seat : "—") + '</td><td>' + (gmuted ? '<span class="au-status banned">Muted</span>' : '<span class="au-status active">Live</span>') + (g.camOff ? ' <span class="au-status st-dismissed">Cam off</span>' : '') + '</td><td><div class="au-actions"><button type="button" data-admin-mute="' + adminEsc(g.guestId || "") + '" data-room="' + adminEsc(r.roomId) + '" data-muted="' + (gmuted ? "1" : "0") + '">' + (gmuted ? "Unmute" : "Mute") + '</button><button type="button" class="danger" data-admin-kick="' + adminEsc(g.guestId || "") + '" data-admin-kick-name="' + adminEsc(g.name) + '" data-room="' + adminEsc(r.roomId) + '" data-kind="guest">Remove</button></div></td></tr>';
           }).join("") + '</tbody></table>' : '<p class="admin-note">No seated guests.</p>') +
           '<h4>Viewers (' + viewers.length + ')</h4>' + (viewers.length ? '<table class="admin-table"><thead><tr><th>Viewer</th><th>Level</th><th>Actions</th></tr></thead><tbody>' + viewers.map(function(v){
             return '<tr><td><b>' + adminEsc(v.name) + '</b></td><td>Lv.' + (v.level || 1) + ' · ' + fmtFull(v.xp || 0) + ' XP</td><td><div class="au-actions"><button type="button" class="danger" data-admin-kick="' + adminEsc(v.name) + '" data-room="' + adminEsc(r.roomId) + '" data-kind="viewer">Remove</button></div></td></tr>';
@@ -7387,11 +7391,12 @@
         /* V93: Live Rooms — Remove a guest or a viewer (confirm + reason) */
         if (t.hasAttribute("data-admin-kick")) {
           var kroom = t.getAttribute("data-room"), ktarget = t.getAttribute("data-admin-kick"), kkind = t.getAttribute("data-kind") || "viewer";
-          if (!confirm("Remove " + ktarget + " from this live room?")) return;
+          var kname = t.getAttribute("data-admin-kick-name") || ktarget; // V100: guest ka naam dikhayein, raw socket ID nahi
+          if (!confirm("Remove " + kname + " from this live room?")) return;
           var kreason = prompt("Reason (optional):");
           if (kreason == null) return;
           adminFetch("/api/admin/kick-participant", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ roomId: kroom, target: ktarget, kind: kkind, reason: kreason || "" }) })
-            .then(function(d){ if (d && d.ok) { toast(ktarget + " removed from the room."); loadAdminLiveRooms(); } else toast(d && d.error ? d.error : "Could not remove."); })
+            .then(function(d){ if (d && d.ok) { toast(kname + " removed from the room."); loadAdminLiveRooms(); } else toast(d && d.error ? d.error : "Could not remove."); })
             .catch(function(){ toast("Could not remove — check your connection."); });
           return;
         }
@@ -8465,6 +8470,7 @@
          Purane accounts: naam + password se login (hash auto-upgrade), email link karke migrate karein.
          Admin: alag login route (#admin), sirf owner email + admin password, admin session token. */
       var GOOGLE_CLIENT_ID = "950274649333-mfo9k2ffvkce91cbh985561l6djkaou8.apps.googleusercontent.com"; // Google Sign-In ke liye Google Cloud OAuth Client ID yahan daalein (khali = not set up).
+      var googleServerOk = true; // V100: server ne /api/app-config mein googleConfigured=false bheja ho to Google button band (config load se pehle true)
       var isGuest = false;
       var guestName = "";
       var authFlow = { mode: "signup", email: "", verifyToken: "", idToken: "", googleName: "", googlePicture: "", setupPhoto: "", purpose: "signup" };
@@ -8582,7 +8588,7 @@
         $("authTabGoogle").classList.toggle("on", !email);
         $("authEmailForm").style.display = email ? "" : "none";
         $("authGooglePane").style.display = email ? "none" : "";
-        if (!email) { if (GOOGLE_CLIENT_ID) googleRenderButton(); else googleNotConfigured(); }
+        if (!email) { if (GOOGLE_CLIENT_ID && googleServerOk) googleRenderButton(); else googleNotConfigured(); } // V100: server flag bhi check karein
       }
       $("emailBackBtn").addEventListener("click", function(){ authShow("auth"); });
       $("emailCloseBtn").addEventListener("click", function(){ authShow("auth"); });
@@ -8890,12 +8896,12 @@
         var b2 = $("authGoogleBtn2"); if (b2) b2.disabled = true;
       }
       function googleBtnClicked(){
-        if (!GOOGLE_CLIENT_ID) { googleNotConfigured(); toast("Google sign-in is not set up yet — please use Email."); return; }
+        if (!GOOGLE_CLIENT_ID || !googleServerOk) { googleNotConfigured(); toast("Google sign-in is not set up yet — please use Email."); return; } // V100: server flag bhi check karein
         googleInit();
         toast("Please choose your Google account.");
       }
       function googleInit(){
-        if (!GOOGLE_CLIENT_ID) { googleNotConfigured(); return; }
+        if (!GOOGLE_CLIENT_ID || !googleServerOk) { googleNotConfigured(); return; } // V100: server flag bhi check karein
         if (typeof google === "undefined" || !google.accounts || !google.accounts.id) {
           var s = document.createElement("script");
           s.src = "https://accounts.google.com/gsi/client";
@@ -8951,11 +8957,12 @@
         var t = getAdminToken();
         if (!t) return Promise.resolve(false);
         // V90: raw fetch (adminFetch nahi) — verify ka 401 bounce nahi karta, khud handle hota hai.
-        return fetch("/api/admin/verify?token=" + encodeURIComponent(t)).then(function(r){ return r.json(); }).then(function(d){ return !!(d && d.ok); }).catch(function(){ return false; });
+        // V100: token header se bhejein (?token= band — server query token nahi leta)
+        return fetch("/api/admin/verify", { headers: { "x-admin-token": t } }).then(function(r){ return r.json(); }).then(function(d){ return !!(d && d.ok); }).catch(function(){ return false; });
       }
       function openAdminPanel() {
         verifyAdminAccess().then(function(ok){
-          if (ok) { adminSessionBounce = false; authShow("admin"); loadAdminPanel(); }
+          if (ok) { adminSessionBounce = false; authShow("admin"); } // V100: loadAdminPanel() yahan NA karein — showScreen hook khud bulata hai (warna 6 endpoints do dafa chalte hain)
           else { saveAdminToken(""); authShow("admin-login"); setAuthErr("adminLoginError", "Access denied. Only the app owner can access the Admin Panel."); }
         });
       }
@@ -8971,7 +8978,7 @@
         // Pehle se valid token ho to seedha dashboard kholein — warna Access Denied.
         if (getAdminToken()) {
           verifyAdminAccess().then(function(ok){
-            if (ok) { authShow("admin"); loadAdminPanel(); }
+            if (ok) { authShow("admin"); } // V100: loadAdminPanel() yahan NA karein — showScreen hook khud bulata hai (warna 6 endpoints do dafa chalte hain)
             else { saveAdminToken(""); setAuthErr("adminLoginError", "Access denied. Only the app owner can access the Admin Panel."); }
           });
         }
@@ -9554,6 +9561,8 @@
       function v97ApplyConfig(cfg){
         if (!cfg) return;
         window.__v97Config = cfg;
+        googleServerOk = cfg.googleConfigured !== false; // V100: server bataye Google set up hai ya nahi
+        if (cfg.googleConfigured === false) googleNotConfigured(); // V100: server ne mana kiya to button band
         try {
           if (cfg.appName) {
             document.title = cfg.appName + " — Live";
