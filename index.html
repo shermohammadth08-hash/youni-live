@@ -969,6 +969,11 @@
 
       /* ================= v73: Premium dark Profile Page (Bigo-style) ================= */
       .v73-profile { background: linear-gradient(180deg, #0b0b16 0%, #12081f 55%, #0b0b16 100%); color: #f4f4fa; border-radius: 18px; padding: 0 0 1.2rem; overflow: hidden; }
+      /* V103: Security & Privacy — andar wale halke cards (.menu-list, .pf-card) dark .v73-profile ke andar safed text chhupate the (safed par safed); cards ko dark rakhein aur heading ko left padding dein (h2 kinare se kata hua tha) */
+      #screen-security .v73-profile { padding-left: .9rem; padding-right: .9rem; }
+      #screen-security .v73-profile .menu-list { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); }
+      #screen-security .v73-profile .pf-card { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); color: #f4f4fa; }
+      #screen-security .v73-profile .pf-card h3 { color: #fff; }
       /* v74: sheets #app ke direct child hain (roomView se bahar) — z-index 50 se room (z 40) aur tabbar se UPAR dikhein */
       .user-sheet { z-index: 50; }
       /* v74: Profile tabs — Profile | Account (segmented control, compact) */
@@ -1469,6 +1474,9 @@
       #screen-admin .admin-danger-btn:hover { background: #b91c1c; }
       /* ============ V94: Coins, Wallet, Gifts, VIP, Levels, Transactions — same premium dark scope. ============ */
       #screen-admin .admin-side-nav { overflow-y: auto; min-height: 0; scrollbar-width: thin; }
+      /* V103: sidebar tabs compact — 1280x900 par 13 tabs + footer poori tarah fit hon ("App Settings" footer ke peeche nahi) */
+      #screen-admin .admin-side-nav .admin-tab { padding: .58rem .9rem; }
+      #screen-admin .admin-side-nav { padding-bottom: .5rem; }
       #screen-admin .admin-side-nav .admin-tab #adminLiveCount { margin-left: auto; }
       #screen-admin .admin-gold-btn { background: rgba(251,191,36,.12); border: 1px solid rgba(251,191,36,.5); color: #fbbf24; border-radius: 10px; padding: .55rem 1rem; font: inherit; font-size: .88rem; font-weight: 800; cursor: pointer; }
       #screen-admin .admin-gold-btn:hover { background: rgba(251,191,36,.22); }
@@ -3244,7 +3252,23 @@
       <div class="toast" id="toast"></div>
     </div>
 
-    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <!-- V103: socket.io CDN fallback — CDN fail ho to server-served client (same-origin) load karein aur socket connect retry karein (boot ka connectSocket CDN na milne par null deta hai) -->
+    <script>
+      window.__chaiSocketFallback = function(){
+        var s = document.createElement("script");
+        s.src = "/socket.io/socket.io.js";
+        s.onload = function(){
+          var tries = 0;
+          var t = setInterval(function(){
+            tries++;
+            if (typeof window.io !== "undefined" && typeof window.connectSocket === "function") { clearInterval(t); try { window.connectSocket(); } catch (e) {} }
+            else if (tries > 30) clearInterval(t);
+          }, 300);
+        };
+        document.head.appendChild(s);
+      };
+    </script>
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js" onerror="window.__chaiSocketFallback()"></script>
     <script>
       "use strict";
       /* ================= Data ================= */
@@ -3295,7 +3319,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v102"; // V102: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v103"; // V103: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -3349,6 +3373,12 @@
             var mutual = (d.followingList || []).filter(function(n){ return fl.indexOf(n.toLowerCase()) !== -1; });
             $("statFriends").textContent = fmtFull(mutual.length);
             $("levelBadge").textContent = "Lv." + d.level;
+            // V103: VIP crown/pill sirf active VIP ko — non-VIP par crown kabhi nahi (sirf feature flag kaafi nahi tha)
+            var _vipActive = !!(d.vip && d.vip.status === "active");
+            var _vipOff = !!(window.__v97Config && window.__v97Config.features && window.__v97Config.features.vip === false);
+            var _vipShow = _vipActive && !_vipOff;
+            document.querySelectorAll(".pf-crown, .pf-mini-crown").forEach(function(el){ el.style.display = _vipShow ? "" : "none"; });
+            var _vb = $("vipBadgeBtn"); if (_vb) _vb.style.display = _vipShow ? "" : "none";
             $("hostBadge").style.display = (d.livesHosted || 0) > 0 ? "" : "none";
             $("fansGroupVal").textContent = fmtFull(d.followers) + " fans";
             setFollowers(d.followers); setFollowing(d.following); setBeans(d.beans || 0);
@@ -5170,8 +5200,10 @@
           closeRoom();
           return;
         }
+        // V103: ek tap = ek idempotencyKey — dobara tap/retry wahi key dobara NA bheje (server double-charge rokta hai); naya tap = nayi key
+        var giftKey = "gift-" + Date.now().toString(36) + Math.floor(Math.random() * 100000).toString(36);
         fetch("/api/gift", { method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ from: myName(), to: host, gift: g.key }) })
+          body: JSON.stringify({ from: myName(), to: host, gift: g.key, idempotencyKey: giftKey }) })
         .then(function(r){ return r.json(); }).then(function(d){
           if (d && d.ok) {
             setCoins(d.coins);
@@ -6036,8 +6068,6 @@
       });
 
       /* ===== V76-new: Admin Panel — sirf owner, admin session token se (alag login) ===== */
-      function getAdminToken(){ try { return localStorage.getItem("chai_admin_token") || ""; } catch (e) { return ""; } }
-      function saveAdminToken(t){ try { if (t) localStorage.setItem("chai_admin_token", t); else localStorage.removeItem("chai_admin_token"); } catch (e) {} }
       var adminRefreshPromise = null; // V102: parallel 401s par ek hi refresh (single-flight)
       function adminRefreshSession(){
         if (adminRefreshPromise) return adminRefreshPromise;
@@ -6052,12 +6082,7 @@
         opts.credentials = "same-origin"; // V102: httpOnly cookies auto-bhejein
         var h = opts.headers || {}; // V102: CSRF — custom header (cross-site fetch preflight rokta hai)
         h["x-requested-with"] = "XMLHttpRequest";
-        var legacy = getAdminToken(); // V102: ek deploy ki transition — purana localStorage token (agar ho) header se bhi bhejein
-        if (legacy) h["x-admin-token"] = legacy;
-        opts.headers = h;
-        if (opts.body && legacy) {
-          try { var b = JSON.parse(opts.body); b.adminToken = legacy; opts.body = JSON.stringify(b); } catch (e) {}
-        }
+        opts.headers = h; // V103: cookie-only — legacy localStorage token header/body se bhejna band
         return fetch(path, opts).then(function(r){
           if (r.status !== 401) return r.json();
           return adminRefreshSession().then(function(ref){ // V102: access expire ho to silent refresh, phir retry — network fail par session NA mitein
@@ -6074,7 +6099,6 @@
       function onAdminSessionExpired(){
         if (adminSessionBounce) return;
         adminSessionBounce = true;
-        saveAdminToken("");
         lockApp(); authShow("admin-login");
         setAuthErr("adminLoginError", "Your admin session ended. Please log in again.");
       }
@@ -7035,6 +7059,7 @@
         adminFetch("/api/admin/settings", { method: "POST", body: JSON.stringify({ section: section, values: values }) }).then(function(d){
           if (!d || !d.ok) { v97SetStatus(section, (d && d.error) || "Could not save.", false); return; }
           adminSettingsData = d.settings; v97RenderSettings(); v97SetStatus(section, "Saved.", true);
+          if (section === "maintenance") loadAppConfig(); // V103: maintenance ON/OFF ke baad banner foran taaza ho (reload ka intezar nahi)
         }).catch(function(){ v97SetStatus(section, "Could not save — check your connection.", false); });
       }
       function loadAdminLegal(){
@@ -7160,7 +7185,6 @@
       $("adminRevokeAllBtn").addEventListener("click", function(){ // V102: saare admin sessions revoke (account compromise par)
         if (!confirm("Log out everywhere? This ends the admin session on all devices and browsers.")) return;
         adminFetch("/api/admin/revoke-all", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then(function(d){
-          saveAdminToken("");
           lockApp(); authShow("admin-login");
           if (d && d.ok) toast("Logged out everywhere (" + (d.revoked || 0) + " sessions ended).");
           else toast(d && d.error ? d.error : "Could not revoke sessions.");
@@ -7739,7 +7763,7 @@
         var body = $("walletBody");
         body.innerHTML = "<p class='bal-line'>Loading…</p>";
         openSheet("walletSheet");
-        var coins = (lastProfile && typeof coins !== "undefined") ? coins : 0;
+        var coins = (lastProfile && typeof lastProfile.coins !== "undefined") ? lastProfile.coins : 0; // V103: self-referential check hamesha 0 deta tha
         var beans = (lastProfile && lastProfile.beans) ? lastProfile.beans : 0;
         if (walletTab === "recharge") {
           body.innerHTML =
@@ -7779,6 +7803,10 @@
           else {
             body.innerHTML = head + t.transactions.slice(0, 30).map(function(x){
               var sign = (x.amount || 0) >= 0 ? "+" : "";
+              if (x.type === "gift_received") { // V103: gift_received ka faida beans hai, coins nahi
+                var beansGain = (typeof x.newBeans === "number" && typeof x.prevBeans === "number") ? (x.newBeans - x.prevBeans) : (x.amount || 0);
+                return '<div class="pf-row"><div class="pf-mid"><b>' + escHtml(x.text || x.type) + '</b><span>' + fmtDate(x.time) + '</span></div><div class="pf-end">+' + fmtFull(beansGain) + '<span>beans</span></div></div>';
+              }
               return '<div class="pf-row"><div class="pf-mid"><b>' + escHtml(x.text || x.type) + '</b><span>' + fmtDate(x.time) + '</span></div><div class="pf-end">' + sign + fmtFull(x.amount || 0) + '<span>coins</span></div></div>';
             }).join("");
           }
@@ -8675,16 +8703,18 @@
         otpClear("otpBoxes");
         $("otpTitle").textContent = purpose === "forgot" ? "Enter OTP" : "Verify Your Email";
         $("otpChangeEmailLink").style.display = purpose === "forgot" ? "none" : "";
-        $("otpSub").textContent = "We have sent a 6-digit code to " + authFlow.email + ".";
-        authShow("auth-otp");
-        otpStartTimers();
+        // V103: OTP screen par sirf tab jayein jab send kaamyaab ho — pehle "sent" dikhana ghalat tha (send fail ho to user OTP screen par atak jata tha).
         authPost("/api/auth/send-otp", { email: authFlow.email, purpose: purpose }).then(function(d){
           if (d && d.ok) {
+            $("otpSub").textContent = "We have sent a 6-digit code to " + authFlow.email + ".";
+            authShow("auth-otp");
+            otpStartTimers();
             toast("Code sent to " + authFlow.email);
           } else {
-            setAuthErr("otpError", d && d.error ? d.error : "Could not send the code.");
+            // Email screen par hi rahein, error wahin dikhayein.
+            setAuthErr(purpose === "forgot" ? "forgotError" : "authEmailError", d && d.error ? d.error : "Could not send the code.");
           }
-        }).catch(function(){ setAuthErr("otpError", "Can't reach the server — please try again."); });
+        }).catch(function(){ setAuthErr(purpose === "forgot" ? "forgotError" : "authEmailError", "Can't reach the server — please try again."); });
       }
       $("otpBackBtn").addEventListener("click", function(){ authShow(authFlow.purpose === "forgot" ? "auth-forgot" : "auth-email"); });
       $("otpCloseBtn").addEventListener("click", function(){ authShow("auth"); });
@@ -8928,6 +8958,9 @@
         var n2 = $("googleNote2"); if (n2) n2.style.display = "";
         var b = $("googleBtn"); if (b) b.disabled = true;
         var b2 = $("authGoogleBtn2"); if (b2) b2.disabled = true;
+        // V103: pehle render hua GSI button bhi saaf karein — warna disabled button ke neeche Google button dikhta rehta hai
+        var w = $("googleBtnWrap"); if (w) w.innerHTML = "";
+        var w2 = $("googleBtnWrap2"); if (w2) w2.innerHTML = "";
       }
       function googleBtnClicked(){
         if (!GOOGLE_CLIENT_ID || !googleServerOk) { googleNotConfigured(); toast("Google sign-in is not set up yet — please use Email."); return; } // V100: server flag bhi check karein
@@ -8993,13 +9026,7 @@
         return fetch("/api/admin/verify", { credentials: "same-origin", headers: { "x-requested-with": "XMLHttpRequest" } })
           .then(function(r){ return r.json().then(function(d){ return { status: r.status, ok: !!(d && d.ok) }; }); })
           .then(function(x){
-            if (x.ok) { if (getAdminToken()) saveAdminToken(""); return { ok: true }; } // V102: cookie kaafi — purana localStorage token saaf kar dein
-            if (x.status === 401 && getAdminToken()) { // V102: cookie nahi, legacy token ho to migrate karein (ek deploy ki transition)
-              return fetch("/api/admin/migrate", { method: "POST", credentials: "same-origin", headers: { "x-admin-token": getAdminToken(), "x-requested-with": "XMLHttpRequest", "Content-Type": "application/json" }, body: "{}" })
-                .then(function(r2){ return r2.json().then(function(d2){ return { status: r2.status, ok: !!(d2 && d2.ok) }; }); })
-                .then(function(y){ if (y.ok) { saveAdminToken(""); return { ok: true }; } saveAdminToken(""); return { denied: true }; })
-                .catch(function(){ return { network: true }; });
-            }
+            if (x.ok) return { ok: true }; // V103: cookie-only — legacy migrate hata diya
             if (x.status === 401) { // V102 FIX: access cookie expire/missing ho to pehle silent refresh karke dobara verify karein — refresh cookie valid ho to Owner ko login screen NA dikhayein (ye T8b/T8c fail kar raha tha: verify refresh ki koshish hi nahi karta tha)
               return adminRefreshSession().then(function(ref){
                 if (ref.network) return { network: true };
@@ -9018,7 +9045,7 @@
         verifyAdminAccess().then(function(v){
           if (v.ok) { adminSessionBounce = false; authShow("admin"); } // V100: loadAdminPanel() yahan NA karein — showScreen hook khud bulata hai (warna 6 endpoints do dafa chalte hain)
           else if (v.network) { authShow("admin-login"); setAuthErr("adminLoginError", "Can't reach the server — please check your connection and try again. Your login is safe."); } // V102: network fail par token NA mitein
-          else { saveAdminToken(""); authShow("admin-login"); setAuthErr("adminLoginError", "Access denied. Only the app owner can access the Admin Panel."); }
+          else { authShow("admin-login"); setAuthErr("adminLoginError", "Access denied. Only the app owner can access the Admin Panel."); }
         });
       }
       // --- Admin Login (separate route — owner only) ---
@@ -9038,9 +9065,7 @@
         });
       }
       function adminLogout(){ // V102: cookie logout — server session delete + cookies clear karta hai
-        var t = getAdminToken();
-        fetch("/api/admin/logout", { method: "POST", credentials: "same-origin", headers: { "x-requested-with": "XMLHttpRequest", "Content-Type": "application/json" }, body: JSON.stringify(t ? { adminToken: t } : {}) }).catch(function(){});
-        saveAdminToken("");
+        fetch("/api/admin/logout", { method: "POST", credentials: "same-origin", headers: { "x-requested-with": "XMLHttpRequest", "Content-Type": "application/json" }, body: "{}" }).catch(function(){});
         lockApp(); authShow("admin-login");
       }
       $("adminLoginBackBtn").addEventListener("click", function(){ lockApp(); authShow("auth"); });
@@ -9054,7 +9079,6 @@
         authPost("/api/admin/login", { email: email, password: pass }).then(function(d){
           btn.disabled = false;
           if (d && d.ok) {
-            saveAdminToken(""); // V102: token localStorage mein NAHI — server ne httpOnly cookies set ki hain
             var ok = $("adminLoginOk"); if (ok) ok.textContent = "Logged in as Admin.";
             openAdminPanel(); // V88: panel verify ke baad hi khulta hai
           } else setAuthErr("adminLoginError", d && d.error ? d.error : "Login failed.");
@@ -9076,7 +9100,6 @@
         authPost("/api/admin/setup", { email: email, password: p1, confirmPassword: p2 }).then(function(d){
           btn.disabled = false;
           if (d && d.ok) {
-            saveAdminToken(""); // V102: token localStorage mein NAHI — server ne httpOnly cookies set ki hain
             var ok = $("adminLoginOk"); if (ok) ok.textContent = "Admin account created. Welcome, Owner!";
             openAdminPanel(); // V88: panel verify ke baad hi khulta hai
           } else setAuthErr("adminLoginError", d && d.error ? d.error : "Setup failed.");
@@ -9084,7 +9107,7 @@
       });
       // #admin URL se seedha admin login kholein
       if (window.location.hash === "#admin") { lockApp(); openAdminLogin(); }
-      googleInit();
+      /* V103: boot par googleInit() NA bulayein — app-config load hone ke baad v97ApplyConfig khud bulata hai (F9 race fix) */
       /* ================= v8: Report / Block (UI) ================= */
       var REPORT_REASONS = ["spam", "abuse", "bad content", "fake", "other"];
       var userMenuTarget = null;
@@ -9617,6 +9640,7 @@
         window.__v97Config = cfg;
         googleServerOk = cfg.googleConfigured !== false; // V100: server bataye Google set up hai ya nahi
         if (cfg.googleConfigured === false) googleNotConfigured(); // V100: server ne mana kiya to button band
+        else if (GOOGLE_CLIENT_ID) googleInit(); // V103: GSI script sirf tab load karein jab config ne googleConfigured=true bataya ho (boot race khatam)
         try {
           if (cfg.appName) {
             document.title = cfg.appName + " — Live";
@@ -9629,7 +9653,7 @@
         } catch (e) {}
         var maint = cfg.maintenance || {};
         var scr = $("v97MaintScreen"), ban = $("v97MaintBanner");
-        var onAdminRoute = window.location.hash === "#admin" || (function(){ try { if (typeof getAdminToken === "function" && getAdminToken()) return true; } catch (e) {} var a = $("screen-admin"), l = $("screen-admin-login"); return !!((a && a.classList.contains("active")) || (l && l.classList.contains("active"))); })(); // V97: admin route/login kabhi block nahi — warna owner maintenance band hi nahi kar sakta
+        var onAdminRoute = window.location.hash === "#admin" || (function(){ var a = $("screen-admin"), l = $("screen-admin-login"); return !!((a && a.classList.contains("active")) || (l && l.classList.contains("active"))); })(); // V97: admin route/login kabhi block nahi — warna owner maintenance band hi nahi kar sakta; V103: legacy token check hata diya
         if (maint.activeNow) {
           if (v97IsOwner() || onAdminRoute) { if (ban) ban.classList.add("show"); if (scr) scr.classList.remove("show"); }
           else {

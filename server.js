@@ -92,6 +92,38 @@ const REPORTS_FILE = path.join(DATA_DIR, "reports.json");
 const OTPS_FILE = path.join(DATA_DIR, "otps.json");
 const ADMIN_FILE = path.join(DATA_DIR, "admin.json");
 const BACKUP_DIR = path.join(DATA_DIR, "backups");
+// V103: core store files — backupDatabase() bhi inhi ki copy banata hai.
+const STORE_FILES = ["users.json", "blocks.json", "reports.json", "gifts.json", "daily.json", "lives.json", "dms.json", "transactions.json", "tickets.json", "schedules.json", "otps.json", "admin.json", "admin-sessions.json", "moderation.json", "gift-catalog.json", "vip-plans.json", "notifications.json", "notification-inbox.json", "app-settings.json", "legal.json", "settings-log.json", "push-tokens.json"];
+function newestBackupDirWith(file) {
+  try {
+    if (!fs.existsSync(BACKUP_DIR)) return "";
+    const dirs = fs.readdirSync(BACKUP_DIR).filter(function(d){ try { return fs.statSync(path.join(BACKUP_DIR, d)).isDirectory(); } catch (e) { return false; } }).sort();
+    for (let i = dirs.length - 1; i >= 0; i--) {
+      if (fs.existsSync(path.join(BACKUP_DIR, dirs[i], file))) return path.join(BACKUP_DIR, dirs[i]);
+    }
+  } catch (e) {}
+  return "";
+}
+// V103 F4: missing/corrupt store file ho aur backup mein copy ho to boot se PEHLE (koi loader chalne se pehle)
+// restore karein — warna loader khamoshi se khaali DB de deta hai. Backup na ho aur file corrupt ho to
+// loud ERROR log ho; fresh install (file hi nahi, backup bhi nahi) mein kuch nahi hota.
+function restoreStoresFromBackup() {
+  STORE_FILES.forEach(function(f){
+    const src = path.join(DATA_DIR, f);
+    let bad = false;
+    if (fs.existsSync(src)) {
+      try { JSON.parse(fs.readFileSync(src, "utf8")); } catch (e) { bad = true; }
+    }
+    if (fs.existsSync(src) && !bad) return;
+    const dir = newestBackupDirWith(f);
+    if (dir) {
+      try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.copyFileSync(path.join(dir, f), src); console.error("V103 RESTORED " + f + " from backup " + dir + (bad ? " (corrupt file replaced)" : " (missing file)")); } catch (e) { console.error("V103 ERROR: " + f + " restore nahi hua:", e.message); }
+    } else if (bad) {
+      console.error("V103 ERROR: " + f + " is corrupt/unreadable and NO backup copy exists — starting with empty data for this store. Delete the file or restore it manually.");
+    }
+  });
+}
+restoreStoresFromBackup();
 // v12: Gifts — client ke GIFT_DEFS se rate milne chahiye (Rose 10, Heart 50,
 // Diamond 200, Crown 500, Sports Car 1500, Rocket 3000, Palace 5000, Yacht 9999).
 const GIFTS = { rose: 10, heart: 50, gem: 200, crown: 500, car: 1500, rocket: 3000, castle: 5000, yacht: 9999 };
@@ -145,7 +177,7 @@ function txId(){ return "tx_" + Date.now().toString(36) + Math.floor(Math.random
   txCache.forEach(function(t){ if (!t) return; if (!t.id) { t.id = txId(); changed = true; } if (t.prevBalance === undefined) { t.prevBalance = null; changed = true; } if (t.newBalance === undefined) { t.newBalance = null; changed = true; } if (t.prevBeans === undefined) { t.prevBeans = null; changed = true; } if (t.newBeans === undefined) { t.newBeans = null; changed = true; } if (!t.status) { t.status = "completed"; changed = true; } }); // V100: purani rows mein prevBeans/newBeans null
   if (changed) saveTx(txCache);
 })();
-function logTx(user, type, amount, text, extra){ if (!user) return; extra = extra || {}; txCache.push({ id: txId(), user: user, type: type, amount: amount, text: text, time: Date.now(), prevBalance: (extra.prevBalance === undefined ? null : extra.prevBalance), newBalance: (extra.newBalance === undefined ? null : extra.newBalance), prevBeans: (extra.prevBeans === undefined ? null : extra.prevBeans), newBeans: (extra.newBeans === undefined ? null : extra.newBeans), status: "completed", key: typeof extra.key === "string" ? extra.key : "" }); if (txCache.length > 5000) txCache.splice(0, txCache.length - 5000); saveTx(txCache); } // V100: gift_received ka asal faida beans hai — prevBeans/newBeans bhi log hon
+function logTx(user, type, amount, text, extra){ if (!user) return; extra = extra || {}; txCache.push({ id: txId(), user: user, type: type, amount: amount, text: text, time: Date.now(), prevBalance: (extra.prevBalance === undefined ? null : extra.prevBalance), newBalance: (extra.newBalance === undefined ? null : extra.newBalance), prevBeans: (extra.prevBeans === undefined ? null : extra.prevBeans), newBeans: (extra.newBeans === undefined ? null : extra.newBeans), status: "completed", key: typeof extra.key === "string" ? extra.key : "", to: typeof extra.to === "string" ? extra.to : "", gift: typeof extra.gift === "string" ? extra.gift : "" }); if (txCache.length > 5000) txCache.splice(0, txCache.length - 5000); saveTx(txCache); } // V100: gift_received ka asal faida beans hai — prevBeans/newBeans bhi log hon; V103: gift idempotency ke liye to/gift bhi
 const COVER_DIR = path.join(DATA_DIR, "covers"); // v73: profile cover photos
 // v73: support tickets (Help & Support).
 const TICKETS_FILE = path.join(DATA_DIR, "tickets.json");
@@ -263,6 +295,7 @@ function saveUsers(users) {
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
     fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2));
+    try { backupDatabase(); } catch (e) {} // V103 F5: boot ke baad bani pehli file bhi aaj ke backup mein aaye
     return true;
   } catch (e) {
     console.error("users.json save nahi hua:", e.message);
@@ -1929,16 +1962,54 @@ function handleGetReports(req, res) {
 // Database backup: server shuru hote hi (roz ek dafa) DATA_DIR/backups/ mein saari .json files ki copy banti hai.
 
 // --- Database backup (roz ek dafa, server start par) ---
+// V103 F6: newest 30 daily backup dirs rakhein, purane delete karein.
+function pruneBackups() {
+  try {
+    if (!fs.existsSync(BACKUP_DIR)) return;
+    const dirs = fs.readdirSync(BACKUP_DIR).filter(function(d){ try { return fs.statSync(path.join(BACKUP_DIR, d)).isDirectory(); } catch (e) { return false; } }).sort();
+    if (dirs.length <= 30) return;
+    dirs.slice(0, dirs.length - 30).forEach(function(d){ try { fs.rmSync(path.join(BACKUP_DIR, d), { recursive: true, force: true }); } catch (e) {} });
+    console.log("V103: old backups pruned, kept newest 30");
+  } catch (e) {}
+}
 function backupDatabase() {
   try {
     const today = new Date().toISOString().slice(0, 10);
     fs.mkdirSync(BACKUP_DIR, { recursive: true });
-    const existing = fs.readdirSync(BACKUP_DIR).filter((d) => d.indexOf(today) === 0);
-    if (existing.length) return false;
+    const existing = fs.readdirSync(BACKUP_DIR).filter((d) => d.indexOf(today) === 0).sort();
+    if (existing.length) {
+      // V103 F5: aaj ka backup hai, lekin boot ke baad bani/badel gayi file us mein nahi ya purani hai —
+      // jo store file ab hai aur aaj ke backup mein nahi YA badal gayi hai, use ab copy karein (backup aaj ka mirror rahe).
+      const dir = path.join(BACKUP_DIR, existing[existing.length - 1]);
+      let added = false;
+      const copyIfNewOrChanged = function(src, dst){
+        try {
+          if (!fs.existsSync(dst)) { fs.copyFileSync(src, dst); return true; }
+          const a = fs.readFileSync(src), b = fs.readFileSync(dst);
+          if (!a.equals(b)) { fs.copyFileSync(src, dst); return true; }
+        } catch (e) {}
+        return false;
+      };
+      STORE_FILES.forEach((f) => {
+        const src = path.join(DATA_DIR, f);
+        if (fs.existsSync(src) && copyIfNewOrChanged(src, path.join(dir, f))) added = true;
+      });
+      ["avatars", "covers"].forEach((d) => {
+        const src = path.join(DATA_DIR, d);
+        if (fs.existsSync(src)) {
+          const dst = path.join(dir, d);
+          fs.mkdirSync(dst, { recursive: true });
+          fs.readdirSync(src).forEach((f) => { if (copyIfNewOrChanged(path.join(src, f), path.join(dst, f))) added = true; });
+        }
+      });
+      if (added) console.log("V103: database backup updated:", dir);
+      pruneBackups();
+      return added;
+    }
     const stamp = today + "-" + new Date().toISOString().slice(11, 19).replace(/:/g, "");
     const dir = path.join(BACKUP_DIR, stamp);
     fs.mkdirSync(dir, { recursive: true });
-    ["users.json", "blocks.json", "reports.json", "gifts.json", "daily.json", "lives.json", "dms.json", "transactions.json", "tickets.json", "schedules.json", "otps.json", "admin.json", "admin-sessions.json", "moderation.json", "gift-catalog.json", "vip-plans.json", "notifications.json", "notification-inbox.json", "app-settings.json", "legal.json", "settings-log.json", "push-tokens.json"].forEach((f) => { // V93: moderation log bhi backup mein; V94: gift catalog + VIP plans bhi; V96: notifications + inbox bhi; V97: app settings + legal + settings log bhi; V99: push tokens bhi
+    STORE_FILES.forEach((f) => { // V93: moderation log bhi backup mein; V94: gift catalog + VIP plans bhi; V96: notifications + inbox bhi; V97: app settings + legal + settings log bhi; V99: push tokens bhi
       const src = path.join(DATA_DIR, f);
       if (fs.existsSync(src)) { try { fs.copyFileSync(src, path.join(dir, f)); } catch (e) {} }
     });
@@ -1951,6 +2022,7 @@ function backupDatabase() {
       }
     });
     console.log("V76-new: database backup saved:", dir);
+    pruneBackups();
     return true;
   } catch (e) { console.error("V76-new: database backup failed:", e.message); return false; }
 }
@@ -2157,6 +2229,7 @@ function verifyOtpCode(email, code, purpose) {
     return { ok: false, error: left > 0 ? "Wrong code. " + left + " attempt(s) left." : "Too many wrong attempts. Please request a new code." };
   }
   rec.verified = true;
+  rec.code = ""; // V103: code ek dafa verify ho to dobara use NA ho — warna wahi code naye verifyToken mint karta rehta
   rec.verifyToken = crypto.randomBytes(16).toString("hex");
   rec.verifyExpiresAt = Date.now() + VERIFY_TOKEN_MS;
   saveOtps(otps);
@@ -2408,7 +2481,7 @@ function handleAuthGoogleComplete(data, res) {
 // Admin Panel SIRF owner ka hai. Owner ki pehchan: OWNER_EMAIL + admin password (admin.json).
 // Admin login normal user login se bilkul alag hai — alag screen, alag session token, alag auth.
 function loadAdmin() { try { const a = JSON.parse(fs.readFileSync(ADMIN_FILE, "utf8")); return a && typeof a === "object" ? a : null; } catch (e) { return null; } }
-function saveAdmin(a) { try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(ADMIN_FILE, JSON.stringify(a)); return true; } catch (e) { console.error("admin.json save nahi hua:", e.message); return false; } }
+function saveAdmin(a) { try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(ADMIN_FILE, JSON.stringify(a)); try { backupDatabase(); } catch (e) {} return true; } catch (e) { console.error("admin.json save nahi hua:", e.message); return false; } }
 // V90: admin sessions disk par mehfooz (DATA_DIR/admin-sessions.json) — server restart
 // (deploy / Railway sleep-wake) par owner ka session nahi tootta. Pehle sirf memory mein tha:
 // restart par token dead ho jata tha aur panel ke saare tabs "Admin only." dikhate the.
@@ -2431,7 +2504,7 @@ function loadAdminSessions() {
     return s;
   } catch (e) { return {}; }
 }
-function saveAdminSessions() { try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(ADMIN_SESSIONS_FILE, JSON.stringify(adminSessions)); return true; } catch (e) { console.error("admin-sessions.json save nahi hua:", e.message); return false; } }
+function saveAdminSessions() { try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(ADMIN_SESSIONS_FILE, JSON.stringify(adminSessions)); try { backupDatabase(); } catch (e) {} return true; } catch (e) { console.error("admin-sessions.json save nahi hua:", e.message); return false; } }
 const adminSessions = loadAdminSessions(); // token -> { email, createdAt, expiresAt: null = permanent (V92) } (V90: disk se load — restart-proof)
 // V102: Persistent admin login — HTTP-only cookies + refresh-token rotation.
 // ROOT CAUSE (Phase 1, local proof): server sessions pehle se disk par mehfooz thay
@@ -2493,7 +2566,7 @@ function newAdminSession(email){
   var id = crypto.randomBytes(32).toString("hex");
   var refresh = crypto.randomBytes(48).toString("hex");
   var now = Date.now();
-  adminSessions[id] = { email: email, createdAt: now, expiresAt: null, accessExpiresAt: now + ADMIN_ACCESS_MS, refreshHash: sha256Hex(refresh), prevRefreshHash: "", prevRotatedAt: 0, refreshCreatedAt: now, lastUsedAt: now };
+  adminSessions[id] = { email: email, createdAt: now, expiresAt: null, accessExpiresAt: now + ADMIN_ACCESS_MS, refreshHash: sha256Hex(refresh), prevRefreshHash: "", prevRotatedAt: 0, prevRefreshHashes: [], refreshCreatedAt: now, lastUsedAt: now }; // V103: prevRefreshHashes — aakhri 3 rotated refresh (theft history)
   saveAdminSessions();
   return { id: id, refresh: refresh };
 }
@@ -2506,6 +2579,8 @@ function findAdminSessionByRefresh(refreshToken){
     if (!s) continue;
     if (s.refreshHash && s.refreshHash === h) return { id: keys[i], session: s, kind: "current" };
     if (s.prevRefreshHash && s.prevRefreshHash === h) return { id: keys[i], session: s, kind: "previous" };
+    // V103: do rotation purana token bhi pehchanein — theft ho to session revoke ho (sirf 401 nahi)
+    if (Array.isArray(s.prevRefreshHashes) && s.prevRefreshHashes.some(function (x) { return x && x.hash === h; })) return { id: keys[i], session: s, kind: "history" };
   }
   return null;
 }
@@ -2580,13 +2655,11 @@ function adminSessionStatus(token){
   if (s.accessExpiresAt && Date.now() > s.accessExpiresAt) return { status: "expired", session: s }; // V102: access 15 min idle ke baad expire — refresh se renew hota hai (logout NAHI)
   return { status: "ok", session: s };
 }
-function adminAuthFrom(req, data) { // V102: cookie pehle, phir legacy header/body (ek deploy ki transition)
+function adminAuthFrom(req, data) { // V103: cookie-only — legacy header/body token hata diya (V102 transition khatam)
   try {
     var c = parseAdminCookies(req);
     if (c[ADMIN_ACCESS_COOKIE]) return { token: c[ADMIN_ACCESS_COOKIE], via: "cookie" };
   } catch (e) {}
-  if (data && typeof data.adminToken === "string" && data.adminToken) return { token: data.adminToken, via: "body" };
-  if (req && req.headers && typeof req.headers["x-admin-token"] === "string" && req.headers["x-admin-token"]) return { token: req.headers["x-admin-token"], via: "header" };
   return { token: "", via: "" };
 }
 function adminCsrfOk(req) { // V102: cookie auth par CSRF — Origin match ya x-requested-with header (cross-site fetch preflight rokta hai)
@@ -2624,7 +2697,7 @@ function handleAdminSetup(req, data, res) {
   adminLoginOk(req, email);
   var sess = newAdminSession(email);
   setAdminCookies(res, req, sess); // V102: httpOnly cookies set karein
-  sendJSON(res, 200, { ok: true, token: sess.id }); // V102: token sirf purane cached client ki transition ke liye — naya client isay store NAHI karta; agle version mein hat jayega
+  sendJSON(res, 200, { ok: true }); // V103: token response se hata diya — cookies only
 }
 function handleAdminLogin(req, data, res) {
   const email = cleanEmail(data.email);
@@ -2637,9 +2710,9 @@ function handleAdminLogin(req, data, res) {
   adminLoginOk(req, email);
   var sess = newAdminSession(email);
   setAdminCookies(res, req, sess); // V102: httpOnly cookies set karein
-  sendJSON(res, 200, { ok: true, token: sess.id }); // V102: token sirf purane cached client ki transition ke liye — naya client isay store NAHI karta; agle version mein hat jayega
+  sendJSON(res, 200, { ok: true }); // V103: token response se hata diya — cookies only
 }
-function handleAdminLogout(req, data, res) { // V102: cookie ya legacy token — session delete + cookies clear
+function handleAdminLogout(req, data, res) { // V103: cookie-only — session delete + cookies clear
   var auth = adminAuthFrom(req, data);
   if (!auth.token || !adminSessions[auth.token]) { clearAdminCookies(res, req); return sendJSON(res, 401, { ok: false, error: "Admin login required." }); } // V100: bina token logout = 401
   delete adminSessions[auth.token]; saveAdminSessions();
@@ -2658,6 +2731,11 @@ function handleAdminRefresh(req, res) {
   var found = findAdminSessionByRefresh(rt);
   if (!found) { clearAdminCookies(res, req); return sendJSON(res, 401, { ok: false, error: "Admin login required. Please log in as the app owner." }); }
   var s = found.session;
+  if (found.kind === "history") { // V103: do rotation purana refresh = theft — session revoke
+    delete adminSessions[found.id]; saveAdminSessions();
+    clearAdminCookies(res, req);
+    return sendJSON(res, 401, { ok: false, error: "Admin session revoked. Please log in again." });
+  }
   if (found.kind === "previous" && Date.now() - (s.prevRotatedAt || 0) > ADMIN_REFRESH_GRACE_MS) {
     delete adminSessions[found.id]; saveAdminSessions(); // V102: rotated refresh dobara use = theft — session revoke
     clearAdminCookies(res, req);
@@ -2665,6 +2743,12 @@ function handleAdminRefresh(req, res) {
   }
   var now = Date.now();
   var newRefresh = crypto.randomBytes(48).toString("hex");
+  // V103: purana current hash history mein daalein (aakhri 3) — phir naya current banayein
+  if (s.refreshHash) {
+    if (!Array.isArray(s.prevRefreshHashes)) s.prevRefreshHashes = [];
+    s.prevRefreshHashes.push({ hash: s.refreshHash, rotatedAt: now });
+    if (s.prevRefreshHashes.length > 3) s.prevRefreshHashes.splice(0, s.prevRefreshHashes.length - 3);
+  }
   s.prevRefreshHash = s.refreshHash || "";
   s.prevRotatedAt = now;
   s.refreshHash = sha256Hex(newRefresh);
@@ -2675,22 +2759,7 @@ function handleAdminRefresh(req, res) {
   setAdminCookies(res, req, { id: found.id, refresh: newRefresh });
   sendJSON(res, 200, { ok: true, email: s.email });
 }
-// V102: migrate — purana localStorage token (ek deploy ki transition) se cookies banayein.
-// Valid legacy token ho to naya session + cookies, purana token entry delete. Ghalat token = 401.
-function handleAdminMigrate(req, data, res) {
-  var auth = adminAuthFrom(req, data);
-  if (auth.via === "cookie") {
-    var st0 = adminSessionStatus(auth.token);
-    if (st0.status === "ok") return sendJSON(res, 200, { ok: true, email: st0.session.email });
-  }
-  if (!auth.token || !adminSessions[auth.token]) return sendJSON(res, 401, { ok: false, error: "Admin login required. Please log in as the app owner." });
-  var old = adminSessions[auth.token];
-  if (!old || old.email !== OWNER_EMAIL) return sendJSON(res, 401, { ok: false, error: "Admin login required. Please log in as the app owner." });
-  delete adminSessions[auth.token];
-  var sess = newAdminSession(old.email);
-  setAdminCookies(res, req, sess);
-  sendJSON(res, 200, { ok: true, email: old.email });
-}
+// V102: migrate — V103 mein HATA DIYA (legacy localStorage token se cookies banana band).
 // V102: revoke-all — Owner ke saare admin sessions khatam (account compromise par).
 function handleAdminRevokeAll(req, data, res) {
   var s = requireAdminToken(req, data, res);
@@ -3468,6 +3537,12 @@ function handleGift(data, res) {
   if (!toKey) return sendJSON(res, 400, { ok: false, error: "This is a demo room — gifts can only be sent in a real live." });
   normalizeUser(users[fromKey], users);
   normalizeUser(users[toKey], users);
+  // V103: idempotency — wahi key + from + to + gift dobara aaye to dobara charge NA karein, pehla result wapas dein (admin add-coins wala pattern).
+  const idemKey = typeof data.idempotencyKey === "string" ? data.idempotencyKey.trim().slice(0, 80) : "";
+  if (idemKey) {
+    const dup = txCache.find(function(t){ return t && t.key === idemKey && t.type === "gift_sent" && t.user && t.user.toLowerCase() === fromKey.toLowerCase() && t.to === toKey && t.gift === gift; });
+    if (dup) return sendJSON(res, 200, { ok: true, coins: users[fromKey].coins, gift: gift, cost: cost, deduped: true });
+  }
   if (users[fromKey].coins < cost) {
     return sendJSON(res, 400, { ok: false, error: "Not enough coins — get 500 free coins daily from Profile.", coins: users[fromKey].coins });
   }
@@ -3480,7 +3555,7 @@ function handleGift(data, res) {
   users[toKey].xp = (users[toKey].xp || 0) + Math.max(1, Math.floor(cost / 10)); // v14: gift milna = XP
   users[fromKey].xp = (users[fromKey].xp || 0) + 1; // v14: gift bhejna = +1 XP
   if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Gift could not be saved — please try again." });
-  logTx(fromKey, "gift_sent", -cost, "Gift " + gift + " to " + toKey, { prevBalance: prevGiftFrom, newBalance: users[fromKey].coins }); // v73: wallet activity; V94: prev/new
+  logTx(fromKey, "gift_sent", -cost, "Gift " + gift + " to " + toKey, { prevBalance: prevGiftFrom, newBalance: users[fromKey].coins, key: idemKey, to: toKey, gift: gift }); // v73: wallet activity; V94: prev/new; V103: idempotency key + to/gift
   logTx(toKey, "gift_received", cost, "Gift " + gift + " from " + fromKey + " (+" + cost + " beans)", { prevBalance: prevGiftTo, newBalance: users[toKey].coins, prevBeans: prevBeansTo, newBeans: users[toKey].beans }); // V100: receiver ke coins nahi badalte — beans badalte hain, wahi log hon
   giftTokens.push({ from: from, to: to, gift: gift, cost: cost, time: Date.now() });
   if (giftTokens.length > 200) giftTokens.splice(0, giftTokens.length - 200);
@@ -3722,7 +3797,7 @@ function handleHeartbeat(data, res) {
 function handleRequest(req, res) {
   const url = req.url.split("?")[0];
 
-  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/profile" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim" || url === "/api/admin/ban" || url === "/api/admin/report-action" || url === "/api/auth/check-identifier" || url === "/api/auth/send-otp" || url === "/api/auth/verify-otp" || url === "/api/auth/signup" || url === "/api/auth/login" || url === "/api/auth/forgot-send-otp" || url === "/api/auth/reset-password" || url === "/api/auth/google" || url === "/api/auth/google-complete" || url === "/api/auth/link-email" || url === "/api/admin/setup" || url === "/api/admin/login" || url === "/api/admin/logout" || url === "/api/admin/reset-user-password" || url === "/api/admin/add-coins" || url === "/api/admin/deduct-coins" || url === "/api/admin/gift" || url === "/api/admin/vip-plan" || url === "/api/admin/vip-grant" || url === "/api/admin/vip-revoke" || url === "/api/admin/end-live" || url === "/api/admin/kick-participant" || url === "/api/admin/mute-participant" || url === "/api/admin/report-review" || url === "/api/admin/notifications/preview" || url === "/api/admin/notifications" || url === "/api/admin/notifications/cancel" || url === "/api/admin/notifications/retry" || url === "/api/notifications/read" || url === "/api/notifications/read-all" || url === "/api/admin/settings" || url === "/api/admin/legal" || url === "/api/push/register" || url === "/api/push/unregister" || url === "/api/admin/refresh" || url === "/api/admin/migrate" || url === "/api/admin/revoke-all")) { // V96: notifications; V97: app settings + legal; V99: push register/unregister; V102: admin refresh/migrate/revoke-all
+  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/profile" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim" || url === "/api/admin/ban" || url === "/api/admin/report-action" || url === "/api/auth/check-identifier" || url === "/api/auth/send-otp" || url === "/api/auth/verify-otp" || url === "/api/auth/signup" || url === "/api/auth/login" || url === "/api/auth/forgot-send-otp" || url === "/api/auth/reset-password" || url === "/api/auth/google" || url === "/api/auth/google-complete" || url === "/api/auth/link-email" || url === "/api/admin/setup" || url === "/api/admin/login" || url === "/api/admin/logout" || url === "/api/admin/reset-user-password" || url === "/api/admin/add-coins" || url === "/api/admin/deduct-coins" || url === "/api/admin/gift" || url === "/api/admin/vip-plan" || url === "/api/admin/vip-grant" || url === "/api/admin/vip-revoke" || url === "/api/admin/end-live" || url === "/api/admin/kick-participant" || url === "/api/admin/mute-participant" || url === "/api/admin/report-review" || url === "/api/admin/notifications/preview" || url === "/api/admin/notifications" || url === "/api/admin/notifications/cancel" || url === "/api/admin/notifications/retry" || url === "/api/notifications/read" || url === "/api/notifications/read-all" || url === "/api/admin/settings" || url === "/api/admin/legal" || url === "/api/push/register" || url === "/api/push/unregister" || url === "/api/admin/refresh" || url === "/api/admin/revoke-all")) { // V96: notifications; V97: app settings + legal; V99: push register/unregister; V102: admin refresh/revoke-all; V103: /api/admin/migrate hata diya
     readBody(req).then((data) => {
       if (url === "/api/register") handleRegister(data, res);
       else if (url === "/api/login") handleLogin(req, data, res); // V100: req bhi — rate limit ke liye
@@ -3765,7 +3840,6 @@ function handleRequest(req, res) {
       else if (url === "/api/admin/login") handleAdminLogin(req, data, res); // V76-new: admin login (owner) — V89: rate-limited
       else if (url === "/api/admin/logout") handleAdminLogout(req, data, res); // V76-new: admin logout — V102: cookie session delete + cookies clear
       else if (url === "/api/admin/refresh") handleAdminRefresh(req, res); // V102: access cookie renew (refresh rotation)
-      else if (url === "/api/admin/migrate") handleAdminMigrate(req, data, res); // V102: legacy localStorage token se cookies (ek deploy ki transition)
       else if (url === "/api/admin/revoke-all") handleAdminRevokeAll(req, data, res); // V102: Owner ke saare sessions revoke
       else if (url === "/api/admin/reset-user-password") handleAdminResetUserPassword(req, data, res); // V76-new: admin user password reset
       else if (url === "/api/admin/add-coins") handleAdminAddCoins(req, data, res); // V79: owner kisi user ke wallet mein coins add karein
