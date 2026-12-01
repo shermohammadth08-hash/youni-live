@@ -1325,6 +1325,7 @@
       #screen-admin .admin-side-foot button { text-align: left; padding: .62rem .9rem; border-radius: 12px; border: 1px solid rgba(255,255,255,.09); background: rgba(255,255,255,.04); color: #c9c6e0; font-weight: 700; transition: background .18s ease, color .18s ease, border-color .18s ease; }
       #screen-admin .admin-side-foot button:hover { background: rgba(255,255,255,.09); color: #fff; }
       #screen-admin .admin-side-foot #adminDesktopLogoutBtn:hover { background: rgba(220,38,38,.16); border-color: rgba(220,38,38,.4); color: #fca5a5; }
+      #screen-admin .admin-side-foot #adminRevokeAllBtn:hover { background: rgba(220,38,38,.16); border-color: rgba(220,38,38,.4); color: #fca5a5; }
       #screen-admin .admin-topbar { background: #0d0919; border-bottom: 1px solid rgba(255,255,255,.08); padding: .75rem 1.2rem; gap: .8rem; }
       #screen-admin .admin-topbar h2 { color: #fff; font-size: 1.2rem; letter-spacing: .01em; }
       #screen-admin .admin-menu-btn { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); color: #fff; border-radius: 10px; transition: background .18s ease, border-color .18s ease; }
@@ -2284,6 +2285,7 @@
               <div class="admin-side-foot">
                 <button type="button" id="adminCollapseBtn">‹ Hide sidebar</button>
                 <button type="button" id="adminDesktopLogoutBtn">Log out</button>
+                <button type="button" id="adminRevokeAllBtn">Log out everywhere</button>
               </div>
             </aside>
             <div class="admin-main">
@@ -3293,7 +3295,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v101"; // V100: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v102"; // V102: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -6036,17 +6038,36 @@
       /* ===== V76-new: Admin Panel — sirf owner, admin session token se (alag login) ===== */
       function getAdminToken(){ try { return localStorage.getItem("chai_admin_token") || ""; } catch (e) { return ""; } }
       function saveAdminToken(t){ try { if (t) localStorage.setItem("chai_admin_token", t); else localStorage.removeItem("chai_admin_token"); } catch (e) {} }
+      var adminRefreshPromise = null; // V102: parallel 401s par ek hi refresh (single-flight)
+      function adminRefreshSession(){
+        if (adminRefreshPromise) return adminRefreshPromise;
+        adminRefreshPromise = fetch("/api/admin/refresh", { method: "POST", credentials: "same-origin", headers: { "x-requested-with": "XMLHttpRequest", "Content-Type": "application/json" }, body: "{}" })
+          .then(function(r){ return r.json().then(function(d){ return { status: r.status, ok: !!(d && d.ok) }; }); })
+          .catch(function(){ return { status: 0, ok: false, network: true }; })
+          .then(function(x){ adminRefreshPromise = null; return x; });
+        return adminRefreshPromise;
+      }
       function adminFetch(path, opts){
         opts = opts || {};
-        var h = opts.headers || {}; // V100: token ?token= query se nahi, x-admin-token header se (server ne query band kar di)
-        h["x-admin-token"] = getAdminToken();
+        opts.credentials = "same-origin"; // V102: httpOnly cookies auto-bhejein
+        var h = opts.headers || {}; // V102: CSRF — custom header (cross-site fetch preflight rokta hai)
+        h["x-requested-with"] = "XMLHttpRequest";
+        var legacy = getAdminToken(); // V102: ek deploy ki transition — purana localStorage token (agar ho) header se bhi bhejein
+        if (legacy) h["x-admin-token"] = legacy;
         opts.headers = h;
-        if (opts.body) {
-          try { var b = JSON.parse(opts.body); b.adminToken = getAdminToken(); opts.body = JSON.stringify(b); } catch (e) {}
+        if (opts.body && legacy) {
+          try { var b = JSON.parse(opts.body); b.adminToken = legacy; opts.body = JSON.stringify(b); } catch (e) {}
         }
         return fetch(path, opts).then(function(r){
-          if (r.status === 401) onAdminSessionExpired(); // V90: session dead (restart/logout) — "Admin only." ki jagah login screen par wapas
-          return r.json();
+          if (r.status !== 401) return r.json();
+          return adminRefreshSession().then(function(ref){ // V102: access expire ho to silent refresh, phir retry — network fail par session NA mitein
+            if (ref.network) return { ok: false, error: "Can't reach the server — please try again." };
+            if (!ref.ok) { onAdminSessionExpired(); return r.json().catch(function(){ return { ok: false, error: "Admin login required." }; }); }
+            return fetch(path, opts).then(function(r2){
+              if (r2.status === 401) onAdminSessionExpired();
+              return r2.json();
+            });
+          });
         });
       }
       var adminSessionBounce = false; // V90: 401 bounce ek dafa hi (4 parallel calls ek saath fail ho sakti hain)
@@ -7136,6 +7157,15 @@
       $("adminCollapseBtn").addEventListener("click", function(){ $("adminDesktop").classList.add("sidebar-hidden"); });
       $("adminBellBtn").addEventListener("click", function(){ adminSwitchTab("reports"); });
       $("adminDesktopLogoutBtn").addEventListener("click", function(){ adminLogout(); });
+      $("adminRevokeAllBtn").addEventListener("click", function(){ // V102: saare admin sessions revoke (account compromise par)
+        if (!confirm("Log out everywhere? This ends the admin session on all devices and browsers.")) return;
+        adminFetch("/api/admin/revoke-all", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then(function(d){
+          saveAdminToken("");
+          lockApp(); authShow("admin-login");
+          if (d && d.ok) toast("Logged out everywhere (" + (d.revoked || 0) + " sessions ended).");
+          else toast(d && d.error ? d.error : "Could not revoke sessions.");
+        }).catch(function(){ toast("Can't reach the server — please try again."); });
+      });
       $("adminMobileBackBtn").addEventListener("click", function(){ adminLogout(); });
       var _adminSearchTimer = null;
       $("adminUserSearch").addEventListener("input", function(){
@@ -8957,16 +8987,37 @@
       $("googleBtn").addEventListener("click", googleBtnClicked);
       $("authGoogleBtn2").addEventListener("click", googleBtnClicked);
       // V88: Admin Panel sirf verified owner token se khulta hai — seedha URL ya purana/expired token kaam nahi karta.
+      // V102: cookie verify — network fail par token/cookies NA mitein (yahi V99–V101 ka logout bug tha).
+      // Returns { ok } | { denied } | { network }.
       function verifyAdminAccess() {
-        var t = getAdminToken();
-        if (!t) return Promise.resolve(false);
-        // V90: raw fetch (adminFetch nahi) — verify ka 401 bounce nahi karta, khud handle hota hai.
-        // V100: token header se bhejein (?token= band — server query token nahi leta)
-        return fetch("/api/admin/verify", { headers: { "x-admin-token": t } }).then(function(r){ return r.json(); }).then(function(d){ return !!(d && d.ok); }).catch(function(){ return false; });
+        return fetch("/api/admin/verify", { credentials: "same-origin", headers: { "x-requested-with": "XMLHttpRequest" } })
+          .then(function(r){ return r.json().then(function(d){ return { status: r.status, ok: !!(d && d.ok) }; }); })
+          .then(function(x){
+            if (x.ok) { if (getAdminToken()) saveAdminToken(""); return { ok: true }; } // V102: cookie kaafi — purana localStorage token saaf kar dein
+            if (x.status === 401 && getAdminToken()) { // V102: cookie nahi, legacy token ho to migrate karein (ek deploy ki transition)
+              return fetch("/api/admin/migrate", { method: "POST", credentials: "same-origin", headers: { "x-admin-token": getAdminToken(), "x-requested-with": "XMLHttpRequest", "Content-Type": "application/json" }, body: "{}" })
+                .then(function(r2){ return r2.json().then(function(d2){ return { status: r2.status, ok: !!(d2 && d2.ok) }; }); })
+                .then(function(y){ if (y.ok) { saveAdminToken(""); return { ok: true }; } saveAdminToken(""); return { denied: true }; })
+                .catch(function(){ return { network: true }; });
+            }
+            if (x.status === 401) { // V102 FIX: access cookie expire/missing ho to pehle silent refresh karke dobara verify karein — refresh cookie valid ho to Owner ko login screen NA dikhayein (ye T8b/T8c fail kar raha tha: verify refresh ki koshish hi nahi karta tha)
+              return adminRefreshSession().then(function(ref){
+                if (ref.network) return { network: true };
+                if (!ref.ok) return { denied: true };
+                return fetch("/api/admin/verify", { credentials: "same-origin", headers: { "x-requested-with": "XMLHttpRequest" } })
+                  .then(function(r2){ return r2.json().then(function(d2){ return { status: r2.status, ok: !!(d2 && d2.ok) }; }); })
+                  .then(function(y){ if (y.ok) return { ok: true }; return { denied: true }; })
+                  .catch(function(){ return { network: true }; });
+              });
+            }
+            return { network: true };
+          })
+          .catch(function(){ return { network: true }; });
       }
       function openAdminPanel() {
-        verifyAdminAccess().then(function(ok){
-          if (ok) { adminSessionBounce = false; authShow("admin"); } // V100: loadAdminPanel() yahan NA karein — showScreen hook khud bulata hai (warna 6 endpoints do dafa chalte hain)
+        verifyAdminAccess().then(function(v){
+          if (v.ok) { adminSessionBounce = false; authShow("admin"); } // V100: loadAdminPanel() yahan NA karein — showScreen hook khud bulata hai (warna 6 endpoints do dafa chalte hain)
+          else if (v.network) { authShow("admin-login"); setAuthErr("adminLoginError", "Can't reach the server — please check your connection and try again. Your login is safe."); } // V102: network fail par token NA mitein
           else { saveAdminToken(""); authShow("admin-login"); setAuthErr("adminLoginError", "Access denied. Only the app owner can access the Admin Panel."); }
         });
       }
@@ -8979,17 +9030,16 @@
         $("adminSetupWrap").style.display = "none";
         $("adminSetupBtn").style.display = "";
         authShow("admin-login");
-        // Pehle se valid token ho to seedha dashboard kholein — warna Access Denied.
-        if (getAdminToken()) {
-          verifyAdminAccess().then(function(ok){
-            if (ok) { authShow("admin"); } // V100: loadAdminPanel() yahan NA karein — showScreen hook khud bulata hai (warna 6 endpoints do dafa chalte hain)
-            else { saveAdminToken(""); setAuthErr("adminLoginError", "Access denied. Only the app owner can access the Admin Panel."); }
-          });
-        }
+        // Pehle se valid session (cookie) ho to seedha dashboard kholein.
+        verifyAdminAccess().then(function(v){
+          if (v.ok) { authShow("admin"); } // V100: loadAdminPanel() yahan NA karein — showScreen hook khud bulata hai (warna 6 endpoints do dafa chalte hain)
+          else if (v.network) { setAuthErr("adminLoginError", "Can't reach the server — please check your connection and try again."); } // V102: network fail par token NA mitein
+          else { setAuthErr("adminLoginError", "Access denied. Only the app owner can access the Admin Panel."); }
+        });
       }
-      function adminLogout(){
+      function adminLogout(){ // V102: cookie logout — server session delete + cookies clear karta hai
         var t = getAdminToken();
-        if (t) authPost("/api/admin/logout", { adminToken: t }).catch(function(){});
+        fetch("/api/admin/logout", { method: "POST", credentials: "same-origin", headers: { "x-requested-with": "XMLHttpRequest", "Content-Type": "application/json" }, body: JSON.stringify(t ? { adminToken: t } : {}) }).catch(function(){});
         saveAdminToken("");
         lockApp(); authShow("admin-login");
       }
@@ -9004,7 +9054,7 @@
         authPost("/api/admin/login", { email: email, password: pass }).then(function(d){
           btn.disabled = false;
           if (d && d.ok) {
-            saveAdminToken(d.token);
+            saveAdminToken(""); // V102: token localStorage mein NAHI — server ne httpOnly cookies set ki hain
             var ok = $("adminLoginOk"); if (ok) ok.textContent = "Logged in as Admin.";
             openAdminPanel(); // V88: panel verify ke baad hi khulta hai
           } else setAuthErr("adminLoginError", d && d.error ? d.error : "Login failed.");
@@ -9026,7 +9076,7 @@
         authPost("/api/admin/setup", { email: email, password: p1, confirmPassword: p2 }).then(function(d){
           btn.disabled = false;
           if (d && d.ok) {
-            saveAdminToken(d.token);
+            saveAdminToken(""); // V102: token localStorage mein NAHI — server ne httpOnly cookies set ki hain
             var ok = $("adminLoginOk"); if (ok) ok.textContent = "Admin account created. Welcome, Owner!";
             openAdminPanel(); // V88: panel verify ke baad hi khulta hai
           } else setAuthErr("adminLoginError", d && d.error ? d.error : "Setup failed.");

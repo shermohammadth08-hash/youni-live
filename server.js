@@ -505,8 +505,8 @@ function handleAdminSettingsGet(req, res){
   if (!requireAdminToken(req, null, res)) return;
   sendJSON(res, 200, { ok: true, settings: appSettingsCache });
 }
-function handleAdminSettingsSave(data, res){
-  const session = requireAdminToken(null, data, res);
+function handleAdminSettingsSave(req, data, res){
+  const session = requireAdminToken(req, data, res);
   if (!session) return;
   const section = typeof data.section === "string" ? data.section.trim() : "";
   const values = data.values;
@@ -554,8 +554,8 @@ function handleAdminLegalGet(req, res){
   LEGAL_TYPES.forEach(function(t){ docs[t] = { current: legalCache[t].current, revisions: legalCache[t].revisions.slice().reverse() }; });
   sendJSON(res, 200, { ok: true, docs: docs });
 }
-function handleAdminLegalSave(data, res){
-  const session = requireAdminToken(null, data, res);
+function handleAdminLegalSave(req, data, res){
+  const session = requireAdminToken(req, data, res);
   if (!session) return;
   const type = typeof data.type === "string" ? data.type.trim().toLowerCase() : "";
   const raw = typeof data.text === "string" ? data.text : "";
@@ -800,16 +800,16 @@ function notifRateLimited(email){
 function notifCampaignPublic(c){
   return { id: c.id, title: c.title, message: c.message, category: c.category, categoryLabel: NOTIF_CATEGORIES[c.category] || c.category, image: c.image || "", actionLabel: c.actionLabel || "", actionLink: c.actionLink || "", audience: c.audience || { type: "all" }, status: c.status, recipientCount: (typeof c.recipientCount === "number" ? c.recipientCount : null), deliveredCount: c.deliveredCount || 0, failedCount: c.failedCount || 0, skippedBanned: c.skippedBanned || 0, skippedOptOut: c.skippedOptOut || 0, skippedDeactivated: c.skippedDeactivated || 0, readCount: c.readCount || 0, createdBy: c.createdBy || "", createdAt: c.createdAt || "", scheduledAt: c.scheduledAt || "", scheduledTz: c.scheduledTz || "", sentAt: c.sentAt || "", delivery: c.delivery || "inapp", pushEligible: c.pushEligible || 0, pushSent: c.pushSent || 0, pushFailed: c.pushFailed || 0, pushInvalidRemoved: c.pushInvalidRemoved || 0 }; // V99: push counts (default 0 — purani campaigns)
 }
-function handleAdminNotifPreview(data, res){
-  const session = requireAdminToken(null, data, res);
+function handleAdminNotifPreview(req, data, res){
+  const session = requireAdminToken(req, data, res);
   if (!session) return;
   if (!featureOn("notifications")) return sendJSON(res, 503, { ok: false, error: "Notifications are turned off by the admin — no new announcements.", featureOff: "notifications" }); // V97
   const audience = (data && data.audience && typeof data.audience === "object") ? data.audience : { type: "all" };
   const r = resolveNotificationAudience(audience, loadUsers());
   sendJSON(res, 200, { ok: true, count: r.recipients.length, skippedBanned: r.skippedBanned, skippedOptOut: r.skippedOptOut, skippedDeactivated: r.skippedDeactivated, totalUsers: r.totalUsers, unresolved: r.unresolved, pushDevices: countPushTokensForUsers(r.recipients), pushEnabled: pushConfigured() }); // V99
 }
-async function handleAdminNotifCreate(data, res){
-  const session = requireAdminToken(null, data, res);
+async function handleAdminNotifCreate(req, data, res){
+  const session = requireAdminToken(req, data, res);
   if (!session) return;
   if (!featureOn("notifications")) return sendJSON(res, 503, { ok: false, error: "Notifications are turned off by the admin — no new announcements.", featureOff: "notifications" }); // V97
   const err = validateNotifContent(data || {});
@@ -901,8 +901,8 @@ function handleAdminNotifList(req, res){
   });
   sendJSON(res, 200, { ok: true, notifications: page, total: total });
 }
-function handleAdminNotifCancel(data, res){
-  const session = requireAdminToken(null, data, res);
+function handleAdminNotifCancel(req, data, res){
+  const session = requireAdminToken(req, data, res);
   if (!session) return;
   const id = typeof data.id === "string" ? data.id.trim() : "";
   const c = notifCampaignsCache.find(function(x){ return x && x.id === id; });
@@ -913,8 +913,8 @@ function handleAdminNotifCancel(data, res){
   logModeration("notification_cancel", session.email, c.id, "notification", "", { title: c.title });
   sendJSON(res, 200, { ok: true, campaign: notifCampaignPublic(c) });
 }
-async function handleAdminNotifRetry(data, res){
-  const session = requireAdminToken(null, data, res);
+async function handleAdminNotifRetry(req, data, res){
+  const session = requireAdminToken(req, data, res);
   if (!session) return;
   const id = typeof data.id === "string" ? data.id.trim() : "";
   const c = notifCampaignsCache.find(function(x){ return x && x.id === id; });
@@ -2433,6 +2433,82 @@ function loadAdminSessions() {
 }
 function saveAdminSessions() { try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(ADMIN_SESSIONS_FILE, JSON.stringify(adminSessions)); return true; } catch (e) { console.error("admin-sessions.json save nahi hua:", e.message); return false; } }
 const adminSessions = loadAdminSessions(); // token -> { email, createdAt, expiresAt: null = permanent (V92) } (V90: disk se load — restart-proof)
+// V102: Persistent admin login — HTTP-only cookies + refresh-token rotation.
+// ROOT CAUSE (Phase 1, local proof): server sessions pehle se disk par mehfooz thay
+// (restart-proof — 2 restarts par wahi token verify hua), lekin CLIENT har verify
+// failure (server down / Railway sleep-wake / 502 HTML) par localStorage token DELETE
+// kar deta tha — server session zinda rehta tha, client ke paas token nahi bachta tha.
+// Is liye deploy/restart ke baad owner logout dikhta tha. Fix: token ab localStorage
+// mein nahi — httpOnly cookies mein hai; network fail par kuch delete nahi hota;
+// access cookie silent refresh se renew hoti hai. Sessions ab bhi permanent hain
+// (V92: logout/revoke tak) — koi 24h expiry nahi. Koi per-boot secret nahi — tokens
+// random hain aur server-side store mein validate hote hain (JWT nahi).
+const ADMIN_ACCESS_COOKIE = "chai_admin";
+const ADMIN_REFRESH_COOKIE = "chai_refresh";
+const ADMIN_ACCESS_MS = 15 * 60 * 1000; // access cookie 15 min idle — refresh se renew
+const ADMIN_REFRESH_MAX_AGE_S = 365 * 24 * 60 * 60; // refresh cookie 1 saal
+const ADMIN_REFRESH_GRACE_MS = 60 * 1000; // rotation race ke liye purana refresh 60s tak chalta hai
+let lastAdminSessionsSave = 0;
+function sha256Hex(s){ try { return crypto.createHash("sha256").update(String(s)).digest("hex"); } catch (e) { return ""; } }
+function parseAdminCookies(req){
+  var out = {};
+  try {
+    var raw = (req && req.headers && req.headers.cookie) || "";
+    raw.split(";").forEach(function(part){
+      var i = part.indexOf("=");
+      if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+    });
+  } catch (e) {}
+  return out;
+}
+function adminReqIsHttps(req){
+  try {
+    if (req && req.headers && String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim() === "https") return true;
+    if (req && req.socket && req.socket.encrypted) return true;
+  } catch (e) {}
+  return false;
+}
+function adminCookieFlags(req, cookiePath, maxAgeS){
+  var f = "Path=" + cookiePath + "; HttpOnly; SameSite=Lax; Max-Age=" + maxAgeS;
+  if (adminReqIsHttps(req)) f += "; Secure";
+  return f;
+}
+function setAdminCookies(res, req, session){
+  var access = ADMIN_ACCESS_COOKIE + "=" + encodeURIComponent(session.id) + "; " + adminCookieFlags(req, "/", Math.floor(ADMIN_ACCESS_MS / 1000));
+  var refresh = ADMIN_REFRESH_COOKIE + "=" + encodeURIComponent(session.refresh) + "; " + adminCookieFlags(req, "/api/admin/refresh", ADMIN_REFRESH_MAX_AGE_S);
+  try { res.setHeader("Set-Cookie", [access, refresh]); } catch (e) {}
+}
+function clearAdminCookies(res, req){
+  var a = ADMIN_ACCESS_COOKIE + "=; " + adminCookieFlags(req, "/", 0);
+  var r = ADMIN_REFRESH_COOKIE + "=; " + adminCookieFlags(req, "/api/admin/refresh", 0);
+  try { res.setHeader("Set-Cookie", [a, r]); } catch (e) {}
+}
+function saveAdminSessionsThrottled(){
+  var now = Date.now();
+  if (now - lastAdminSessionsSave < 60000) return;
+  lastAdminSessionsSave = now;
+  saveAdminSessions();
+}
+function newAdminSession(email){
+  var id = crypto.randomBytes(32).toString("hex");
+  var refresh = crypto.randomBytes(48).toString("hex");
+  var now = Date.now();
+  adminSessions[id] = { email: email, createdAt: now, expiresAt: null, accessExpiresAt: now + ADMIN_ACCESS_MS, refreshHash: sha256Hex(refresh), prevRefreshHash: "", prevRotatedAt: 0, refreshCreatedAt: now, lastUsedAt: now };
+  saveAdminSessions();
+  return { id: id, refresh: refresh };
+}
+function findAdminSessionByRefresh(refreshToken){
+  var h = sha256Hex(refreshToken);
+  if (!h) return null;
+  var keys = Object.keys(adminSessions);
+  for (var i = 0; i < keys.length; i++) {
+    var s = adminSessions[keys[i]];
+    if (!s) continue;
+    if (s.refreshHash && s.refreshHash === h) return { id: keys[i], session: s, kind: "current" };
+    if (s.prevRefreshHash && s.prevRefreshHash === h) return { id: keys[i], session: s, kind: "previous" };
+  }
+  return null;
+}
 // V89: Admin login rate limiting — brute-force rokne ke liye (free, in-memory, koi paid service nahi).
 // 5 ghalat koshishein (ek email + ek IP se) → 15 minute block (429). Kamyab login par counter clear.
 // Note: counters memory mein hain — server restart (deploy/sleep) par clear ho jate hain; password
@@ -2495,29 +2571,44 @@ function userLoginFail(req, identifier) {
   userLoginAttempts[key] = rec;
 }
 function userLoginOk(req, identifier) { delete userLoginAttempts[userLoginKey(req, identifier)]; }
-function newAdminToken(email) {
-  const token = crypto.randomBytes(32).toString("hex");
-  adminSessions[token] = { email: email, createdAt: Date.now(), expiresAt: null }; // V92: no expiry — permanent
-  saveAdminSessions();
-  return token;
+function adminSessionStatus(token){
+  if (!token || typeof token !== "string") return { status: "invalid", session: null };
+  var s = adminSessions[token];
+  if (!s) return { status: "invalid", session: null };
+  if (!s.email) { delete adminSessions[token]; saveAdminSessions(); return { status: "invalid", session: null }; }
+  if (s.expiresAt && Date.now() > s.expiresAt) { delete adminSessions[token]; saveAdminSessions(); return { status: "invalid", session: null }; } // V92: sirf purane expiry wale (agar koi reh gaya ho)
+  if (s.accessExpiresAt && Date.now() > s.accessExpiresAt) return { status: "expired", session: s }; // V102: access 15 min idle ke baad expire — refresh se renew hota hai (logout NAHI)
+  return { status: "ok", session: s };
 }
-function validAdminToken(token) {
-  if (!token || typeof token !== "string") return null;
-  const s = adminSessions[token];
-  if (!s) return null;
-  if (s.expiresAt && Date.now() > s.expiresAt) { delete adminSessions[token]; saveAdminSessions(); return null; } // V92: sirf purane expiry wale (agar koi reh gaya ho)
-  return s;
+function adminAuthFrom(req, data) { // V102: cookie pehle, phir legacy header/body (ek deploy ki transition)
+  try {
+    var c = parseAdminCookies(req);
+    if (c[ADMIN_ACCESS_COOKIE]) return { token: c[ADMIN_ACCESS_COOKIE], via: "cookie" };
+  } catch (e) {}
+  if (data && typeof data.adminToken === "string" && data.adminToken) return { token: data.adminToken, via: "body" };
+  if (req && req.headers && typeof req.headers["x-admin-token"] === "string" && req.headers["x-admin-token"]) return { token: req.headers["x-admin-token"], via: "header" };
+  return { token: "", via: "" };
 }
-function adminTokenFrom(req, data) {
-  if (data && typeof data.adminToken === "string" && data.adminToken) return data.adminToken;
-  if (!req) return "";
-  if (req.headers && typeof req.headers["x-admin-token"] === "string" && req.headers["x-admin-token"]) return req.headers["x-admin-token"];
-  return ""; // V100: ?token= query se token lena band — token URL/log mein leak hota tha (body + header hi kaafi)
+function adminCsrfOk(req) { // V102: cookie auth par CSRF — Origin match ya x-requested-with header (cross-site fetch preflight rokta hai)
+  if (!req || req.method !== "POST") return true;
+  var origin = (req.headers && req.headers.origin) || "";
+  if (origin) {
+    var host = (req.headers["x-forwarded-host"] || req.headers.host || "");
+    var proto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim() || ((req.socket && req.socket.encrypted) ? "https" : "http");
+    return origin === proto + "://" + host;
+  }
+  return !!(req.headers && req.headers["x-requested-with"]);
 }
 function requireAdminToken(req, data, res) {
-  const s = validAdminToken(adminTokenFrom(req, data));
-  if (!s) { sendJSON(res, 401, { ok: false, error: "Admin login required. Please log in as the app owner." }); return null; }
-  return s;
+  var auth = adminAuthFrom(req, data);
+  var st = adminSessionStatus(auth.token);
+  if (st.status === "expired") { sendJSON(res, 401, { ok: false, error: "Admin session expired — please refresh.", code: "admin_access_expired" }); return null; }
+  if (st.status !== "ok") { sendJSON(res, 401, { ok: false, error: "Admin login required. Please log in as the app owner." }); return null; }
+  if (st.session.email !== OWNER_EMAIL) { sendJSON(res, 403, { ok: false, error: "Access denied. Only the app owner can access the Admin Panel." }); return null; } // V102: session email har request par OWNER_EMAIL se match — email badalne se Owner nahi banta
+  if (auth.via === "cookie" && !adminCsrfOk(req)) { sendJSON(res, 403, { ok: false, error: "Request blocked — please reload the Admin Panel and try again." }); return null; }
+  var now = Date.now();
+  if (!st.session.lastUsedAt || now - st.session.lastUsedAt > 60000) { st.session.lastUsedAt = now; saveAdminSessionsThrottled(); }
+  return st.session;
 }
 function handleAdminSetup(req, data, res) {
   const email = cleanEmail(data.email);
@@ -2531,7 +2622,9 @@ function handleAdminSetup(req, data, res) {
   const admin = { email: email, passHash: hashPassword(password), createdAt: new Date().toISOString() };
   if (!saveAdmin(admin)) return sendJSON(res, 500, { ok: false, error: "Could not be saved — please try again." });
   adminLoginOk(req, email);
-  sendJSON(res, 200, { ok: true, token: newAdminToken(email) });
+  var sess = newAdminSession(email);
+  setAdminCookies(res, req, sess); // V102: httpOnly cookies set karein
+  sendJSON(res, 200, { ok: true, token: sess.id }); // V102: token sirf purane cached client ki transition ke liye — naya client isay store NAHI karta; agle version mein hat jayega
 }
 function handleAdminLogin(req, data, res) {
   const email = cleanEmail(data.email);
@@ -2542,13 +2635,71 @@ function handleAdminLogin(req, data, res) {
   if (!admin) { adminLoginFail(req, email); return sendJSON(res, 400, { ok: false, error: "Admin account is not set up yet. Please set up the admin password first." }); }
   if (!verifyPassword(password, admin.passHash)) { adminLoginFail(req, email); return sendJSON(res, 401, { ok: false, error: "Wrong password." }); } // V100: ghalat password = 401 (auth failure), 400 nahi
   adminLoginOk(req, email);
-  sendJSON(res, 200, { ok: true, token: newAdminToken(email) });
+  var sess = newAdminSession(email);
+  setAdminCookies(res, req, sess); // V102: httpOnly cookies set karein
+  sendJSON(res, 200, { ok: true, token: sess.id }); // V102: token sirf purane cached client ki transition ke liye — naya client isay store NAHI karta; agle version mein hat jayega
 }
-function handleAdminLogout(data, res) {
-  const token = adminTokenFrom(null, data);
-  if (!token || !adminSessions[token]) return sendJSON(res, 401, { ok: false, error: "Admin login required." }); // V100: bina token logout = 401
-  delete adminSessions[token]; saveAdminSessions();
+function handleAdminLogout(req, data, res) { // V102: cookie ya legacy token — session delete + cookies clear
+  var auth = adminAuthFrom(req, data);
+  if (!auth.token || !adminSessions[auth.token]) { clearAdminCookies(res, req); return sendJSON(res, 401, { ok: false, error: "Admin login required." }); } // V100: bina token logout = 401
+  delete adminSessions[auth.token]; saveAdminSessions();
+  clearAdminCookies(res, req);
   sendJSON(res, 200, { ok: true });
+}
+// V102: refresh — access cookie renew (rotation ke saath). Refresh cookie Path=/api/admin/refresh
+// par scoped hai, sirf yahan bheja jata hai. Purana refresh 60s grace mein dobara aaye to
+// normal rotation (do tabs ek saath refresh karein to bhi kaam kare); grace ke baad purana
+// refresh = theft → session revoke.
+function handleAdminRefresh(req, res) {
+  if (!adminCsrfOk(req)) return sendJSON(res, 403, { ok: false, error: "Request blocked — please reload the Admin Panel and try again." });
+  var c = parseAdminCookies(req);
+  var rt = c[ADMIN_REFRESH_COOKIE] || "";
+  if (!rt) { clearAdminCookies(res, req); return sendJSON(res, 401, { ok: false, error: "Admin login required. Please log in as the app owner." }); }
+  var found = findAdminSessionByRefresh(rt);
+  if (!found) { clearAdminCookies(res, req); return sendJSON(res, 401, { ok: false, error: "Admin login required. Please log in as the app owner." }); }
+  var s = found.session;
+  if (found.kind === "previous" && Date.now() - (s.prevRotatedAt || 0) > ADMIN_REFRESH_GRACE_MS) {
+    delete adminSessions[found.id]; saveAdminSessions(); // V102: rotated refresh dobara use = theft — session revoke
+    clearAdminCookies(res, req);
+    return sendJSON(res, 401, { ok: false, error: "Admin session revoked. Please log in again." });
+  }
+  var now = Date.now();
+  var newRefresh = crypto.randomBytes(48).toString("hex");
+  s.prevRefreshHash = s.refreshHash || "";
+  s.prevRotatedAt = now;
+  s.refreshHash = sha256Hex(newRefresh);
+  s.refreshCreatedAt = now;
+  s.accessExpiresAt = now + ADMIN_ACCESS_MS;
+  s.lastUsedAt = now;
+  saveAdminSessions();
+  setAdminCookies(res, req, { id: found.id, refresh: newRefresh });
+  sendJSON(res, 200, { ok: true, email: s.email });
+}
+// V102: migrate — purana localStorage token (ek deploy ki transition) se cookies banayein.
+// Valid legacy token ho to naya session + cookies, purana token entry delete. Ghalat token = 401.
+function handleAdminMigrate(req, data, res) {
+  var auth = adminAuthFrom(req, data);
+  if (auth.via === "cookie") {
+    var st0 = adminSessionStatus(auth.token);
+    if (st0.status === "ok") return sendJSON(res, 200, { ok: true, email: st0.session.email });
+  }
+  if (!auth.token || !adminSessions[auth.token]) return sendJSON(res, 401, { ok: false, error: "Admin login required. Please log in as the app owner." });
+  var old = adminSessions[auth.token];
+  if (!old || old.email !== OWNER_EMAIL) return sendJSON(res, 401, { ok: false, error: "Admin login required. Please log in as the app owner." });
+  delete adminSessions[auth.token];
+  var sess = newAdminSession(old.email);
+  setAdminCookies(res, req, sess);
+  sendJSON(res, 200, { ok: true, email: old.email });
+}
+// V102: revoke-all — Owner ke saare admin sessions khatam (account compromise par).
+function handleAdminRevokeAll(req, data, res) {
+  var s = requireAdminToken(req, data, res);
+  if (!s) return;
+  var n = 0;
+  Object.keys(adminSessions).forEach(function(k){ if (adminSessions[k] && adminSessions[k].email === OWNER_EMAIL) { delete adminSessions[k]; n++; } });
+  saveAdminSessions();
+  clearAdminCookies(res, req);
+  sendJSON(res, 200, { ok: true, revoked: n });
 }
 // V88: admin token verify — panel khulne se pehle client token check karta hai (bina data bheje).
 // Token ghalat/expired ho to 401 — panel kabhi nahi khulta.
@@ -2557,8 +2708,8 @@ function handleAdminVerify(req, res) {
   if (!s) return;
   sendJSON(res, 200, { ok: true, email: s.email });
 }
-function handleAdminResetUserPassword(data, res) {
-  const session = requireAdminToken(null, data, res);
+function handleAdminResetUserPassword(req, data, res){
+  const session = requireAdminToken(req, data, res);
   if (!session) return;
   const target = cleanName(data.target);
   const newPassword = typeof data.newPassword === "string" ? data.newPassword : "";
@@ -2575,8 +2726,8 @@ function handleAdminResetUserPassword(data, res) {
 
 // V79: Admin Panel — kisi bhi user ke wallet mein coins add karein (sirf owner).
 // Owner apne account mein bhi add kar sakta hai (ban/reset ki tarah band nahi).
-function handleAdminAddCoins(data, res) {
-  const session = requireAdminToken(null, data, res);
+function handleAdminAddCoins(req, data, res){
+  const session = requireAdminToken(req, data, res);
   if (!session) return; // V76-new: sirf owner ka admin token
   const target = cleanName(data.target);
   const amount = Number(data.amount); // V100: pehle raw value check karein — Math.floor(10.5) = 10 chhupata tha
@@ -2601,8 +2752,8 @@ function handleAdminAddCoins(data, res) {
   sendJSON(res, 200, { ok: true, coins: users[key].coins, prevBalance: prevCoins, newBalance: users[key].coins });
 }
 // V94: Admin Deduct Coins — balance se zyada kabhi nahi kat-ta (negative balance nahi), reason lazmi.
-function handleAdminDeductCoins(data, res) {
-  const session = requireAdminToken(null, data, res);
+function handleAdminDeductCoins(req, data, res){
+  const session = requireAdminToken(req, data, res);
   if (!session) return;
   const target = cleanName(data.target);
   const amount = Number(data.amount); // V100: pehle raw value check karein — Math.floor(10.5) = 10 chhupata tha
@@ -2738,8 +2889,8 @@ function handleAdminGifts(req, res) {
   const totalSent = (giftLogCache || []).length;
   sendJSON(res, 200, { ok: true, gifts: gifts, totalSent: totalSent });
 }
-function handleAdminGift(data, res) {
-  const session = requireAdminToken(null, data, res);
+function handleAdminGift(req, data, res){
+  const session = requireAdminToken(req, data, res);
   if (!session) return;
   const id = typeof data.id === "string" ? data.id.trim().toLowerCase() : "";
   const name = typeof data.name === "string" ? data.name.trim().slice(0, 30) : "";
@@ -2784,8 +2935,8 @@ function handleAdminVipPlans(req, res) {
   if (!requireAdminToken(req, null, res)) return;
   sendJSON(res, 200, { ok: true, plans: vipPlansCache });
 }
-function handleAdminVipPlan(data, res) {
-  const session = requireAdminToken(null, data, res);
+function handleAdminVipPlan(req, data, res){
+  const session = requireAdminToken(req, data, res);
   if (!session) return;
   const id = typeof data.id === "string" ? data.id.trim().toLowerCase() : "";
   const name = typeof data.name === "string" ? data.name.trim().slice(0, 40) : "";
@@ -2829,8 +2980,8 @@ function handleAdminVipUsers(req, res) {
   list.sort(function(a, b){ return (a.vip === "active" ? 0 : 1) - (b.vip === "active" ? 0 : 1); });
   sendJSON(res, 200, { ok: true, users: list.slice(0, 200), counts: counts });
 }
-function handleAdminVipGrant(data, res) {
-  const session = requireAdminToken(null, data, res);
+function handleAdminVipGrant(req, data, res){
+  const session = requireAdminToken(req, data, res);
   if (!session) return;
   if (!featureOn("vip")) return sendJSON(res, 503, { ok: false, error: "VIP is turned off by the admin — no new VIP grants.", featureOff: "vip" }); // V97
   const target = cleanName(data.target);
@@ -2852,8 +3003,8 @@ function handleAdminVipGrant(data, res) {
   logModeration("vip_grant", session.email, key, "user", reason, { planId: plan.id, planName: plan.name, durationDays: plan.durationDays, expiresAt: users[key].vip.expiresAt });
   sendJSON(res, 200, { ok: true, vip: users[key].vip });
 }
-function handleAdminVipRevoke(data, res) {
-  const session = requireAdminToken(null, data, res);
+function handleAdminVipRevoke(req, data, res){
+  const session = requireAdminToken(req, data, res);
   if (!session) return;
   const target = cleanName(data.target);
   const reason = typeof data.reason === "string" ? data.reason.trim().slice(0, 200) : "";
@@ -3007,8 +3158,8 @@ function handleAdminReports(req, res) {
   sendJSON(res, 200, { ok: true, reports: reports });
 }
 
-function handleAdminBan(data, res) {
-  const session = requireAdminToken(null, data, res);
+function handleAdminBan(req, data, res){
+  const session = requireAdminToken(req, data, res);
   if (!session) return; // V76-new: sirf owner ka admin token
   const target = cleanName(data.target);
   const banned = data.banned === true;
@@ -3046,8 +3197,8 @@ function handleAdminBan(data, res) {
   }
 }
 
-function handleAdminReportAction(data, res) {
-  const session = requireAdminToken(null, data, res);
+function handleAdminReportAction(req, data, res){
+  const session = requireAdminToken(req, data, res);
   if (!session) return; // V76-new: sirf owner ka admin token
   const reportId = typeof data.reportId === "string" ? data.reportId : "";
   const action = typeof data.action === "string" ? data.action : "";
@@ -3121,8 +3272,8 @@ function handleAdminLiveRooms(req, res) {
   sendJSON(res, 200, { ok: true, rooms: rooms });
 }
 
-function handleAdminEndLive(data, res) {
-  const session = requireAdminToken(null, data, res);
+function handleAdminEndLive(req, data, res){
+  const session = requireAdminToken(req, data, res);
   if (!session) return;
   const roomId = typeof data.roomId === "string" ? data.roomId.trim() : "";
   const reason = typeof data.reason === "string" ? data.reason.trim().slice(0, 200) : "";
@@ -3136,8 +3287,8 @@ function handleAdminEndLive(data, res) {
   sendJSON(res, 200, { ok: true, room: roomId });
 }
 
-function handleAdminKickParticipant(data, res) {
-  const session = requireAdminToken(null, data, res);
+function handleAdminKickParticipant(req, data, res){
+  const session = requireAdminToken(req, data, res);
   if (!session) return;
   const roomId = typeof data.roomId === "string" ? data.roomId.trim() : "";
   const target = typeof data.target === "string" ? data.target.trim() : "";
@@ -3181,8 +3332,8 @@ function handleAdminKickParticipant(data, res) {
   sendJSON(res, 200, { ok: true });
 }
 
-function handleAdminMuteParticipant(data, res) {
-  const session = requireAdminToken(null, data, res);
+function handleAdminMuteParticipant(req, data, res){
+  const session = requireAdminToken(req, data, res);
   if (!session) return;
   const roomId = typeof data.roomId === "string" ? data.roomId.trim() : "";
   const target = typeof data.target === "string" ? data.target.trim() : "";
@@ -3230,8 +3381,8 @@ function handleAdminBanned(req, res) {
   sendJSON(res, 200, { ok: true, banned: banned });
 }
 
-function handleAdminReportReview(data, res) {
-  const session = requireAdminToken(null, data, res);
+function handleAdminReportReview(req, data, res){
+  const session = requireAdminToken(req, data, res);
   if (!session) return;
   const reportId = typeof data.reportId === "string" ? data.reportId : "";
   const action = typeof data.action === "string" ? data.action : "";
@@ -3571,7 +3722,7 @@ function handleHeartbeat(data, res) {
 function handleRequest(req, res) {
   const url = req.url.split("?")[0];
 
-  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/profile" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim" || url === "/api/admin/ban" || url === "/api/admin/report-action" || url === "/api/auth/check-identifier" || url === "/api/auth/send-otp" || url === "/api/auth/verify-otp" || url === "/api/auth/signup" || url === "/api/auth/login" || url === "/api/auth/forgot-send-otp" || url === "/api/auth/reset-password" || url === "/api/auth/google" || url === "/api/auth/google-complete" || url === "/api/auth/link-email" || url === "/api/admin/setup" || url === "/api/admin/login" || url === "/api/admin/logout" || url === "/api/admin/reset-user-password" || url === "/api/admin/add-coins" || url === "/api/admin/deduct-coins" || url === "/api/admin/gift" || url === "/api/admin/vip-plan" || url === "/api/admin/vip-grant" || url === "/api/admin/vip-revoke" || url === "/api/admin/end-live" || url === "/api/admin/kick-participant" || url === "/api/admin/mute-participant" || url === "/api/admin/report-review" || url === "/api/admin/notifications/preview" || url === "/api/admin/notifications" || url === "/api/admin/notifications/cancel" || url === "/api/admin/notifications/retry" || url === "/api/notifications/read" || url === "/api/notifications/read-all" || url === "/api/admin/settings" || url === "/api/admin/legal" || url === "/api/push/register" || url === "/api/push/unregister")) { // V96: notifications; V97: app settings + legal; V99: push register/unregister
+  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/profile" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim" || url === "/api/admin/ban" || url === "/api/admin/report-action" || url === "/api/auth/check-identifier" || url === "/api/auth/send-otp" || url === "/api/auth/verify-otp" || url === "/api/auth/signup" || url === "/api/auth/login" || url === "/api/auth/forgot-send-otp" || url === "/api/auth/reset-password" || url === "/api/auth/google" || url === "/api/auth/google-complete" || url === "/api/auth/link-email" || url === "/api/admin/setup" || url === "/api/admin/login" || url === "/api/admin/logout" || url === "/api/admin/reset-user-password" || url === "/api/admin/add-coins" || url === "/api/admin/deduct-coins" || url === "/api/admin/gift" || url === "/api/admin/vip-plan" || url === "/api/admin/vip-grant" || url === "/api/admin/vip-revoke" || url === "/api/admin/end-live" || url === "/api/admin/kick-participant" || url === "/api/admin/mute-participant" || url === "/api/admin/report-review" || url === "/api/admin/notifications/preview" || url === "/api/admin/notifications" || url === "/api/admin/notifications/cancel" || url === "/api/admin/notifications/retry" || url === "/api/notifications/read" || url === "/api/notifications/read-all" || url === "/api/admin/settings" || url === "/api/admin/legal" || url === "/api/push/register" || url === "/api/push/unregister" || url === "/api/admin/refresh" || url === "/api/admin/migrate" || url === "/api/admin/revoke-all")) { // V96: notifications; V97: app settings + legal; V99: push register/unregister; V102: admin refresh/migrate/revoke-all
     readBody(req).then((data) => {
       if (url === "/api/register") handleRegister(data, res);
       else if (url === "/api/login") handleLogin(req, data, res); // V100: req bhi — rate limit ke liye
@@ -3598,8 +3749,8 @@ function handleRequest(req, res) {
       else if (url === "/api/deactivate") handleDeactivate(data, res); // v73
       else if (url === "/api/ticket") handleTicket(data, res); // v73
       else if (url === "/api/daily-claim") handleDailyClaim(data, res); // v74
-      else if (url === "/api/admin/ban") handleAdminBan(data, res); // v77: Admin Panel — ban/unban
-      else if (url === "/api/admin/report-action") handleAdminReportAction(data, res); // v77: Admin Panel — report dismiss/ban
+      else if (url === "/api/admin/ban") handleAdminBan(req, data, res); // v77: Admin Panel — ban/unban
+      else if (url === "/api/admin/report-action") handleAdminReportAction(req, data, res); // v77: Admin Panel — report dismiss/ban
       else if (url === "/api/auth/check-identifier") handleAuthCheckIdentifier(data, res); // V76-new: email/username check
       else if (url === "/api/auth/send-otp") handleAuthSendOtp(data, res); // V76-new: OTP bhejein
       else if (url === "/api/auth/verify-otp") handleAuthVerifyOtp(data, res); // V76-new: OTP verify
@@ -3612,28 +3763,31 @@ function handleRequest(req, res) {
       else if (url === "/api/auth/link-email") handleAuthLinkEmail(data, res); // V76-new: purane account mein email link (migration)
       else if (url === "/api/admin/setup") handleAdminSetup(req, data, res); // V76-new: admin password setup (owner email, ek dafa) — V89: rate-limited
       else if (url === "/api/admin/login") handleAdminLogin(req, data, res); // V76-new: admin login (owner) — V89: rate-limited
-      else if (url === "/api/admin/logout") handleAdminLogout(data, res); // V76-new: admin logout
-      else if (url === "/api/admin/reset-user-password") handleAdminResetUserPassword(data, res); // V76-new: admin user password reset
-      else if (url === "/api/admin/add-coins") handleAdminAddCoins(data, res); // V79: owner kisi user ke wallet mein coins add karein
-      else if (url === "/api/admin/deduct-coins") handleAdminDeductCoins(data, res); // V94: owner coins deduct karein (reason lazmi, negative nahi)
-      else if (url === "/api/admin/gift") handleAdminGift(data, res); // V94: gift create/edit (catalog)
-      else if (url === "/api/admin/vip-plan") handleAdminVipPlan(data, res); // V94: VIP plan create/edit
-      else if (url === "/api/admin/vip-grant") handleAdminVipGrant(data, res); // V94: VIP grant karein
-      else if (url === "/api/admin/vip-revoke") handleAdminVipRevoke(data, res); // V94: VIP revoke karein
-      else if (url === "/api/admin/end-live") handleAdminEndLive(data, res); // V93: admin live khatam kare
-      else if (url === "/api/admin/kick-participant") handleAdminKickParticipant(data, res); // V93: admin guest/viewer nikale
-      else if (url === "/api/admin/mute-participant") handleAdminMuteParticipant(data, res); // V93: admin guest mute/unmute kare
-      else if (url === "/api/admin/report-review") handleAdminReportReview(data, res); // V93: report lifecycle (review/resolve/dismiss)
-      else if (url === "/api/admin/notifications/preview") handleAdminNotifPreview(data, res); // V96: recipient count preview
-      else if (url === "/api/admin/notifications") handleAdminNotifCreate(data, res); // V96: notification create (now/schedule)
-      else if (url === "/api/admin/notifications/cancel") handleAdminNotifCancel(data, res); // V96: scheduled cancel
-      else if (url === "/api/admin/notifications/retry") handleAdminNotifRetry(data, res); // V96: failed retry (missing only)
+      else if (url === "/api/admin/logout") handleAdminLogout(req, data, res); // V76-new: admin logout — V102: cookie session delete + cookies clear
+      else if (url === "/api/admin/refresh") handleAdminRefresh(req, res); // V102: access cookie renew (refresh rotation)
+      else if (url === "/api/admin/migrate") handleAdminMigrate(req, data, res); // V102: legacy localStorage token se cookies (ek deploy ki transition)
+      else if (url === "/api/admin/revoke-all") handleAdminRevokeAll(req, data, res); // V102: Owner ke saare sessions revoke
+      else if (url === "/api/admin/reset-user-password") handleAdminResetUserPassword(req, data, res); // V76-new: admin user password reset
+      else if (url === "/api/admin/add-coins") handleAdminAddCoins(req, data, res); // V79: owner kisi user ke wallet mein coins add karein
+      else if (url === "/api/admin/deduct-coins") handleAdminDeductCoins(req, data, res); // V94: owner coins deduct karein (reason lazmi, negative nahi)
+      else if (url === "/api/admin/gift") handleAdminGift(req, data, res); // V94: gift create/edit (catalog)
+      else if (url === "/api/admin/vip-plan") handleAdminVipPlan(req, data, res); // V94: VIP plan create/edit
+      else if (url === "/api/admin/vip-grant") handleAdminVipGrant(req, data, res); // V94: VIP grant karein
+      else if (url === "/api/admin/vip-revoke") handleAdminVipRevoke(req, data, res); // V94: VIP revoke karein
+      else if (url === "/api/admin/end-live") handleAdminEndLive(req, data, res); // V93: admin live khatam kare
+      else if (url === "/api/admin/kick-participant") handleAdminKickParticipant(req, data, res); // V93: admin guest/viewer nikale
+      else if (url === "/api/admin/mute-participant") handleAdminMuteParticipant(req, data, res); // V93: admin guest mute/unmute kare
+      else if (url === "/api/admin/report-review") handleAdminReportReview(req, data, res); // V93: report lifecycle (review/resolve/dismiss)
+      else if (url === "/api/admin/notifications/preview") handleAdminNotifPreview(req, data, res); // V96: recipient count preview
+      else if (url === "/api/admin/notifications") handleAdminNotifCreate(req, data, res); // V96: notification create (now/schedule)
+      else if (url === "/api/admin/notifications/cancel") handleAdminNotifCancel(req, data, res); // V96: scheduled cancel
+      else if (url === "/api/admin/notifications/retry") handleAdminNotifRetry(req, data, res); // V96: failed retry (missing only)
       else if (url === "/api/notifications/read") handleNotifRead(data, res); // V96: mark one read
       else if (url === "/api/push/register") handlePushRegister(data, res); // V99: device token register
       else if (url === "/api/push/unregister") handlePushUnregister(data, res); // V99: device token unregister
       else if (url === "/api/notifications/read-all") handleNotifReadAll(data, res); // V96: mark all read
-      else if (url === "/api/admin/settings") handleAdminSettingsSave(data, res); // V97: settings save (section-wise)
-      else if (url === "/api/admin/legal") handleAdminLegalSave(data, res); // V97: legal publish (new revision)
+      else if (url === "/api/admin/settings") handleAdminSettingsSave(req, data, res); // V97: settings save (section-wise)
+      else if (url === "/api/admin/legal") handleAdminLegalSave(req, data, res); // V97: legal publish (new revision)
       else if (url === "/api/settings") handleSettings(data, res); // v73
       else handleReport(data, res);
     }).catch((e) => { // V100: "Body too big" = 413, baaki invalid data = 400
