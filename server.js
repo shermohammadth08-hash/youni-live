@@ -3673,7 +3673,7 @@ function handleGetProfile(req, res) {
 // v13: Follow / Unfollow — dono taraf ki lists update hoti hain.
 function handleFollow(data, res, unfollow) {
   if (!featureOn("follow")) return sendJSON(res, 503, { ok: false, error: "Following is turned off by the admin.", featureOff: "follow" }); // V97
-  const from = cleanName(data.from);
+  const from = cleanName(data.from || data.name); // V114: saare client {name, to} bhejte hain — "from" bhi accept karein (warna Follow hamesha 400 deta tha)
   const to = cleanName(data.to);
   if (!from) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
   if (!to) return sendJSON(res, 400, { ok: false, error: "Please enter who to follow." });
@@ -4075,7 +4075,7 @@ function seatsFor(roomId){
   return guestSeats[roomId];
 }
 function seatsPayload(roomId){
-  return seatsFor(roomId).map(function(x){ return x ? { seat: x.seat, guestId: x.guestId, userId: idForUser(x.name), name: x.name, seq: x.seq, avatar: avatarFor(x.name), muted: !!(x.selfMuted || x.hostMuted), hostMuted: !!x.hostMuted, camOff: !!x.camOff } : null; }); // v31: mute state; v65: camera-off state (avatar dikhe); V93: userId — admin panel mein guest ki asal 9-digit ID dikhane ke liye (guestId socket id hai)
+  return seatsFor(roomId).map(function(x){ return x ? { seat: x.seat, guestId: x.guestId, userId: idForUser(x.name), name: x.name, seq: x.seq, avatar: avatarFor(x.name), muted: !!(x.selfMuted || x.hostMuted), hostMuted: !!x.hostMuted, camOff: !!x.camOff, joinedAt: x.joinedAt || 0 } : null; }); // v31: mute state; v65: camera-off state (avatar dikhe); V93: userId — admin panel mein guest ki asal 9-digit ID dikhane ke liye (guestId socket id hai); V114: joinedAt — profile card mein "Time Joined"
 }
 function broadcastSeats(roomId){
   io.to(roomId).emit("guest seats", { room: roomId, seats: seatsPayload(roomId) });
@@ -4497,7 +4497,7 @@ io.on("connection", (sock) => {
       sock.emit("live started", Object.assign({ room: roomId, hostAvatar: avatarFor(liveRooms[roomId].host) }, liveRooms[roomId])); // v34
       sock.emit("guest seats", { room: roomId, seats: seatsPayload(roomId) }); // v20
       sock.emit("room admins", { room: roomId, admins: liveRooms[roomId].admins || [] }); // v32
-      if (sock.id === liveRooms[roomId].hostId && (liveRooms[roomId].joinRequests || []).length) sock.emit("guest requests", { room: roomId, requests: liveRooms[roomId].joinRequests }); // v67: host wapas aaya to pending join requests dobara dikhein
+      if ((sock.id === liveRooms[roomId].hostId || isRoomAdmin(sock, roomId)) && (liveRooms[roomId].joinRequests || []).length) sock.emit("guest requests", { room: roomId, requests: liveRooms[roomId].joinRequests }); // v67: host wapas aaya to pending join requests dobara dikhein; V114: admin ko bhi (sirf dekhne ke liye — approve host-only hai)
       const _pkLate = pkForRoom(roomId); if (_pkLate) sock.emit("pk start", pkStartPayload(_pkLate)); // V109: late joiner ko chalti PK dikhe
       const _msLate = musicStatePayload(roomId); if (_msLate) sock.emit("music state", _msLate); // V109: late joiner ko chalti music state mile
       // V109: late joiner — speak queue (host/admin), room rules, slow mode, chalti games
@@ -4892,6 +4892,12 @@ io.on("connection", (sock) => {
   });
 
   // ---- v20: Multi-guest seats — request / approve / reject / leave / kick ----
+  function emitGuestRequestsToStaff(roomId){ // V114: pending join requests ki list — host + room admins ko (admin sirf dekhta hai)
+    const live = liveRooms[roomId]; if (!live) return;
+    const payload = { room: roomId, requests: live.joinRequests || [] };
+    if (live.hostId) io.to(live.hostId).emit("guest requests", payload);
+    try { io.sockets.sockets.forEach(function(s){ if (s && s.id !== live.hostId && s.data && s.data.userName && isRoomAdminNameServer(live, s.data.userName) && socketRoom[s.id] === roomId) s.emit("guest requests", payload); }); } catch(e){}
+  }
   sock.on("guest request", (data) => {
     if (!data || typeof data !== "object") return;
     const roomId = typeof data.room === "string" ? data.room : "";
@@ -4911,6 +4917,7 @@ io.on("connection", (sock) => {
         live.joinRequests.push({ guestId: sock.id, name: name, seat: parseInt(data.seat, 10) || 0 });
       }
       io.to(live.hostId).emit("guest request", { room: roomId, guestId: sock.id, name: name, seat: parseInt(data.seat, 10) || 0 });
+      emitGuestRequestsToStaff(roomId); // V114: nayi request — host + admins ko taaza list (admin sirf dekhta hai, approve host-only hai)
       sock.emit("guest request sent", { room: roomId });
       return;
     }
@@ -4930,7 +4937,7 @@ io.on("connection", (sock) => {
     const firstFree = seatsNow.findIndex((x) => !x);
     if (firstFree === -1) { sock.emit("guest request failed", { room: roomId, reason: "full" }); return; }
     guestSeq[roomId] = (guestSeq[roomId] || 0) + 1;
-    seatsNow[firstFree] = { seat: firstFree + 1, guestId: sock.id, name: name, seq: guestSeq[roomId], hostMuted: live.speakFree === false }; // v67: speak freely OFF ho to naya guest mute hoke baithe
+    seatsNow[firstFree] = { seat: firstFree + 1, guestId: sock.id, name: name, seq: guestSeq[roomId], hostMuted: live.speakFree === false, joinedAt: Date.now() }; // v67: speak freely; V114: joinedAt — seat info "Time joined" ke liye OFF ho to naya guest mute hoke baithe
     bumpSeatJoins(roomId, name); // V109: guest participation (seat joins count)
     io.to(sock.id).emit("guest approved", { room: roomId, seat: firstFree + 1, hostId: live.hostId, muted: seatsNow[firstFree].hostMuted });
     broadcastSeats(roomId);
@@ -4950,7 +4957,7 @@ io.on("connection", (sock) => {
     const idx = (wantSeat >= 1 && wantSeat <= seats.length && !seats[wantSeat - 1]) ? wantSeat - 1 : seats.findIndex((x) => !x);
     if (idx === -1) { sock.emit("guest request failed", { room: roomId, reason: "full" }); return; }
     guestSeq[roomId] = (guestSeq[roomId] || 0) + 1;
-    seats[idx] = { seat: idx + 1, guestId: guestId, name: name, seq: guestSeq[roomId], hostMuted: liveRooms[roomId].speakFree === false }; // v67: speak freely OFF ho to naya guest mute hoke baithe
+    seats[idx] = { seat: idx + 1, guestId: guestId, name: name, seq: guestSeq[roomId], hostMuted: liveRooms[roomId].speakFree === false, joinedAt: Date.now() }; // v67: speak freely OFF ho to naya guest mute hoke baithe; V114: joinedAt — profile card mein "Time Joined"
     bumpSeatJoins(roomId, name); // V109: guest participation (seat joins count)
     removeJoinRequest(roomId, guestId); // v67: approve hua — pending request khatam
     io.to(guestId).emit("guest approved", { room: roomId, seat: idx + 1, hostId: sock.id, muted: seats[idx].hostMuted });
@@ -5004,7 +5011,24 @@ io.on("connection", (sock) => {
     if (!isHostOf(sock.id, roomId) && seat && isRoomAdminNameServer(liveRooms[roomId], seat.name)) { deny(sock, roomId, "guest kick"); return; } // v108: admin doosre admin ko kick nahi kar sakta
     removeJoinRequest(roomId, guestId); // v67: kick hua — pending request bhi khatam
     if (liveRooms[roomId]) liveRooms[roomId].speakQueue = (liveRooms[roomId].speakQueue || []).filter(function(q){ return q.guestId !== guestId; }); // V109: kick hua — raise-hand queue se bhi hatayein
-    if (freeGuestSeat(roomId, guestId)) { if (seat) kickFromRoom(roomId, seat.name); roomModLog(roomId, "kick", (sock.data && sock.data.userName) || "", seat ? seat.name : guestId, { guestId: guestId }); io.to(guestId).emit("guest removed", { room: roomId }); } // v34: kick = is live mein dobara nahi
+    if (freeGuestSeat(roomId, guestId)) { if (seat) kickFromRoom(roomId, seat.name); roomModLog(roomId, "kick", (sock.data && sock.data.userName) || "", seat ? seat.name : guestId, { guestId: guestId }); io.to(guestId).emit("guest removed", { room: roomId }); // V114: kick = room se nikaalein (pehle sirf seat khaali hoti thi, guest viewer bana rehta tha) — "you were kicked" client closeRoom() karta hai
+      for (const [, x] of io.sockets.sockets) { const sName = (x.data && x.data.userName) || ""; if ((x.id === guestId || (seat && sName.toLowerCase() === (seat.name || "").toLowerCase())) && x.rooms.has(roomId)) { x.leave(roomId); if (socketRoom[x.id] === roomId) delete socketRoom[x.id]; x.emit("you were kicked", { room: roomId, message: "The host removed you from this live." }); } }
+      broadcastViewers(roomId); } // v34: kick = is live mein dobara nahi
+  });
+
+  // V114: Remove from Seat — sirf seat se hatayein, viewer rehne dein (kick NA karein — dobara aa sakta hai).
+  sock.on("remove from seat", (data) => {
+    if (!data || typeof data !== "object") return;
+    const roomId = typeof data.room === "string" ? data.room : "";
+    const guestId = typeof data.guestId === "string" ? data.guestId : "";
+    if (!isHostOf(sock.id, roomId) && !isRoomAdmin(sock, roomId)) { deny(sock, roomId, "remove from seat"); return; } // host ya admin
+    if (guestId === sock.id) return; // khud ko nahi
+    const seat = seatsFor(roomId).find((x) => x && x.guestId === guestId);
+    if (!seat) return; // seat par hai hi nahi
+    if (!isHostOf(sock.id, roomId) && seat && isRoomAdminNameServer(liveRooms[roomId], seat.name)) { deny(sock, roomId, "remove from seat"); return; } // v108: admin doosre admin ko seat se nahi hata sakta
+    removeJoinRequest(roomId, guestId);
+    if (liveRooms[roomId]) liveRooms[roomId].speakQueue = (liveRooms[roomId].speakQueue || []).filter(function(q){ return q.guestId !== guestId; });
+    if (freeGuestSeat(roomId, guestId)) { roomModLog(roomId, "remove-seat", (sock.data && sock.data.userName) || "", seat.name, { guestId: guestId, seat: seat.seat }); io.to(guestId).emit("guest removed", { room: roomId }); sock.emit("seat removed", { room: roomId, target: seat.name }); }
   });
 
   // v32: Kick viewer — room se nikaale, block NA kare (block alag option hai)
@@ -5042,6 +5066,7 @@ io.on("connection", (sock) => {
     liveRooms[roomId].admins = liveRooms[roomId].admins || [];
     if (!liveRooms[roomId].admins.some((a) => a.toLowerCase() === target.toLowerCase())) liveRooms[roomId].admins.push(target);
     io.to(roomId).emit("room admins", { room: roomId, admins: liveRooms[roomId].admins });
+    emitGuestRequestsToStaff(roomId); // V114: naya admin bane to pending requests ki list bhi usay mile (warna uske paas khaali list rehti)
   });
   sock.on("remove admin", (data) => {
     if (!data || typeof data !== "object") return;
@@ -5134,7 +5159,7 @@ io.on("connection", (sock) => {
       const idx = seats.findIndex(function(x){ return !x; });
       if (idx === -1) { sock.emit("speak request failed", { room: roomId, reason: "full" }); broadcastSpeakQueue(roomId); return; }
       guestSeq[roomId] = (guestSeq[roomId] || 0) + 1;
-      seats[idx] = { seat: idx + 1, guestId: guestId, name: q.name, seq: guestSeq[roomId], hostMuted: live.speakFree === false };
+      seats[idx] = { seat: idx + 1, guestId: guestId, name: q.name, seq: guestSeq[roomId], hostMuted: live.speakFree === false, joinedAt: Date.now() }; // V114: joinedAt — profile card mein "Time Joined"
       bumpSeatJoins(roomId, q.name); // V109: guest participation (seat joins count)
       io.to(guestId).emit("guest approved", { room: roomId, seat: idx + 1, hostId: sock.id, muted: seats[idx].hostMuted });
       io.to(guestId).emit("speak accepted", { room: roomId, seat: idx + 1, muted: seats[idx].hostMuted });

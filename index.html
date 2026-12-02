@@ -2150,6 +2150,57 @@
       #screen-golive .v104-sticky-cta { position: static; z-index: auto; box-shadow: none; }
       #screen-golive { padding-bottom: 1rem; }
 
+      /* ================= V114: Premium Audio Room Profile System — role-based profile cards ================= */
+      /* V112 luxury system (deep black / royal purple / premium gold / neon-blue, glassmorphism).
+         Placed LAST in the stylesheet so it beats the old v32 .pp-card rules. The old structure
+         (#profilePop, #ppManage, #ppButtons, #ppClose) is KEPT — V108–V113 regression suites click
+         those exact ids/labels — and extended with #ppPrimary (always-visible primary actions),
+         #ppStats, #ppSeatInfo, #ppRoomInfo. Moderation stays behind the ⋯ Manage toggle (V34–V113
+         pattern); primary actions are directly visible. Popup never covers the whole screen. */
+      .profile-pop { z-index: 70; }
+      .pp-card { width: 92%; max-width: 380px; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; background: linear-gradient(180deg,#241040 0%,#1a0b2e 55%,#12081f 100%); border: 1px solid rgba(255,215,0,.45); border-radius: 20px; padding: 1.1rem 1rem 1rem; box-shadow: 0 18px 44px rgba(0,0,0,.65), 0 0 24px rgba(168,85,247,.28); animation: v114Pop .22s ease both; }
+      @keyframes v114Pop { from { transform: scale(.94) translateY(8px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+      .pp-av { width: 84px; height: 84px; font-size: 2rem; border: 3px solid rgba(255,215,0,.65); box-shadow: 0 0 0 3px rgba(124,92,255,.35), 0 0 18px rgba(255,215,0,.35); position: relative; }
+      .pp-av.v114-vip { border-color: #ffd700; }
+      .pp-av.v114-vip::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; background: conic-gradient(from 0deg,#ffd700,#a855f7,#ffd700,#7c5cff,#ffd700); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); animation: v114Spin 4s linear infinite; pointer-events: none; }
+      @keyframes v114Spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .pp-av.v114-vip::after { animation: none; } .pp-card { animation: none; } }
+      .pp-name { font-size: 1.15rem; }
+      .pp-tag { font-size: .78rem; }
+      .v114-badges { display: flex; gap: .35rem; justify-content: center; flex-wrap: wrap; margin: .3rem 0 .1rem; }
+      .v114-badge { font-size: .68rem; font-weight: 800; letter-spacing: .04em; padding: .14rem .55rem; border-radius: 999px; }
+      .v114-badge.host { background: linear-gradient(90deg,#b8860b,#ffd700); color: #241a00; }
+      .v114-badge.admin { background: linear-gradient(90deg,#7c5cff,#a855f7); color: #fff; }
+      .v114-badge.vip { background: linear-gradient(90deg,#ffd700,#ffb700); color: #241a00; }
+      .v114-badge.live { background: #dc2626; color: #fff; }
+      .v114-badge.online { background: rgba(34,197,94,.9); color: #fff; }
+      .pp-info { font-size: .8rem; opacity: .85; }
+      .v114-idrow { display: flex; align-items: center; justify-content: center; gap: .45rem; margin: .35rem 0 .2rem; font-size: .82rem; color: #e9d5ff; }
+      .v114-copy { min-height: 30px; padding: .15rem .7rem; border-radius: 999px; border: 1px solid rgba(255,215,0,.5); background: rgba(255,215,0,.14); color: #ffd700; font-size: .78rem; font-weight: 700; cursor: pointer; }
+      .v114-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: .45rem; margin: .7rem 0 .3rem; }
+      .v114-stat { background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: .5rem .2rem; }
+      .v114-stat b { display: block; font-size: 1rem; color: #ffd700; }
+      .v114-stat span { font-size: .66rem; color: rgba(255,255,255,.65); }
+      .v114-bio { font-size: .85rem; color: #e9d5ff; margin: .45rem 0 .2rem; white-space: pre-wrap; word-break: break-word; }
+      .v114-country { font-size: .8rem; color: rgba(255,255,255,.75); margin: .15rem 0; }
+      .v114-sec { text-align: left; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: .6rem .7rem; margin-top: .55rem; }
+      .v114-sec h4 { margin: 0 0 .35rem; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: #ffd700; }
+      .v114-sec .v114-row { display: flex; justify-content: space-between; gap: .5rem; font-size: .84rem; padding: .12rem 0; }
+      .v114-sec .v114-row span:first-child { color: rgba(255,255,255,.65); }
+      .v114-sec .v114-row span:last-child { font-weight: 700; text-align: right; }
+      .v114-sec .v114-note { font-size: .76rem; color: rgba(255,255,255,.6); margin-top: .3rem; }
+      .v114-primary { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; margin-top: .7rem; }
+      .v114-primary .pp-btn { margin-top: 0; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: .3rem; }
+      .v114-primary .pp-btn.wide { grid-column: 1 / -1; }
+      .pp-btn.gold { background: linear-gradient(90deg,#b8860b,#d4a017); }
+      .pp-btn:disabled { opacity: .45; cursor: default; }
+      #ppButtons { margin-top: .55rem; }
+      .v114-mod-title { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: #fca5a5; text-align: left; margin: .7rem 0 .1rem; }
+      .pp-manage { z-index: 2; }
+      /* V114: room overlay (.room-view, z-40) har .screen ko daba deta hai — DM/Profile screen kholne par
+         Send button untappable tha (elementFromPoint = seat tile). Room khula ho to .screens ko upar uthayein. */
+      .screens.v114-above-room { position: relative; z-index: 50; }
+
     </style>
   </head>
   <body>
@@ -3627,6 +3678,7 @@
               <b class="v111-mod-h">👥 A. Guest Management</b>
               <div class="v109-now">Mute, kick, block or make admin — use the buttons on each guest below.</div>
               <div id="modGuestList" class="v111-mod-list"></div>
+              <div id="modReqList" class="v111-mod-list" style="display:none"></div>
               <button type="button" class="btn-cam" id="modViewGuestsBtn">View full guest list</button>
             </div>
             <div class="v111-mod-sec" id="modSecRules">
@@ -3813,14 +3865,23 @@
           <button class="btn-cam" id="rulesTrayOk" type="button" style="margin-top:.7rem">Got it</button>
         </div>
 
-        <!-- v32: Profile popup — kisi ki profile par tap karein to options -->
+        <!-- v32: Profile popup — kisi ki profile par tap karein to options; V114: premium role-based card (badges/stats/seat/room info + primary actions) -->
         <div class="profile-pop" id="profilePop">
           <div class="pp-card">
             <button class="pp-manage" id="ppManage" type="button" aria-label="Manage">⋯ Manage</button>
             <div class="pp-av" id="ppAvatar">?</div>
             <div class="pp-name" id="ppName"></div>
+            <div class="v114-badges" id="ppBadges"></div>
             <div class="pp-tag" id="ppTag"></div>
             <div class="pp-info" id="ppInfo"></div>
+            <div class="v114-idrow" id="ppIdRow" style="display:none"><span id="ppIdText"></span><button class="v114-copy" id="ppCopyId" type="button">⧉ Copy ID</button></div>
+            <div class="v114-stats" id="ppStats" style="display:none"></div>
+            <div class="v114-bio" id="ppBio" style="display:none"></div>
+            <div class="v114-country" id="ppCountry" style="display:none"></div>
+            <div class="v114-sec" id="ppSeatInfo" style="display:none"></div>
+            <div class="v114-sec" id="ppRoomInfo" style="display:none"></div>
+            <div class="v114-primary" id="ppPrimary"></div>
+            <div class="v114-mod-title" id="ppModTitle" style="display:none">Host controls</div>
             <div id="ppButtons" style="display:none"></div>
             <button class="pp-btn" id="ppClose" type="button">Close</button>
           </div>
@@ -4129,7 +4190,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v113"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v114"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -4314,6 +4375,10 @@
           t.classList.toggle("on", t.getAttribute("data-screen") === name);
         });
         $("screens").scrollTop = 0;
+        // V114: room khula ho to screen room overlay (z-40) ke NEECHE dab jaati hai — DM/Profile screen
+        // untappable ho jaati hai (elementFromPoint se proven). Room khula ho to .screens ko upar uthayein.
+        var _sc = document.querySelector(".screens");
+        if (_sc) _sc.classList.toggle("v114-above-room", !!($("roomView") && $("roomView").classList.contains("open")));
       }
       document.querySelectorAll(".tab").forEach(function(t){
         t.addEventListener("click", function(){ showScreen(t.getAttribute("data-screen")); });
@@ -5421,17 +5486,34 @@
         $("roomSettingsTray").classList.add("open");
       }
       var _modScrollLock = null; // V111: moderation sheet khuli ho to background scroll lock
-      function openModSheet(){ // V111: dedicated moderation sheet — host only
-        if (!room || !room.isHost) { toast("Only the host can view room moderation."); return; }
+      var modAdminMode = false; // V114: modSheet admin view mein khula hai (host nahi) — host-only settings band rehti hain
+      function openModSheet(section, adminMode){ // V111: dedicated moderation sheet — host + admin (V114: admin ko sirf mute/kick/history/reports; host-only settings locked)
+        if (!room || (!room.isHost && !isRoomAdminName(myName()))) { toast("Only the host can view room moderation."); return; }
+        modAdminMode = adminMode === true || (!room.isHost && isRoomAdminName(myName()));
         renderModGuests(); renderModAdmins(); renderModInvite(); requestModHistory(); loadModReports();
         var s = $("modSheet"); if (!s) return;
+        var sub = s.querySelector(".bal-line");
+        if (sub) sub.textContent = modAdminMode ? "Admin view — you can mute and kick guests. Host-only settings are locked." : "Host-only controls for this room.";
+        var rt = $("rsRulesText"); if (rt) rt.disabled = modAdminMode; // V114: rules edit host-only (server "room settings" bhi host-only hai)
+        var rsv = $("rsRulesSave"); if (rsv) rsv.disabled = modAdminMode;
+        var slowBtns = document.querySelectorAll("#rsSlowRow .v109-slow"); // V114: slow mode host-only
+        slowBtns.forEach(function(b){ b.disabled = modAdminMode; });
+        var req = $("modReqList");
+        if (req) { if (modAdminMode) { req.style.display = ""; renderModRequests(); } else req.style.display = "none"; }
         if (!_modScrollLock) { _modScrollLock = { body: document.body ? document.body.style.overflow : "", rv: $("roomView") ? $("roomView").style.overflow : "" }; }
         if (document.body) document.body.style.overflow = "hidden";
         var rv = $("roomView"); if (rv) rv.style.overflow = "hidden";
         s.classList.add("open");
+        if (section) { // V114: shortcut se seedha us section par scroll karein
+          var map = { guests: "modSecGuests", slow: "modSecSlow", hist: "modSecHist", admins: "modSecAdmins", reports: "modSecReports" };
+          var id = map[section] || null;
+          if (modAdminMode && section === "admins") id = "modSecGuests"; // admin ke liye admins section host-only — guests par le jayein
+          if (id) setTimeout(function(){ var el = $(id); if (el && el.scrollIntoView) el.scrollIntoView({ block: "start" }); }, 150);
+        }
       }
       function closeModSheet(){ // V111: sheet band + background scroll wapas
         var s = $("modSheet"); if (s) s.classList.remove("open");
+        modAdminMode = false; // V114: admin view khatam — agli dafa host khole to host mode
         if (_modScrollLock) {
           if (document.body) document.body.style.overflow = _modScrollLock.body;
           var rv = $("roomView"); if (rv) rv.style.overflow = _modScrollLock.rv;
@@ -5457,12 +5539,22 @@
           var btns = document.createElement("div"); btns.className = "v111-btn-row";
           function mkBtn(label, fn){ var b = document.createElement("button"); b.type = "button"; b.className = "btn-cam"; b.textContent = label; b.addEventListener("click", fn); btns.appendChild(b); return b; }
           mkBtn(hm ? "Unmute" : "Mute", function(){ if (socket && currentRoomId) socket.emit("guest mute", { room: currentRoomId, guestId: seat.guestId, muted: !hm }); setTimeout(renderModGuests, 700); });
-          mkBtn("Kick", function(){ if (socket && myLiveRoomId) socket.emit("guest kick", { room: myLiveRoomId, guestId: seat.guestId }); setTimeout(renderModGuests, 700); });
-          mkBtn("Block", function(){ if (socket && myLiveRoomId) socket.emit("block user", { room: myLiveRoomId, target: seat.name }); setTimeout(renderModGuests, 700); });
-          mkBtn(isAdmin ? "Remove Admin" : "Make Admin", function(){ if (socket && myLiveRoomId) socket.emit(isAdmin ? "remove admin" : "make admin", { room: myLiveRoomId, target: seat.name }); setTimeout(function(){ renderModGuests(); renderModAdmins(); }, 700); });
+          mkBtn("Kick", function(){ if (socket && currentRoomId) socket.emit("guest kick", { room: currentRoomId, guestId: seat.guestId }); setTimeout(renderModGuests, 700); }); // V114: currentRoomId (myLiveRoomId admin ke liye null hota hai — admin ki Kick button dead thi)
+          if (!modAdminMode) { // V114: Block + Make/Remove Admin sirf host — admin ke sheet mein ye buttons hote hi nahi (server bhi deny karta hai)
+            mkBtn("Block", function(){ if (socket && currentRoomId) socket.emit("block user", { room: currentRoomId, target: seat.name }); setTimeout(renderModGuests, 700); }); // V114: currentRoomId (host ke liye myLiveRoomId ke barabar hai)
+            mkBtn(isAdmin ? "Remove Admin" : "Make Admin", function(){ if (socket && currentRoomId) socket.emit(isAdmin ? "remove admin" : "make admin", { room: currentRoomId, target: seat.name }); setTimeout(function(){ renderModGuests(); renderModAdmins(); }, 700); }); // V114: currentRoomId
+          }
           row.appendChild(btns);
           list.appendChild(row);
         });
+      }
+      function renderModRequests(){ // V114: pending join requests — admin ke liye sirf dekhne ke liye (approve/reject host-only hai)
+        var el = $("modReqList"); if (!el) return;
+        el.innerHTML = "";
+        var reqs = (typeof guestRequests !== "undefined" && guestRequests) ? guestRequests : [];
+        if (!reqs.length) { el.innerHTML = '<div class="v109-now">No pending join requests.</div>'; return; }
+        var t = document.createElement("div"); t.className = "v109-now"; t.textContent = "Pending join requests — waiting for host approval:"; el.appendChild(t);
+        reqs.forEach(function(r){ var d = document.createElement("div"); d.className = "v111-mod-row"; d.textContent = (r.name || "Guest") + (r.seat ? (" · wants seat " + r.seat) : ""); el.appendChild(d); });
       }
       function renderModAdmins(){ // V111: admins + roles list
         var el = $("modAdminList");
@@ -6129,10 +6221,11 @@
           room.data.speakFree = d.speakFree !== false;
           renderRoomSettings(); // settings khuli ho to taaza karein
         });
-        s.on("guest requests", function(d){ // v67: host wapas aaya — pending join requests ki list
-          if (!d || !room || !room.isHost || !myLiveRoomId || d.room !== myLiveRoomId) return;
+        s.on("guest requests", function(d){ // v67: host wapas aaya — pending join requests ki list; V114: admin ko bhi (sirf dekhne ke liye)
+          if (!d || !room || !(room.isHost || isRoomAdminName(myName())) || !currentRoomId || d.room !== currentRoomId) return; // V114: admin ke paas myLiveRoomId nahi hota — currentRoomId se check karein
           guestRequests = (d.requests || []).map(function(r){ return { guestId: r.guestId, name: r.name || "Guest", seat: r.seat || 0 }; });
           renderGuestRequests();
+          if (modAdminMode) renderModRequests(); // V114: admin ka sheet khula ho to requests bhi taaza karein
         });
         s.on("guest request sent", function(d){ // v67: Invitation mode — guest ki request host ko gayi
           if (!d || d.room !== currentRoomId) return;
@@ -6336,6 +6429,7 @@
         var _rp = $("roomPanel"); if (_rp) _rp.classList.remove("open"); // v66: naya room — panel band
         var _sm = $("sideMenu"); if (_sm) _sm.classList.remove("open"); // v62: naya room — menu band
         $("roomView").classList.add("open");
+        var _v114sc = document.querySelector(".screens"); if (_v114sc) _v114sc.classList.remove("v114-above-room"); // V114: room mein dakhil — screen wapas neeche
         setCoins(coins);
         viewerStreams = []; roomSeats = []; guestRequests = []; // v20: naye room ke liye saaf
         renderGuestBtn(); renderGuestRequests(); renderGuestTiles(); // v20
@@ -6376,6 +6470,7 @@
         $("roomSettingsTray").classList.remove("open"); // v67: Settings band karein
         closeModSheet(); // V111: room band — moderation sheet band + scroll lock wapas
         $("roomView").classList.remove("open");
+        var _v114sc2 = document.querySelector(".screens"); if (_v114sc2) _v114sc2.classList.remove("v114-above-room"); // V114: room band — screen stacking wapas normal
         $("roomInfoTray").classList.remove("open"); // v53: room info sheet band karein
         $("giftTray").classList.remove("open");
         $("musicTray").classList.remove("open"); // v24
@@ -6534,7 +6629,8 @@
         if (!currentUser) { toast("Log in first to send a gift."); $("giftTray").classList.remove("open"); return; }
         var isLiveRoom = currentRoomId && currentRoomId.indexOf("live-") === 0;
         if (!isLiveRoom) { toast("This is a demo room — gifts can only be sent in a real live."); $("giftTray").classList.remove("open"); return; }
-        var host = room.data.host;
+        var host = v114GiftTarget || room.data.host; // V114: profile card se gift — us user ko; warna room host ko (purana raasta)
+        v114GiftTarget = null; // V114: override ek dafa ka — tray band karke dobara khola to phir host ko jayega
         if (host === myName()) { toast("You cannot send a gift to yourself."); $("giftTray").classList.remove("open"); return; }
         if (coins < g.cost) {
           toast("Not enough coins — get 500 free coins daily from Profile");
@@ -7016,7 +7112,7 @@
       $("themeApplyBtn").addEventListener("click", function(){ applyPendingTheme(); }); // v107: preview wala background lagayein
       $("musicTrayX").addEventListener("click", function(){ $("musicTray").classList.remove("open"); }); // v30
       $("pkTrayX").addEventListener("click", function(){ $("pkTray").classList.remove("open"); }); // v30
-      $("giftTrayX").addEventListener("click", function(){ $("giftTray").classList.remove("open"); }); // v30
+      $("giftTrayX").addEventListener("click", function(){ v114GiftTarget = null; $("giftTray").classList.remove("open"); }); // v30; V114: bina bheje band kiya to target override bhi khatam
       function openViewersTray(){ $("viewersTray").classList.add("open"); try { renderWatcherList(); } catch(e){} } // v50: tray pehle khule, list baad mein — render fail ho bhi to tray khule
       /* ============ v66: host panel — Viewers / Guest / Gifts sent (Bigo jaisa) ============ */
       var roomPanelTab = "viewers";
@@ -7539,6 +7635,36 @@
             } else names = isF ? (d.followersList || []) : (d.followingList || []);
             if (!names.length) { list.innerHTML = "<p class='bal-line'>No " + (kind === "friends" ? "friends" : (isF ? "followers" : "following")) + " yet.</p>"; return; }
             list.innerHTML = "";
+            names.forEach(function(n){
+              var row = document.createElement("div");
+              row.className = "follow-row";
+              row.textContent = n;
+              row.addEventListener("click", function(){ $("followSheet").classList.remove("open"); openUserMenu(n); });
+              list.appendChild(row);
+            });
+          }).catch(function(){ list.innerHTML = "<p class='bal-line'>Could not load — check your connection.</p>"; });
+      }
+      function openUserFollowList(name, kind){ // V114: kisi aur user ki poori profile — uske followers/following (asal /api/profile data, private account par lists chhupi rehti hain)
+        if (!currentUser || !name) return;
+        var isF = kind !== "following";
+        var who = name;
+        $("followSheetTitle").textContent = who + (isF ? "'s Followers" : "'s Following");
+        var list = $("followSheetList");
+        list.innerHTML = "<p class='bal-line'>Loading…</p>";
+        $("followSheet").classList.add("open");
+        if (window.location.protocol === "file:") { list.innerHTML = "<p class='bal-line'>Open the live app link to see this list.</p>"; return; }
+        fetch("/api/profile?name=" + encodeURIComponent(who) + "&viewer=" + encodeURIComponent(myName()))
+          .then(function(r){ return r.json(); }).then(function(d){
+            if (!d || !d.ok) { list.innerHTML = "<p class='bal-line'>Could not load.</p>"; return; }
+            var names = isF ? (d.followersList || []) : (d.followingList || []);
+            list.innerHTML = "";
+            var head = document.createElement("div");
+            head.className = "v109-now";
+            head.innerHTML = '<button type="button" class="btn-cam" id="v114FlToggle" style="margin-bottom:.4rem">' + (isF ? "Show Following" : "Show Followers") + '</button>';
+            list.appendChild(head);
+            var tg = $("v114FlToggle");
+            if (tg) tg.addEventListener("click", function(){ openUserFollowList(who, isF ? "following" : "followers"); });
+            if (!names.length) { var em = document.createElement("p"); em.className = "bal-line"; em.textContent = "No " + (isF ? "followers" : "following") + " yet."; list.appendChild(em); return; }
             names.forEach(function(n){
               var row = document.createElement("div");
               row.className = "follow-row";
@@ -10027,6 +10153,8 @@
       function navPushGuard(){ try { history.pushState({ chaiNav: 1 }, ""); } catch (e) {} }
       navPushGuard();
       window.addEventListener("popstate", function(){
+        var pp = document.getElementById("profilePop"); // V114: profile card khula ho to pehle use band karein (screen navigate na ho)
+        if (pp && pp.classList.contains("open")) { closeUserProfile(); navPushGuard(); return; }
         var open = document.querySelector(".user-sheet.open");
         if (open) { closeSheets(); navPushGuard(); return; } // pehle popup band karein
         if (navStack.length > 1) {
@@ -10953,25 +11081,196 @@
         var hostName = room.data.host;
         openUserProfile({ name: hostName, watcherId: null, guestId: null, seat: 0, avatar: (liveFeed[currentRoomId] && liveFeed[currentRoomId].hostAvatar) || "", isAdmin: false, isHost: true, isSelf: !!room.isHost });
       }
+      /* ---------- V114: premium role-based profile card helpers ---------- */
+      var v114GiftTarget = null; // V114: gift tray ka target — null = room host (purana raasta), naam = us guest ko gift
+      function v114FlagFor(country){ // V114: country naam -> flag emoji (na mile to khaali)
+        var m = { "pakistan": "🇵🇰", "india": "🇮🇳", "bangladesh": "🇧🇩", "united kingdom": "🇬🇧", "uk": "🇬🇧", "england": "🏴󐁧󐁢󐁥󐁮󐁧󐁿", "united states": "🇺🇸", "usa": "🇺🇸", "united arab emirates": "🇦🇪", "uae": "🇦🇪", "saudi arabia": "🇸🇦", "canada": "🇨🇦", "australia": "🇦🇺", "germany": "🇩🇪", "france": "🇫🇷", "turkey": "🇹🇷", "türkiye": "🇹🇷", "nepal": "🇳🇵", "sri lanka": "🇱🇰", "malaysia": "🇲🇾", "indonesia": "🇮🇩", "philippines": "🇵🇭", "nigeria": "🇳🇬", "kenya": "🇰🇪", "south africa": "🇿🇦", "egypt": "🇪🇬", "qatar": "🇶🇦", "kuwait": "🇰🇼", "oman": "🇴🇲", "bahrain": "🇧🇭", "jordan": "🇯🇴", "iran": "🇮🇷", "iraq": "🇮🇶", "afghanistan": "🇦🇫", "china": "🇨🇳", "japan": "🇯🇵", "south korea": "🇰🇷", "thailand": "🇹🇭", "vietnam": "🇻🇳", "russia": "🇷🇺", "ukraine": "🇺🇦", "italy": "🇮🇹", "spain": "🇪🇸", "netherlands": "🇳🇱", "sweden": "🇸🇪", "norway": "🇳🇴", "poland": "🇵🇱", "brazil": "🇧🇷", "mexico": "🇲🇽", "argentina": "🇦🇷" };
+        if (!country) return "";
+        return m[String(country).trim().toLowerCase()] || "";
+      }
+      function v114Ago(ts){ // V114: timestamp -> "3 min ago" jaisa lafz (seat join waqt ke liye)
+        if (!ts) return "";
+        var s = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+        if (s < 60) return "just now";
+        if (s < 3600) return Math.floor(s / 60) + " min ago";
+        return Math.floor(s / 3600) + " h ago";
+      }
+      function v114CopyText(text, okMsg){ // V114: clipboard copy — fallback textarea, phir bhi na ho to toast mein ID dikhayein
+        function done(ok){ toast(ok ? okMsg : ("ID: " + text)); }
+        if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(false); }); return; }
+        try { var ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); var ok = document.execCommand("copy"); document.body.removeChild(ta); done(ok); } catch (e) { done(false); }
+      }
+      function v114OpenDM(name){ // V114: profile se seedha DM thread kholein (asal /api/dm system)
+        closeUserProfile();
+        showScreen("messages");
+        loadDmThread(name);
+      }
+      function v114OpenReport(name){ // V114: report purani sheet se (v34 raasta — /api/report POST)
+        closeUserProfile();
+        userMenuTarget = name;
+        $("userMenuName").textContent = name;
+        $("userReportName").textContent = name;
+        $("reportText").value = "";
+        $("userMenuView").style.display = "none";
+        $("userReportView").style.display = "";
+        $("userSheet").classList.add("open");
+      }
+      function v114OpenGiftFor(name){ // V114: gift tray — target override ke saath (host = purana raasta)
+        v114GiftTarget = name;
+        closeUserProfile();
+        loadLiveGifts();
+        setCoins(coins);
+        $("giftTray").classList.add("open");
+      }
+      function v114OpenFullProfile(name){ // V114: poori profile — us user ke followers/following list sheet mein (asal /api/profile data)
+        closeUserProfile();
+        openUserFollowList(name, "followers");
+      }
       function openUserProfile(t){
         ppTarget = t;
         closeTileMenu(); // v65: tile menu band — ek waqt mein ek hi popup
+        /* V114: role hisaab — viewer ka role + target ka role (frontend sirf dikhane ke liye; server har action par deny() se rokta hai) */
+        var viewerIsHost = !!(room && room.isHost);
+        var viewerIsAdmin = isRoomAdminName(myName());
+        var targetIsHost = !!t.isHost;
+        var targetIsAdmin = !!t.isAdmin;
+        var seatObj = (t.seat && roomSeats) ? (roomSeats.filter(function(x){ return x && x.seat === t.seat; })[0] || null) : null;
         var av = $("ppAvatar");
         if (t.avatar) av.innerHTML = '<img src="' + t.avatar + '" alt="" />';
         else { av.innerHTML = ""; av.textContent = (t.name || "?").charAt(0); }
+        av.classList.remove("v114-vip");
         $("ppName").textContent = t.name || "";
+        $("ppBadges").innerHTML = "";
         $("ppTag").textContent = t.isSelf ? "You" : (t.isHost ? "Host" : (t.isAdmin ? "Admin" : (t.seat ? "Guest · Seat " + t.seat : "Viewer")));
         $("ppInfo").textContent = "ID: —";
-        if (t.name) { // v34: profile info — ID + followers
-          fetch("/api/profile?name=" + encodeURIComponent(t.name) + "&viewer=" + encodeURIComponent(myName())).then(function(r){ return r.json(); }).then(function(d){
-            if (!d || !d.ok || ppTarget !== t) return;
+        $("ppIdRow").style.display = "none";
+        $("ppStats").style.display = "none"; $("ppStats").innerHTML = "";
+        $("ppBio").style.display = "none"; $("ppBio").textContent = "";
+        $("ppCountry").style.display = "none"; $("ppCountry").textContent = "";
+        $("ppSeatInfo").style.display = "none"; $("ppSeatInfo").innerHTML = "";
+        $("ppRoomInfo").style.display = "none"; $("ppRoomInfo").innerHTML = "";
+        $("ppPrimary").innerHTML = "";
+        var profileData = null;
+        function v114RenderCard(){
+          var d = profileData;
+          var badges = $("ppBadges"); badges.innerHTML = "";
+          function badge(txt, cls){ var s = document.createElement("span"); s.className = "v114-badge " + cls; s.textContent = txt; badges.appendChild(s); }
+          if (targetIsHost) badge("HOST", "host");
+          if (targetIsAdmin) badge("ADMIN", "admin");
+          if (d && d.vip && d.vip.status === "active") { badge("👑 VIP", "vip"); av.classList.add("v114-vip"); }
+          if (targetIsHost && room) badge("● LIVE", "live");
+          if (d && d.online === true) badge("● Online", "online");
+          if (d) {
+            $("ppName").textContent = (d.displayName && d.displayName !== d.name) ? d.displayName + " (" + d.name + ")" : (d.name || t.name || "");
             var loc = (d.locationOn && (d.city || d.country)) ? ((d.city ? d.city + ", " : "") + d.country) : "Location hidden";
             var status = d.online === true ? " · Online" : (d.lastActiveMin !== null && d.lastActiveMin !== undefined ? " · Last seen " + (d.lastActiveMin <= 0 ? "just now" : d.lastActiveMin < 60 ? d.lastActiveMin + " min ago" : Math.round(d.lastActiveMin / 60) + " h ago") : "");
             $("ppInfo").textContent = "ID: " + d.id + " · " + loc + " · " + fmtFull(d.followers) + " followers" + status;
+            var idRow = $("ppIdRow"); idRow.style.display = "";
+            $("ppIdText").textContent = "ID: " + d.id;
+            var stats = $("ppStats"); stats.style.display = "";
+            stats.innerHTML = '<div class="v114-stat"><b>' + fmtFull(d.followers) + '</b><span>Followers</span></div>' +
+              '<div class="v114-stat"><b>' + fmtFull(d.following) + '</b><span>Following</span></div>' +
+              '<div class="v114-stat"><b>' + fmtFull(d.likesReceived || 0) + '</b><span>Likes</span></div>' +
+              '<div class="v114-stat"><b>Lv.' + (d.level || 1) + '</b><span>Level</span></div>';
+            if (d.bio) { var bio = $("ppBio"); bio.style.display = ""; bio.textContent = d.bio; }
+            if (d.locationOn && d.country) { var co = $("ppCountry"); co.style.display = ""; co.textContent = (v114FlagFor(d.country) ? v114FlagFor(d.country) + " " : "") + (d.city ? d.city + ", " : "") + d.country; }
+            var followBtn = document.querySelector('#ppPrimary [data-v114-action="follow"]');
+            if (followBtn && !t.isSelf) followBtn.textContent = d.isFollowing ? "✓ Following" : "＋ Follow";
+          }
+          if (seatObj) { // V114: seat info — sirf asal data (server joinedAt + tile speaking state)
+            var speaking = false;
+            var tiles = document.querySelectorAll("#guestTiles .guest-tile");
+            for (var i = 0; i < tiles.length; i++) { var gn = tiles[i].querySelector(".gname"); if (gn && gn.textContent.trim() === t.name) { speaking = tiles[i].classList.contains("speaking"); break; } }
+            var si = $("ppSeatInfo"); si.style.display = "";
+            si.innerHTML = '<h4>Seat information</h4>' +
+              '<div class="v114-row"><span>Seat</span><span>Seat ' + seatObj.seat + '</span></div>' +
+              '<div class="v114-row"><span>Microphone</span><span>' + (seatObj.muted ? "🔇 Muted" : "🎤 On") + '</span></div>' +
+              '<div class="v114-row"><span>Speaking</span><span>' + (speaking ? "Yes" : "No") + '</span></div>' +
+              (seatObj.joinedAt ? '<div class="v114-row"><span>Time joined</span><span>' + v114Ago(seatObj.joinedAt) + '</span></div>' : "") +
+              '<div class="v114-row"><span>Room role</span><span>' + (targetIsHost ? "Host" : (targetIsAdmin ? "Admin" : "Guest")) + '</span></div>';
+          }
+          if (t.isSelf && viewerIsHost && room) { // V114: host apni profile — live room info (asal liveClock + watchers count)
+            var ri = $("ppRoomInfo"); ri.style.display = "";
+            var viewers = 0; try { viewers = Object.keys(watchers || {}).length; } catch (e) {}
+            var dur = ""; try { dur = ($("liveClock") || {}).textContent || ""; } catch (e) {}
+            ri.innerHTML = '<h4>Live room</h4>' +
+              '<div class="v114-row"><span>Room ID</span><span>' + esc(currentRoomId || "") + '</span></div>' +
+              '<div class="v114-row"><span>Live duration</span><span>' + esc(dur || "—") + '</span></div>' +
+              '<div class="v114-row"><span>Current viewers</span><span>' + fmtFull(viewers) + '</span></div>' +
+              '<div class="v114-row"><span>Gifts received</span><span id="ppGiftStat">…</span></div>';
+            fetch("/api/room-stats?room=" + encodeURIComponent(currentRoomId || "") + "&host=" + encodeURIComponent(myName())).then(function(r){ return r.json(); }).then(function(sd){
+              if (!sd || !sd.ok || ppTarget !== t) return;
+              var g = $("ppGiftStat"); if (g) g.textContent = "🪙 " + fmtFull(sd.totalGiftValue || 0) + " (" + fmtFull(sd.giftCount || 0) + " gifts)";
+            }).catch(function(){ var g = $("ppGiftStat"); if (g && profileData) g.textContent = "🎁 " + fmtFull(profileData.giftsReceived || 0); });
+          }
+        }
+        function v114PrimaryBtn(action, label, cls, fn){ // V114: primary action button (hamesha nazar aata hai — Manage ke peeche nahi)
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "pp-btn" + (cls ? " " + cls : ""); b.setAttribute("data-v114-action", action); b.textContent = label;
+          b.addEventListener("click", function(){ fn(); });
+          $("ppPrimary").appendChild(b);
+          return b;
+        }
+        function v114BuildPrimary(){
+          var prim = $("ppPrimary"); prim.innerHTML = "";
+          if (t.isSelf && viewerIsHost) { // §4 host apni profile — room management shortcuts (Music/PK/Games yahan NAHI — dedicated controls mein rehte hain)
+            v114PrimaryBtn("edit-room", "✎ Edit Room Info", "", function(){ closeUserProfile(); openRoomInfo(); });
+            v114PrimaryBtn("room-settings", "⚙ Room Settings", "", function(){ closeUserProfile(); openRoomSettings(); });
+            v114PrimaryBtn("change-bg", "🎨 Change Background", "", function(){ closeUserProfile(); var r = $("rsBgRow"); if (r) r.click(); else { var th = $("themeTray"); if (th) th.classList.add("open"); } });
+            v114PrimaryBtn("guest-mgmt", "👥 Guest Management", "", function(){ closeUserProfile(); openModSheet("guests"); });
+            v114PrimaryBtn("moderation", "🛡 Room Moderation", "", function(){ closeUserProfile(); openModSheet(); });
+            v114PrimaryBtn("admin-mgmt", "⭐ Administrator", "", function(){ closeUserProfile(); openModSheet("admins"); });
+            v114PrimaryBtn("live-stats", "📊 Live Statistics", "", function(){ closeUserProfile(); openRoomPanel(); setRoomPanelTab("stats"); });
+            v114PrimaryBtn("share-room", "🔗 Share Room", "gold", function(){ shareRoom(); });
+            v114PrimaryBtn("end-live", "⏹ End Live", "danger wide", function(){ closeUserProfile(); endLive(); });
+            return;
+          }
+          if (t.isSelf) { // §5 guest apni profile — kabhi host controls nahi
+            v114PrimaryBtn("edit-profile", "✎ Edit Profile", "", function(){ closeUserProfile(); openSheet("editProfileSheet"); });
+            v114PrimaryBtn("my-gifts", "🎁 My Gifts", "", function(){ closeUserProfile(); openWallet("received"); });
+            v114PrimaryBtn("my-stats", "📊 My Statistics", "", function(){ closeUserProfile(); showScreen("profile"); });
+            v114PrimaryBtn("my-wallet", "👛 My Wallet", "", function(){ closeUserProfile(); openWallet("recharge"); });
+            v114PrimaryBtn("share-profile", "🔗 Share Profile", "gold", function(){
+              var url = window.location.href;
+              var text = "Check out " + t.name + " on Chai Live!";
+              if (navigator.share) navigator.share({ title: "Chai Live — " + t.name, text: text, url: url }).catch(function(){});
+              else v114CopyText(url, "Profile link copied.");
+            });
+            v114PrimaryBtn("full-profile", "👤 View Full Profile", "", function(){ closeUserProfile(); showScreen("profile"); });
+            if (seatObj) v114PrimaryBtn("leave-seat", "🚪 Leave Seat", "danger wide", function(){ var s = connectSocket(); if (s && currentRoomId) s.emit("guest leave", { room: currentRoomId }); closeUserProfile(); toast("You left the seat."); });
+            return;
+          }
+          if (viewerIsAdmin && !viewerIsHost && !targetIsHost) { // §6 admin kisi guest ki profile — mute/kick + management shortcuts (Block/Admin kabhi nahi)
+            v114PrimaryBtn("mod-chat", "💬 Moderate Chat", "", function(){ closeUserProfile(); openModSheet("slow", true); });
+            v114PrimaryBtn("review-reports", "📋 Review Reports", "", function(){ closeUserProfile(); openModSheet("hist", true); });
+            v114PrimaryBtn("guest-requests", "🙋 Guest Requests", "", function(){ closeUserProfile(); openModSheet("guests", true); });
+          }
+          /* sab ke liye (khud ke ilawa): Follow / Message / Gift / Full Profile / Report */
+          v114PrimaryBtn("follow", "＋ Follow", "gold", function(){
+            var wantFollow = !(profileData && profileData.isFollowing);
+            fetch(wantFollow ? "/api/follow" : "/api/unfollow", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), to: t.name }) })
+              .then(function(r){ return r.json(); }).then(function(dd){
+                if (dd && dd.ok) { toast(wantFollow ? ("Following " + t.name) : ("Unfollowed " + t.name)); if (profileData) profileData.isFollowing = wantFollow; v114RenderCard(); }
+                else toast(dd && dd.error ? dd.error : "Couldn't update follow.");
+              }).catch(function(){ toast("Couldn't update follow — check connection."); });
+          });
+          v114PrimaryBtn("message", "✉ Message", "", function(){ v114OpenDM(t.name); });
+          v114PrimaryBtn("gift", "🎁 Send Gift", "", function(){ v114OpenGiftFor(t.name); });
+          if (targetIsHost) v114PrimaryBtn("share-room", "🔗 Share Room", "", function(){ shareRoom(); }); // §3 guest -> host: sirf Follow/Share/Gift/Message/Full Profile/Report
+          v114PrimaryBtn("full-profile", "👤 View Full Profile", "", function(){ v114OpenFullProfile(t.name); });
+          v114PrimaryBtn("report", "🚩 Report", "", function(){ v114OpenReport(t.name); });
+        }
+        v114BuildPrimary();
+        $("ppCopyId").onclick = function(){ if (profileData && profileData.id) v114CopyText(String(profileData.id), "ID copied: " + profileData.id); };
+        if (t.name) { // v34: profile info — ID + followers (asal /api/profile data, kabhi fabricated nahi)
+          fetch("/api/profile?name=" + encodeURIComponent(t.name) + "&viewer=" + encodeURIComponent(myName())).then(function(r){ return r.json(); }).then(function(d){
+            if (!d || !d.ok || ppTarget !== t) return;
+            profileData = d;
+            v114RenderCard();
           }).catch(function(){});
         }
         var box = $("ppButtons"); box.innerHTML = "";
-        box.style.display = "none"; // v34: actions Manage (...) se khulte hain
+        box.style.display = "none"; // v34: moderation actions Manage (...) se khulte hain (V114: primary actions #ppPrimary mein seedha nazar aate hain)
         var manageBtn = $("ppManage");
         function addBtn(label, cls, fn){
           var b = document.createElement("button");
@@ -11000,11 +11299,14 @@
           hasActions = true;
           manageBtn.style.display = "";
           if (t.seat) { // v108: seated guest — mute (host + admin; sirf normal guest par — host/admin target upar hi rok diya)
-            var seat = roomSeats.filter(function(x){ return x && x.seat === t.seat; })[0];
-            var hm = seat ? !!seat.hostMuted : false;
+            var hm = seatObj ? !!seatObj.hostMuted : false;
             addBtn(hm ? "Unmute guest" : "Mute guest", "", function(){
               if (socket && currentRoomId) socket.emit("guest mute", { room: currentRoomId, guestId: t.guestId, muted: !hm });
               closeUserProfile();
+            });
+            addBtn("Remove from Seat", "", function(){ // V114: sirf seat se hatayein — viewer rehne dein (server: "remove from seat")
+              if (socket && currentRoomId) socket.emit("remove from seat", { room: currentRoomId, guestId: t.guestId });
+              closeUserProfile(); toast(t.name + " removed from the seat.");
             });
           }
           addBtn("Kick", "", function(){ // simple kick — seat se ya room se nikaale
@@ -11012,7 +11314,13 @@
             else if (socket && currentRoomId) socket.emit("kick viewer", { room: currentRoomId, target: t.name });
             closeUserProfile(); toast("Kicked " + t.name);
           });
-          if (room.isHost) { // Block + Admin sirf host kar sakta hai
+          if (room.isHost) { // Block + Admin + Invite sirf host kar sakta hai (server bhi deny karta hai)
+            if (!t.seat && t.watcherId) { // V114: khaali seat ki daawat — viewer tray se (seat par baithe guest ko daawat nahi)
+              addBtn("Invite to Seat", "gold", function(){
+                inviteViewerToSeat(t.watcherId, t.name);
+                closeUserProfile();
+              });
+            }
             addBtn("Block", "danger", function(){
               if (socket && myLiveRoomId) socket.emit("block user", { room: myLiveRoomId, target: t.name });
               closeUserProfile(); toast("Blocked " + t.name);
@@ -11023,7 +11331,7 @@
             });
           }
           } // v36: else (host target nahi) band
-        } else { // viewer — profile dekhe + follow/report kare
+        } else { // viewer — profile dekhe + follow/report kare (V114: yehi actions #ppPrimary mein bhi seedha nazar aate hain)
           hasActions = true;
           manageBtn.style.display = "";
           addBtn("Follow", "", function(){
@@ -11031,16 +11339,10 @@
               .then(function(r){ return r.json(); }).then(function(d){ if (d && d.ok) { toast("Following " + t.name); closeUserProfile(); } });
           });
           addBtn("Report", "", function(){ // v34: report purani sheet se
-            closeUserProfile();
-            userMenuTarget = t.name;
-            $("userMenuName").textContent = t.name;
-            $("userReportName").textContent = t.name;
-            $("reportText").value = "";
-            $("userMenuView").style.display = "none";
-            $("userReportView").style.display = "";
-            $("userSheet").classList.add("open");
+            v114OpenReport(t.name);
           });
         }
+        $("ppModTitle").style.display = (hasActions && (viewerIsHost || viewerIsAdmin) && !t.isSelf) ? "" : "none";
         manageBtn.onclick = function(){ if (hasActions) box.style.display = box.style.display === "none" ? "" : "none"; }; // v34: ⋯ dabayein to options khulein
         if (!t.avatar && t.name) { // profile photo load karein (agar ho)
           fetch("/api/profile?name=" + encodeURIComponent(t.name)).then(function(r){ return r.json(); }).then(function(d){
