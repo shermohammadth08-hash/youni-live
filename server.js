@@ -4192,10 +4192,10 @@ const MAX_HISTORY = 50;
 // Phone plain HTTP par sirf dekh sakta hai; dekhne ke liye camera ki zaroorat nahi hoti.
 const liveRooms = {}; // roomId -> { hostId, title, host, cat, cover }
 
-/* ================= v20: Multi-guest live — 1 host + 12 guest seats (V120: 8 se 12) ================= */
+/* ================= v20: Multi-guest live — 1 host + 18 guest seats (V122: 12 se 18) ================= */
 // Seats sirf memory mein rehti hain (live rooms ki tarah) — server restart par khatam.
-const GUEST_SEATS = 12; // V120: 12 seats — Audio aur Multi-Guest dono mein (pehle 8)
-const guestSeats = {}; // roomId -> [ {seat, guestId, name, seq} | null x8 ]
+const GUEST_SEATS = 18; // V122: 18 seats — Audio aur Multi-Guest dono mein (pehle 12)
+const guestSeats = {}; // roomId -> [ {seat, guestId, name, seq} | null x18 ]
 const guestSeq = {};   // roomId -> counter (tiles ki order ke liye)
 function avatarFor(name){ // v24: user ki profile photo ka URL
   if (!name) return "";
@@ -4222,8 +4222,8 @@ function displayNameFor(name){ // V115: users.json key -> display name (SERVER-S
     return name;
   } catch (e) { return name; }
 }
-function seatCount(roomId){ // V120: har mode mein 12 seats — Audio bhi 12, Multi-Guest bhi 12 (pehle 8)
-  return 8;
+function seatCount(roomId){ // V122: har mode mein 18 seats — Audio bhi 18, Multi-Guest bhi 18 (pehle 12). NOTE: V120/V121 mein ye function galti se 8 return karta tha — server sirf 8 seats bitha sakta tha, client 12 tiles dikhata tha; V122 mein GUEST_SEATS se joda.
+  return GUEST_SEATS;
 }
 function seatsFor(roomId){
   if (!guestSeats[roomId]) guestSeats[roomId] = new Array(seatCount(roomId)).fill(null);

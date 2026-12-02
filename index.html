@@ -2577,8 +2577,8 @@
       /* §1 SEATS 6x2 — 48px CIRCULAR tiles (64px se chhoti), rows 64px (48 tile + 16 naam-label zone).
          V117 invariant barkarar — grid flex:0 0 auto, tiles fixed-size, chat apni jagah mein
          badhta hai, tiles chat badhne se kabhi nahi sikudte. */
-      #roomView.audio-mode #guestTiles { grid-template-columns: repeat(6, minmax(0, 48px)) !important; grid-template-rows: repeat(2, 64px) !important; gap: 6px; justify-content: center; }
-      #roomView.room-multi #guestTiles { grid-template-columns: repeat(6, minmax(0, 48px)) !important; grid-template-rows: repeat(3, 64px) !important; gap: 6px; justify-content: center; } /* host video 2x2 + 12 guests = 16 cells, 18 slots */
+      #roomView.audio-mode #guestTiles { grid-template-columns: repeat(6, minmax(0, 48px)) !important; grid-template-rows: repeat(3, 64px) !important; gap: 6px; justify-content: center; } /* V122: 6x3 = 18 seats (pehle 6x2 = 12) — tile design/size bilkul wahi, sirf teesri row */
+      #roomView.room-multi #guestTiles { grid-template-columns: repeat(6, minmax(0, 48px)) !important; grid-template-rows: repeat(4, 64px) !important; gap: 6px; justify-content: center; } /* V122: host video 2x2 + 18 guests = 22 cells, 24 slots (pehle 3 rows = 12 guests) */
       #roomView.audio-mode #guestTiles .guest-tile, #roomView.room-multi #guestTiles .guest-tile { width: 48px !important; height: 48px !important; border-radius: 50% !important; border: 1.5px solid rgba(255, 215, 0, .5) !important; background: linear-gradient(160deg, rgba(58,43,92,.9), rgba(28,26,46,.92)) !important; overflow: visible !important; }
       #roomView.audio-mode #guestTiles .guest-tile.empty, #roomView.room-multi #guestTiles .guest-tile.empty { border-style: dashed !important; background: linear-gradient(160deg, rgba(255,255,255,.08), rgba(255,255,255,.03)) !important; }
       /* §2 NO NUMBER BADGES — V120 badge khatam (JS se span bhi hata diya); ye guard sirf
@@ -2614,8 +2614,8 @@
       #reactPicker .v121-rp-cat:first-child { margin-top: 0; }
       /* §9 KEYBOARD-OPEN (max-height:560px) — tiles aur chhoti, chat min-height wapas 3rem. */
       @media (max-height: 560px) {
-        #roomView.audio-mode #guestTiles { grid-template-columns: repeat(6, minmax(0, 36px)) !important; grid-template-rows: repeat(2, 48px) !important; }
-        #roomView.room-multi #guestTiles { grid-template-columns: repeat(6, minmax(0, 32px)) !important; grid-template-rows: repeat(3, 44px) !important; }
+        #roomView.audio-mode #guestTiles { grid-template-columns: repeat(6, minmax(0, 36px)) !important; grid-template-rows: repeat(3, 48px) !important; }
+        #roomView.room-multi #guestTiles { grid-template-columns: repeat(6, minmax(0, 32px)) !important; grid-template-rows: repeat(4, 44px) !important; }
         #roomView.audio-mode #guestTiles .guest-tile, #roomView.room-multi #guestTiles .guest-tile { width: 36px !important; height: 36px !important; }
         #roomView.room-multi #guestTiles .guest-tile { width: 32px !important; height: 32px !important; }
         #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.audio .gavatar, #roomView.room-multi .guest-tile .gavatar { width: 1.7rem !important; height: 1.7rem !important; font-size: .8rem !important; }
@@ -2625,6 +2625,17 @@
         #roomView.audio-mode .guest-tile.empty .seat-chair b { font-size: .7rem !important; }
         #roomView.audio-mode .chat, #roomView.room-multi .chat { min-height: 3rem !important; }
       }
+
+      /* ================= V122 — FINAL MINOR AUDIO ROOM LAYOUT UPDATE =================
+         STRICT SCOPE — seats ka design/size bilkul wahi (V121 approved 48px circular);
+         sirf 6 seats aur (18 total), welcome message aur bottom toolbar ki separation.
+         - §1 WELCOME SEPARATION: chat area ke upar 12px gap — welcome pill (pehla message)
+           seat grid se alag apni jagah mein dikhe, teesri row se kabhi overlap nahi.
+         - §2 BOTTOM TOOLBAR: #v111CtrlRow (5 buttons) ka apna alag row — input row se
+           10px gap (V121 ne padding-bottom 0 kar diya tha; margin se wapas alag karo).
+           Buttons ki functionality/design bilkul wahi, sirf spacing. */
+      #roomView.audio-mode .chat, #roomView.room-multi .chat { margin-top: 12px !important; }
+      #roomView.audio-mode #v111CtrlRow, #roomView.room-multi #v111CtrlRow { margin-bottom: 10px !important; }
 
     </style>
   </head>
@@ -2967,9 +2978,9 @@
             <div class="v104-card">
               <p class="v104-card-label">Room mode</p>
               <div class="mode-tabs" id="modeTabs">
-                <button type="button" class="mode-tab on" data-mode="multi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3.2 2.9-4.8 5.5-4.8s4.7 1.6 5.5 4.8"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.6c2.6.3 4.2 1.8 4.9 4.4"/></svg><span class="v104-mode-name">Multi-guest LIVE</span><span class="v104-mode-sub">12 guests · video</span></button>
+                <button type="button" class="mode-tab on" data-mode="multi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3.2 2.9-4.8 5.5-4.8s4.7 1.6 5.5 4.8"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.6c2.6.3 4.2 1.8 4.9 4.4"/></svg><span class="v104-mode-name">Multi-guest LIVE</span><span class="v104-mode-sub">18 guests · video</span></button>
                 <button type="button" class="mode-tab" data-mode="video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10.5l7-3.5v10l-7-3.5" fill="currentColor" stroke="none"/></svg><span class="v104-mode-name">LIVE</span><span class="v104-mode-sub">Camera</span></button>
-                <button type="button" class="mode-tab" data-mode="audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="v104-mode-name">Audio LIVE</span><span class="v104-mode-sub">12 guests · voice</span></button>
+                <button type="button" class="mode-tab" data-mode="audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="v104-mode-name">Audio LIVE</span><span class="v104-mode-sub">18 guests · voice</span></button>
               </div>
               <div class="seat-preview" id="seatPreview"></div>
             </div>
@@ -3021,7 +3032,7 @@
               <li><span class="n">1</span><span>As soon as your live starts, your room will appear in everyone's Home feed.</span></li>
               <li><span class="n">2</span><span>Viewers will chat and send gifts — gifts grow your earnings (beans).</span></li>
               <li><span class="n">3</span><span>When your live ends, you'll get a full report: how many people came and how many gifts you got.</span></li>
-              <li><span class="n">4</span><span>Multi-guest live: up to 12 guests can join on video — viewers tap "Join as guest" and you approve them.</span></li>
+              <li><span class="n">4</span><span>Multi-guest live: up to 18 guests can join on video — viewers tap "Join as guest" and you approve them.</span></li>
             </ul>
           </div>
           <div class="v104-sticky-cta">
@@ -4748,7 +4759,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v121"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v122"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -5231,7 +5242,7 @@
         seatsSorted().forEach(function(seat){ // v20: maujooda guests ki video bhi naye viewer ko (apni khud ki nahi)
           if (seat.guestId === watcherId) return;
           var gt0 = guestTracks[seat.guestId];
-          if (gt0) forwardGuestToPC(pc, watcherId, seat.guestId, gt0);
+          if (gt0 && typeof forwardGuestToPC === "function") forwardGuestToPC(pc, watcherId, seat.guestId, gt0); // V122: typeof guard — forwardGuestToPC connectSocket ke andar define hai; watcher ke join hote hi ye call kabhi us se pehle chal jata tha (ReferenceError se createHostPCFor adhoora rehta tha, watcher ko offer hi nahi milti thi). Guest tracks forwardGuestEverywhere se phir bhi pahunchti hain.
         });
         pc.onicecandidate = function(e){
           if (e.candidate) s.emit("ice", { to: watcherId, room: myLiveRoomId, candidate: e.candidate });
@@ -5950,8 +5961,8 @@
       function renderGuestTiles(){
         var wrap = $("guestTiles"); if (!wrap) return;
         syncHostVideoTile(); // v63: Multi-Guest mein host video grid ki pehli tile
-        var isAudio = !!(room && room.data && room.data.mode === 'audio'); // V120: audio room = 12 seats
-        var count = 12; // V120: 12 seats — Audio bhi 12, Multi-Guest bhi 12 (pehle 8)
+        var isAudio = !!(room && room.data && room.data.mode === 'audio'); // V122: audio room = 18 seats
+        var count = 18; // V122: 18 seats — Audio bhi 18, Multi-Guest bhi 18 (pehle 12)
         wrap.classList.toggle("audio-mode", isAudio);
         function tileEls(){ var a=[]; for (var k=0;k<wrap.children.length;k++){ var c=wrap.children[k]; if (c.classList && c.classList.contains('guest-tile')) a.push(c); } return a; } // v63: host video ko gin-ti se bahar rakho
         var tiles = tileEls();
@@ -5964,10 +5975,12 @@
         }
         while (tiles.length > count) { var last = tiles[tiles.length-1]; if (!last) break; wrap.removeChild(last); tiles = tileEls(); }
         var ordered = seatsSorted();
+        var byNum = {}; // V122: tile i = seat i+1 — seat number se map karo (pehle ordered[i] tha: seat 15 wala guest tile 4 par dikhta tha, kyunke ordered mein sirf bhari seats hoti hain)
+        for (var _bn = 0; _bn < ordered.length; _bn++) { if (ordered[_bn]) byNum[ordered[_bn].seat] = ordered[_bn]; }
         for (var i = 0; i < count; i++) {
           var tile = tiles[i];
           tile.setAttribute("data-seat", i + 1); // V118: reactions ko seat dhoondhne ke liye (V121: sirf data — koi visible number nahi)
-          var seat = ordered[i] || null;
+          var seat = byNum[i + 1] || null; // V122: tile i par wahi guest jo seat i+1 par baitha hai
           var vid = tile.querySelector("video");
           var nm = tile.querySelector(".gname");
           if (!seat) { tile.classList.remove("on"); tile.classList.remove("audio"); tile.classList.remove("camoff"); var _ga0 = tile.querySelector(".gadmin"); if (_ga0) _ga0.classList.remove("show"); if (vid.srcObject) vid.srcObject = null; detachEqTile(tile); /* v38: khaali seat — bars band */ var _m = tile.querySelector(".gmute"); if (_m) { _m.classList.remove("show"); _m.onclick = null; } tile.onclick = null; var guestsOn = room && room.data && room.data.multiGuest !== false && room.data.mode !== 'video'; if (isAudio) { tile.classList.add("empty"); nm.textContent = ""; /* V121: khaali seat par koi label/number nahi — sirf chair icon + plus */ if (!room.isHost) { tile.onclick = (function(sn){ return function(){ requestGuest(sn); }; })(i + 1); } else { tile.onclick = null; /* v46: host ke liye invite wala tareeqa khatam — khaali seat dabane se kuch nahi hota, sirf guest request se seat milti hai */ } } else if (guestsOn) { tile.classList.add("empty"); nm.textContent = room.isHost ? "Empty" : "+ Join"; if (!room.isHost) { tile.onclick = (function(sn){ return function(){ requestGuest(sn); }; })(i + 1); } else { tile.onclick = null; /* v46: host ke liye invite wala tareeqa khatam — khaali seat dabane se kuch nahi hota, sirf guest request se seat milti hai */ } } else { tile.classList.remove("empty"); nm.textContent = ""; } continue; }
@@ -5988,7 +6001,7 @@
             }
           }
           var av = tile.querySelector(".gavatar");
-          var stream = guestStreamFor(seat, i); // v25: pehle stream, phir hasVideo (pehle ulta tha — galat tile audio banti thi)
+          var stream = guestStreamFor(seat, ordered.indexOf(seat)); // v25: pehle stream, phir hasVideo (pehle ulta tha — galat tile audio banti thi); V122: seq-order index (viewerStreams isi order mein hain), tile index nahi
           var hasVideo = stream && stream.getVideoTracks().length > 0;
           var camOff = !!seat.camOff; // v65: guest ne camera band kiya ho to avatar dikhe
           tile.classList.toggle("audio", !hasVideo);
@@ -6116,7 +6129,7 @@
           var nm = document.createElement("span");
           nm.className = "wname"; nm.textContent = (r.displayName || r.name) + (r.seat ? (" · wants seat " + r.seat) : ""); // v35: maangi hui seat dikhe; V115: display name
           row.appendChild(nm);
-          var count = (roomSeats && roomSeats.length) || 12; // V120: dono rooms mein 12 seats (pehle 8)
+          var count = (roomSeats && roomSeats.length) || 18; // V122: dono rooms mein 18 seats (pehle 12)
           for (var s = 1; s <= count; s++) {
             if (roomSeats.some(function(x){ return x && x.seat === s; })) continue; // bhari seat
             (function(seatNo){
@@ -7425,9 +7438,9 @@
           document.querySelectorAll("#goLiveModeTabs .mode-tab").forEach(function(x){ x.classList.toggle("on", x === b); });
         });
       });
-      function renderGoLiveSeats(){ // V120: preview mein bhi 12 seats (pehle 8)
+      function renderGoLiveSeats(){ // V122: preview mein bhi 18 seats (pehle 12)
         var w = $("seatPreview");
-        var n = 12;
+        var n = 18;
         w.innerHTML = "";
         for (var i = 0; i < n; i++) { var d = document.createElement("div"); d.className = "seat-ph"; d.innerHTML = "<b>+</b>"; w.appendChild(d); }
         var c = document.createElement("span"); c.className = "v104-seat-count"; c.textContent = n + " seats"; w.appendChild(c);
