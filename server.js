@@ -4192,9 +4192,9 @@ const MAX_HISTORY = 50;
 // Phone plain HTTP par sirf dekh sakta hai; dekhne ke liye camera ki zaroorat nahi hoti.
 const liveRooms = {}; // roomId -> { hostId, title, host, cat, cover }
 
-/* ================= v20: Multi-guest live — 1 host + 8 guest seats ================= */
+/* ================= v20: Multi-guest live — 1 host + 12 guest seats (V120: 8 se 12) ================= */
 // Seats sirf memory mein rehti hain (live rooms ki tarah) — server restart par khatam.
-const GUEST_SEATS = 8; // v64: Multi-Guest bhi 8 seats — Audio jaisi
+const GUEST_SEATS = 12; // V120: 12 seats — Audio aur Multi-Guest dono mein (pehle 8)
 const guestSeats = {}; // roomId -> [ {seat, guestId, name, seq} | null x8 ]
 const guestSeq = {};   // roomId -> counter (tiles ki order ke liye)
 function avatarFor(name){ // v24: user ki profile photo ka URL
@@ -4222,7 +4222,7 @@ function displayNameFor(name){ // V115: users.json key -> display name (SERVER-S
     return name;
   } catch (e) { return name; }
 }
-function seatCount(roomId){ // v64: har mode mein 8 seats — Audio bhi 8, Multi-Guest bhi 8
+function seatCount(roomId){ // V120: har mode mein 12 seats — Audio bhi 12, Multi-Guest bhi 12 (pehle 8)
   return 8;
 }
 function seatsFor(roomId){
@@ -4520,8 +4520,16 @@ function liveListFor(viewerName){
     .sort((a, b) => (b.boosted ? 1 : 0) - (a.boosted ? 1 : 0)); // v57: Boosted room pehle (stable sort — baaki ka order waisa hi)
 }
 
-function emitChatToRoom(roomId, msg){
+function emitChatToRoom(roomId, msg, skipHistory){
   if (msg && !msg.displayName) msg.displayName = msg.name === "System" ? "System" : displayNameFor(msg.name); // V115: displayName server-side resolve (client-sent displayName kabhi trust nahi)
+  // V120: system messages (welcome, seat-sat, level-up, boost, announce) bhi history mein daalo — warna
+  // der se join karne wala unhein kabhi nahi dekhta (guest2 ko "Welcome, guestv1!" nahi milta tha).
+  // Live chat messages pehle se history mein hain (chat handler push karta hai) — skipHistory se double-push roko.
+  if (!skipHistory && msg && msg.text) {
+    if (!roomHistory[roomId]) roomHistory[roomId] = [];
+    roomHistory[roomId].push({ room: roomId, name: msg.name, displayName: msg.displayName, text: msg.text, time: Date.now() });
+    if (roomHistory[roomId].length > MAX_HISTORY) roomHistory[roomId] = roomHistory[roomId].slice(-MAX_HISTORY);
+  }
   for (const [, s] of io.sockets.sockets) {
     if (!s.rooms.has(roomId)) continue;
     const viewer = (s.data && s.data.userName) || "";
@@ -4714,7 +4722,7 @@ io.on("connection", (sock) => {
     // v8: chat karne wale ka naam yaad rakhein (demo rooms ka fallback),
     // aur message sirf un viewers ko bhejein jinhon ne sender ko block nahi kiya.
     if (!sock.data.userName) sock.data.userName = name;
-    emitChatToRoom(roomId, msg);
+    emitChatToRoom(roomId, msg, true); // V120: live chat pehle se history mein hai — skipHistory
   });
 
   // v12: Gift broadcast — sirf tab jab /api/gift se payment ho chuki ho
