@@ -2201,6 +2201,151 @@
          Send button untappable tha (elementFromPoint = seat tile). Room khula ho to .screens ko upar uthayein. */
       .screens.v114-above-room { position: relative; z-index: 50; }
 
+      /* ================= V116: Premium Audio Room UI/UX Upgrade (6 phases) ================= */
+      /* Placed LAST so it beats V112/V114 rules. NO structure/ID/functionality changes —
+         only CSS + the small JS edits noted inline (Manage menu contents, Stop button, mod nav).
+         V115 display-name fix untouched (displayNameFor / myDisplayName / myName-as-key). */
+
+      /* ---------- §6 ROOM LAYOUT — strict two-zone flex: seats zone (never scrolls) + bottom zone (bounded chat) ---------- */
+      /* Audio + Multi: #roomScroll is a REAL flex column now (was overflow-y:auto in audio, display:contents in multi).
+         Seats live in a dedicated flex zone that sizes to the room — chat can never cover them, and the
+         bottom row can never scroll out of view. Plain LIVE (host-only, no seats) keeps its old layout. */
+      #roomView.audio-mode #roomScroll, #roomView.room-multi #roomScroll { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+      #roomView.audio-mode .room-head-row, #roomView.room-multi .room-head-row { flex: 0 0 auto; }
+      #roomView.audio-mode .live-timer, #roomView.audio-mode .viewer-live-badge, #roomView.room-multi .viewer-live-badge { flex: 0 0 auto; }
+      #roomView.audio-mode #audioHostCircle { flex: 0 0 auto; }
+      #roomView.audio-mode #guestTiles, #roomView.room-multi #guestTiles { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+      /* V116 fix (probe 3400/3401): a grid item's automatic minimum (min-height:auto → min-content, ~81px
+         from the 3.3rem avatar + name) FORCED the fr rows tall even with minmax(0,1fr) — rows overlapped
+         each other and the bottom row painted 37px into the chat at 360x400. min-height:0 lets the
+         rows shrink to their fr share; aspect-ratio:auto stops the tiles' 1/1 ratio (computed height
+         80.5px in an 44px row) from overriding the track size; overflow:hidden on the grid is the
+         belt-and-braces guard so a tile can never paint outside its zone. Tiles themselves already
+         clip (overflow:hidden). */
+      #roomView.audio-mode #guestTiles .guest-tile, #roomView.room-multi #guestTiles .guest-tile { min-height: 0; aspect-ratio: auto; }
+      /* Audio: 8 seats, 2 rows that share the zone (minmax(0,1fr) — rows shrink to fit, never hidden). */
+      #roomView.audio-mode #guestTiles { grid-template-rows: repeat(2, minmax(0, 1fr)); }
+      /* Multi: header flows at the top now (was absolute, pinning the tiles under it); the host circle is
+         never used in Multi (host video is the 2x2 grid cell) — hide it so it can never overlay tiles. */
+      #roomView.room-multi .room-head-row { position: relative; top: auto; left: auto; right: auto; }
+      #roomView.room-multi #audioHostCircle { display: none !important; }
+      #roomView.room-multi #guestTiles { position: static; top: auto; left: auto; right: auto; margin: .4rem 10px 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 6px; }
+      #roomView.room-multi .guest-tiles { height: auto; }
+      /* Multi host video cell: constrained to its 2-row area — the 9:16 camera feed used to stretch the
+         rows to ~147px each and push the bottom 4 seats into the chat (V115 probe: 17,584px² overlap). */
+      #roomView.room-multi #guestTiles > #roomVideo { position: static; display: block; width: 100%; height: 100%; min-height: 0; grid-column: span 2; grid-row: span 2; object-fit: cover; border-radius: 12px; pointer-events: auto; background: #000; }
+      /* Bottom zone: fixed at the bottom, chat scrolls INSIDE it and can never grow past its cap. */
+      #roomView.audio-mode .room-bottom, #roomView.room-multi .room-bottom { flex: 0 0 auto; max-height: 42dvh; }
+      #roomView.audio-mode .chat, #roomView.room-multi .chat { flex: 1 1 auto; min-height: 0; overflow-y: auto; max-height: 20dvh; padding-right: 0; } /* v116: vestigial 3.4rem right padding (old floating ☰ button) removed — chat gets full width */
+      .chat-msg { overflow-wrap: anywhere; word-break: break-word; } /* long unbroken text wraps inside the bubble, never widens the chat */
+      /* ---------- §6b SHORT VIEWPORT (keyboard open / short phones) — compact header + circle + chat so seats keep room ---------- */
+      @media (max-height: 560px) {
+        #roomView.audio-mode .live-timer, #roomView.room-multi .live-timer, #roomView.audio-mode .viewer-live-badge { display: none !important; }
+        #roomView.audio-mode #audioHostCircle .ah-av { width: 2.6rem; height: 2.6rem; font-size: 1.2rem; }
+        #roomView.audio-mode #audioHostCircle .ah-name-row, #roomView.audio-mode #audioHostCircle .ah-live { display: none; }
+        #roomView.audio-mode #audioHostCircle { margin: .1rem auto 0; }
+        #roomView.audio-mode .chat, #roomView.room-multi .chat { max-height: 12dvh; }
+        #roomView.audio-mode .room-bottom, #roomView.room-multi .room-bottom { max-height: 46dvh; padding-bottom: .6rem; }
+        #roomView.audio-mode .guest-tiles.audio-mode .guest-tile .gavatar, #roomView.room-multi .guest-tile .gavatar { font-size: 1.15rem; }
+        /* V116: shrink tile content to fit ~47px rows at short heights (avatar 3.3rem would clip). */
+        #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.audio .gavatar { width: 1.6rem; height: 1.6rem; }
+        #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.audio .g-ring { width: 1.9rem; height: 1.9rem; }
+        #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.empty .seat-chair svg { width: 1.1rem; height: 1.1rem; }
+        #roomView.room-multi .guest-tile .gavatar { width: 1.6rem; height: 1.6rem; }
+        #roomView.audio-mode .guest-tile .gname, #roomView.room-multi .guest-tile .gname { font-size: .62rem; }
+      }
+
+      /* ---------- §1 PROFILE — compact Bigo-style BOTTOM SHEET, zero scroll (all 4 role states) ---------- */
+      .profile-pop { align-items: flex-end; }
+      .pp-card { width: 100%; max-width: 480px; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; margin: 0 auto; border-radius: 24px 24px 0 0; padding: .3rem .9rem .55rem; background: linear-gradient(180deg,#2a1848 0%,#1a0b2e 55%,#12081f 100%); border: 1px solid rgba(255,215,0,.45); border-bottom: 0; box-shadow: 0 -14px 44px rgba(0,0,0,.7), 0 0 24px rgba(168,85,247,.28); animation: v116SheetIn .22s ease both; }
+      @keyframes v116SheetIn { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+      .pp-card::before { content: ""; display: block; width: 44px; height: 4px; border-radius: 999px; background: rgba(255,255,255,.35); margin: 0 auto .2rem; flex: 0 0 auto; }
+      .pp-av { width: 44px; height: 44px; font-size: 1.25rem; margin-bottom: .25rem; border-width: 2px; }
+      .pp-name { font-size: 1rem; line-height: 1.25; }
+      .pp-tag { font-size: .74rem; margin-top: .1rem; margin-bottom: .25rem; }
+      .v114-badges { margin: .25rem 0 0; }
+      .pp-info { font-size: .76rem; margin-top: .15rem; }
+      .v114-idrow { margin: .25rem 0 0; font-size: .78rem; }
+      .v114-copy { min-height: 26px; padding: .1rem .6rem; font-size: .74rem; }
+      .v114-stats { gap: .35rem; margin: .35rem 0 .05rem; }
+      .v114-stat { padding: .22rem .1rem; border-radius: 10px; }
+      .v114-stat b { font-size: .88rem; }
+      .v114-stat span { font-size: .6rem; }
+      /* V116 bio fix: bio is 1 line (ellipsis) in the compact sheet — the full bio stays on the
+         Full Profile page. A 2-line bio pushed own-profile sheets ~40px past the 88dvh cap at
+         360x720, breaking the zero-scroll acceptance for accounts WITH a bio. */
+      .v114-bio { font-size: .8rem; margin: .3rem 0 0; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+      .v114-country { font-size: .76rem; margin: .1rem 0 0; }
+      .v114-sec { padding: .35rem .6rem; margin-top: .4rem; border-radius: 10px; }
+      .v114-sec h4 { margin-bottom: .15rem; font-size: .68rem; }
+      .v114-sec .v114-row { font-size: .8rem; padding: .08rem 0; }
+      /* V116: seat + room info as compact 2-col mini-stat cells (value on top, label below — same
+         pattern as the stats row). The old stacked label/value rows made the room section 146px tall. */
+      #ppSeatInfo, #ppRoomInfo { display: grid; grid-template-columns: 1fr 1fr; gap: .15rem .8rem; }
+      #ppSeatInfo h4, #ppRoomInfo h4 { grid-column: 1 / -1; }
+      #ppSeatInfo .v114-row, #ppRoomInfo .v114-row { display: flex; flex-direction: column-reverse; padding: .15rem 0; }
+      #ppSeatInfo .v114-row span:first-child, #ppRoomInfo .v114-row span:first-child { display: block; font-size: .62rem; line-height: 1.2; text-transform: uppercase; letter-spacing: .05em; }
+      #ppSeatInfo .v114-row span:last-child, #ppRoomInfo .v114-row span:last-child { display: block; text-align: left; font-size: .88rem; line-height: 1.15; font-weight: 700; overflow-wrap: anywhere; }
+      .v114-primary { gap: .35rem; margin-top: .35rem; }
+      .v114-primary .pp-btn { min-height: 34px; font-size: .84rem; padding: .35rem .3rem; border-radius: 12px; }
+      #ppClose { min-height: 36px; margin-top: .3rem; font-size: .88rem; border-radius: 12px; background: rgba(255,255,255,.1); }
+      .v114-mod-title { margin: .55rem 0 .05rem; }
+      .pp-manage { top: .85rem; right: .7rem; height: 30px; padding: 0 .65rem; font-size: .78rem; }
+      /* Manage menu: compact dropdown panel anchored under ⋯ (not a full-width stacked list). */
+      #ppButtons { position: absolute; top: 3rem; right: .7rem; z-index: 6; min-width: 200px; margin-top: 0; background: linear-gradient(180deg,#2a1848,#17102a); border: 1px solid rgba(255,215,0,.4); border-radius: 14px; padding: .3rem; box-shadow: 0 12px 30px rgba(0,0,0,.65); }
+      #ppButtons .pp-btn { display: flex; align-items: center; width: 100%; margin-top: 0; min-height: 40px; padding: .5rem .7rem; border: 0; border-bottom: 1px solid rgba(255,255,255,.08); border-radius: 0; background: transparent; text-align: left; font-size: .86rem; }
+      #ppButtons .pp-btn:last-child { border-bottom: 0; }
+      #ppButtons .pp-btn:active { background: rgba(168,85,247,.22); }
+      #ppButtons .pp-btn.danger { background: transparent; color: #fca5a5; }
+      #ppButtons .pp-btn.gold { background: transparent; color: #ffd700; }
+      @media (prefers-reduced-motion: reduce) { .pp-card { animation: none; } }
+
+      /* ---------- §2 MUSIC — 4-button transport row, equal sizes, no crowding ---------- */
+      .music-transport.v111-transport { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
+      .music-transport.v111-transport .btn-cam { flex: none; min-height: 48px; min-width: 0; font-size: .84rem; padding: .5rem .2rem; white-space: nowrap; border-radius: 12px; }
+      .music-transport.v111-transport .btn-cam:disabled { opacity: .38; cursor: default; }
+      #roomView #musicTray .v111-transport #stopMusicBtn { background: linear-gradient(160deg, rgba(220,38,38,.28), rgba(220,38,38,.12)); border: 1px solid rgba(252,165,165,.55); color: #fecaca; }
+      #roomView #musicTray .v111-transport #stopMusicBtn:disabled { background: linear-gradient(160deg, rgba(255,255,255,.08), rgba(255,255,255,.03)); border-color: rgba(255,255,255,.18); color: rgba(255,255,255,.5); }
+
+      /* ---------- §3 PK + GAMES — polish only, same functionality ---------- */
+      #roomView #pkBar { padding: .6rem .8rem; }
+      #roomView #pkBar #pkTimer { color: #ffd700; font-weight: 800; }
+      #roomView #pkBar #pkStatus { letter-spacing: .04em; }
+      .pk-dur { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+      .pk-dur .btn-cam { min-height: 44px; }
+      #gamesTray .v109-sec { padding: .75rem; margin-bottom: .6rem; }
+      #gamesTray .v109-sec > b { font-size: .95rem; display: block; margin-bottom: .35rem; }
+      .v111-btn-row .btn-cam { min-height: 44px; font-size: .86rem; }
+      .v111-btn-row .v109-sel { min-height: 44px; }
+
+      /* ---------- §4 SETTINGS — minor premium polish only (no setting removed/renamed) ---------- */
+      #roomView #roomSettingsTray .rs-card, #roomView #roomSettingsTray .rs-row { border-radius: 16px; padding: .85rem; }
+      #roomView #roomSettingsTray .rs-label { letter-spacing: .06em; margin: .9rem 0 .45rem; }
+
+      /* ---------- §5 MODERATION — compact organized sheet + section jump nav ---------- */
+      .v116-mod-nav { position: sticky; top: 0; z-index: 3; display: flex; gap: .4rem; overflow-x: auto; scrollbar-width: none; padding: .35rem 0 .55rem; margin-bottom: .2rem; background: linear-gradient(180deg,#17102a 85%,rgba(23,16,42,0)); }
+      .v116-mod-nav::-webkit-scrollbar { display: none; }
+      .v116-mod-nav button { flex: 0 0 auto; min-height: 34px; padding: .35rem .75rem; border-radius: 999px; border: 1px solid rgba(192,132,252,.4); background: rgba(255,255,255,.07); color: #fff; font-size: .8rem; font-weight: 700; cursor: pointer; }
+      .v116-mod-nav button:active { background: rgba(255,215,0,.22); border-color: rgba(255,215,0,.6); }
+      .v116-count { display: inline-block; font-size: .68rem; font-weight: 800; color: #1a0f00; background: linear-gradient(90deg,#f6d365,#b8860b); border-radius: 999px; padding: .1rem .5rem; margin-left: .35rem; vertical-align: middle; }
+      .v111-mod-sec { padding: .7rem; margin-bottom: .6rem; }
+      .v111-mod-h { font-size: .9rem; margin-bottom: .45rem; }
+      .v111-mod-list { gap: .4rem; }
+      .v111-mod-guest { padding: .6rem .65rem; border-radius: 12px; }
+      .v111-mod-gname { font-size: .88rem; margin-bottom: .4rem; }
+      .v111-mod-guest .v111-btn-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: .4rem; margin-top: .4rem; }
+      .v111-mod-guest .v111-btn-row .btn-cam { min-height: 40px; font-size: .82rem; padding: .4rem .3rem; }
+      #modSheet #rsSlowRow { display: grid !important; grid-template-columns: repeat(4, 1fr); gap: .4rem; }
+      #modSheet #rsSlowRow .v109-slow { min-height: 40px; flex: none; }
+      #rsRulesSave { width: 100%; min-height: 44px; margin-top: .5rem; }
+      #modSheet .v109-ta { min-height: 64px; }
+      #modSheet .v111-tray-body { padding-bottom: .6rem; }
+
+      /* ---------- §2/§5 CONTROL CENTER MENU — compact rows, all 8 options fit without scrolling ---------- */
+      #sideMenu.v110-menu { padding: .4rem; min-width: 12rem; }
+      #sideMenu.v110-menu .v110-menu-head { padding: .35rem .6rem .45rem; font-size: .78rem; }
+      #sideMenu.v110-menu button { padding: .5rem .6rem; font-size: .88rem; min-height: 40px; }
+
     </style>
   </head>
   <body>
@@ -3674,6 +3819,16 @@
           <h3>Room Moderation</h3>
           <p class="bal-line">Host-only controls for this room.</p>
           <div class="v111-tray-body" id="modSheetBody">
+            <div class="v116-mod-nav" id="modNavRow" role="tablist" aria-label="Moderation sections">
+              <button type="button" data-sec="modSecGuests">Guests</button>
+              <button type="button" data-sec="modSecRules">Rules</button>
+              <button type="button" data-sec="modSecInvite">Invite</button>
+              <button type="button" data-sec="modSecSlow">Slow</button>
+              <button type="button" data-sec="modSecAdmins">Admins</button>
+              <button type="button" data-sec="modSecRoles">Roles</button>
+              <button type="button" data-sec="modSecHist">History</button>
+              <button type="button" data-sec="modSecReports">Reports</button>
+            </div>
             <div class="v111-mod-sec" id="modSecGuests">
               <b class="v111-mod-h">👥 A. Guest Management</b>
               <div class="v109-now">Mute, kick, block or make admin — use the buttons on each guest below.</div>
@@ -3778,6 +3933,7 @@
             <button class="btn-cam" id="musicPrevBtn" type="button">⏮ Prev</button>
             <button class="btn-cam" id="musicPlayPauseBtn" type="button">▶ Play</button>
             <button class="btn-cam" id="musicNextBtn" type="button">Next ⏭</button>
+            <button class="btn-cam" id="stopMusicBtn" type="button" disabled>■ Stop</button>
           </div>
           <p class="bal-line" id="musicNow" style="display:none"></p>
           <div class="gift-grid" id="musicGrid"></div>
@@ -3790,7 +3946,6 @@
           <input type="file" id="musicUploadFile" accept="audio/*" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" />
           <input type="file" id="galleryMusicFile" accept="audio/*" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" />
           <input type="file" id="musicFolderFile" webkitdirectory style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" />
-          <button class="btn-cam" id="stopMusicBtn" type="button" style="display:none">Stop music</button>
           </div>
         </div>
 
@@ -4190,7 +4345,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v115"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v116"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -5150,7 +5305,7 @@
             g.appendChild(b);
           });
         }
-        $("stopMusicBtn").style.display = musicOn ? "" : "none";
+        var sm = $("stopMusicBtn"); if (sm) sm.disabled = !musicOn; // V116: Stop hamesha transport row mein nazar aaye — baj na raha ho to disabled (pehle display:none se gayab ho jata tha)
         var mn = $("musicNow"); // v29: gallery gaane ka naam
         if (mn) { mn.style.display = musicOn ? "" : "none"; if (musicOn) mn.textContent = "Now playing: " + musicName; }
         var pp = $("musicPlayPauseBtn"); if (pp) pp.textContent = musicOn ? "⏸ Pause" : "▶ Play"; // V109
@@ -5507,6 +5662,8 @@
         if (document.body) document.body.style.overflow = "hidden";
         var rv = $("roomView"); if (rv) rv.style.overflow = "hidden";
         s.classList.add("open");
+        var nav = $("modNavRow"); // V116: section nav — chip dabayein to us section par jump (scrolling kam karein)
+        if (nav && !nav._v116wired) { nav._v116wired = true; nav.addEventListener("click", function(ev){ var b = ev.target.closest ? ev.target.closest("button[data-sec]") : null; if (!b) return; var el = $(b.getAttribute("data-sec")); if (el && el.scrollIntoView) el.scrollIntoView({ block: "start" }); }); }
         if (section) { // V114: shortcut se seedha us section par scroll karein
           var map = { guests: "modSecGuests", slow: "modSecSlow", hist: "modSecHist", admins: "modSecAdmins", reports: "modSecReports" };
           var id = map[section] || null;
@@ -5550,6 +5707,8 @@
           row.appendChild(btns);
           list.appendChild(row);
         });
+        var gh = document.querySelector("#modSecGuests .v111-mod-h"); // V116: guest count heading mein (kitne seated hain, ek nazar mein)
+        if (gh) gh.innerHTML = "👥 A. Guest Management <span class=\"v116-count\">" + seats.length + " seated</span>";
       }
       function renderModRequests(){ // V114: pending join requests — admin ke liye sirf dekhne ke liye (approve/reject host-only hai)
         var el = $("modReqList"); if (!el) return;
@@ -7542,7 +7701,7 @@
       $("modInviteBtn").addEventListener("click", function(){ closeModSheet(); openRoomSettings(); }); // V111: invitation mode — Room Settings mein badlein
       $("sideMenuCam").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); if (!room || !room.isHost) { toast("Only the host can change the camera."); return; } setHostCam(!hostCamOn); toast(hostCamOn ? "Camera on." : "Camera off."); syncSideMenu(); }); // v69: menu se host ka camera on/off
       document.addEventListener("click", function(ev){ var m = $("sideMenu"); if (!m || !m.classList.contains("open")) return; var b = $("sideMenuBtn"); if (m.contains(ev.target) || (b && b.contains(ev.target))) return; m.classList.remove("open"); }); // v62: bahar tap karo to menu band
-      $("stopMusicBtn").addEventListener("click", function(){ stopMusic(); $("musicTray").classList.remove("open"); }); // v24
+      $("stopMusicBtn").addEventListener("click", function(){ if (!musicOn) { toast("No music playing."); return; } stopMusic(); $("musicTray").classList.remove("open"); }); // V116: Stop transport row mein — baj na raha ho to toast, tray band na ho
       $("galleryMusicBtn").addEventListener("click", function(){ $("galleryMusicFile").click(); }); // v29: apni gallery se gaana
       $("galleryMusicFile").addEventListener("change", function(){ // v29: apni gallery se gaana (v59: ek se zyada bhi chun sakte hain)
         var files = this.files || []; if (!files.length) return;
@@ -11327,7 +11486,7 @@
               closeUserProfile(); toast(t.name + " removed from the seat.");
             });
           }
-          addBtn("Kick", "", function(){ // simple kick — seat se ya room se nikaale
+          addBtn("Kick Out", "", function(){ // V116: brief ka naam "Kick Out" (pehle "Kick") — wahi emit, wahi kaam
             if (t.guestId && socket && currentRoomId) socket.emit("guest kick", { room: currentRoomId, guestId: t.guestId });
             else if (socket && currentRoomId) socket.emit("kick viewer", { room: currentRoomId, target: t.name });
             closeUserProfile(); toast("Kicked " + t.name);
@@ -11349,13 +11508,9 @@
             });
           }
           } // v36: else (host target nahi) band
-        } else { // viewer — profile dekhe + follow/report kare (V114: yehi actions #ppPrimary mein bhi seedha nazar aate hain)
+        } else { // viewer — Manage mein SIRF Report (V116 brief: guest→host Manage = Report only; Follow primary button hai, #ppPrimary mein seedha nazar aata hai)
           hasActions = true;
           manageBtn.style.display = "";
-          addBtn("Follow", "", function(){
-            fetch("/api/follow", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), to: t.name }) })
-              .then(function(r){ return r.json(); }).then(function(d){ if (d && d.ok) { toast("Following " + t.name); closeUserProfile(); } });
-          });
           addBtn("Report", "", function(){ // v34: report purani sheet se
             v114OpenReport(t.name, t.displayName || t.name);
           });
