@@ -1874,6 +1874,269 @@
       .v111-mod-guest .v111-btn-row .btn-cam { font-size: .8rem; }
       #modSheet .v109-mod-row { border-bottom-color: rgba(255,255,255,.08); }
       #rsRulesSave { margin-top: .45rem; min-height: 2.6rem; }
+
+      /* ================= V112: Complete Audio Room Premium Redesign 4.0 — one luxury design system ================= */
+      /* Tokens: deep black, royal purple, premium gold, neon-blue accents. */
+      #roomView { --v112-gold: #ffd700; --v112-gold-2: #f6d365; --v112-gold-3: #b8860b; --v112-purple: #a855f7; --v112-purple-2: #7a4fd0; --v112-neon: #38bdf8; --v112-neon-2: #22d3ee; --v112-ink: #f4f1ff; --v112-mut: #c9c3e0; }
+
+      /* ---------- §0 STACKING FIX — menu-behind-seats bug (proven by elementFromPoint probes on V111) ----------
+         Root cause: #guestTiles is a FLEX ITEM of #roomScroll (audio mode: #roomScroll is display:flex)
+         and the base .guest-tiles rule gives it z-index:5 — flex items with z-index != auto form a
+         stacking context even when position is static. So the whole seat grid is a z-5 context painting
+         above .room-bottom (z-index:3), whose subtree holds the Control Center menu (z-11, trapped
+         inside the z-3 context). Threshold proven live: room-bottom z-4 still loses, z-5 ties (DOM order
+         wins), z-6+ wins outright. Tile transform is NOT the cause (removing it did not fix it).
+         Fix: room-bottom z-20 (above grid 5, below trays 30); menu z-60 inside it; guestMusicTapBtn
+         z-25 (it sits at bottom:132px inside the room-bottom box region — with room-bottom at 20 it
+         would otherwise become unclickable under the bottom area). Trays (z-30), PK modals (z-50)
+         and tileMenu (fixed, z-61) stay above, as audited. */
+      #roomView.audio-mode .room-bottom, #roomView.room-multi .room-bottom { z-index: 20; }
+      #roomView #sideMenu { z-index: 60; }
+      #roomView #guestMusicTapBtn { z-index: 25; }
+
+      /* ---------- §0b GO LIVE FIX — BACKGROUND gallery cut off by the sticky Go Live button ----------
+         The sticky CTA is ~73px tall; the old 5.5rem (88px) bottom padding left the last rows of the
+         background gallery with almost no clearance above the button at first view. 12rem guarantees
+         the whole gallery (and the sections after it) can scroll fully above the CTA. */
+      #screen-golive { padding-bottom: 12rem; }
+
+      /* ---------- §1 AMBIENT BACKGROUND — slow drifting aurora orbs (transform/opacity only, mobile-cheap) ---------- */
+      #roomView.audio-mode .bg-shade { background: linear-gradient(to bottom, rgba(5,2,14,.72) 0%, rgba(5,2,14,.10) 26%, rgba(5,2,14,.06) 55%, rgba(5,2,14,.88) 100%); }
+      #roomView.audio-mode .bg-shade::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(38% 30% at 12% 8%, rgba(168,85,247,.34), transparent 70%), radial-gradient(30% 26% at 88% 20%, rgba(56,189,248,.22), transparent 70%), radial-gradient(46% 34% at 50% 96%, rgba(255,215,0,.13), transparent 70%); animation: v112Orb 16s ease-in-out infinite alternate; }
+      #roomView.audio-mode .bg-shade::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(26% 22% at 78% 62%, rgba(236,72,153,.14), transparent 70%), radial-gradient(30% 24% at 18% 68%, rgba(122,79,208,.20), transparent 70%); animation: v112Orb 21s ease-in-out infinite alternate-reverse; }
+      @keyframes v112Orb { from { transform: translate3d(0,0,0) scale(1); opacity: .9; } to { transform: translate3d(2%,-1.5%,0) scale(1.06); opacity: 1; } }
+      @keyframes v112Spin { to { transform: rotate(360deg); } }
+      @keyframes v112PulseGold { 0%, 100% { box-shadow: 0 0 0 2px rgba(255,215,0,.25), 0 0 14px rgba(255,215,0,.28); } 50% { box-shadow: 0 0 0 3px rgba(255,215,0,.5), 0 0 26px rgba(255,215,0,.5); } }
+      @keyframes v112Plus { 0%, 100% { transform: scale(1); opacity: .8; } 50% { transform: scale(1.22); opacity: 1; } }
+      @keyframes v112Crown { 0% { transform: scale(.6) rotate(-8deg); opacity: 0; } 60% { transform: scale(1.15) rotate(4deg); opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+
+      /* ---------- §2 TOP HEADER — premium glass pills, gold accents ---------- */
+      #roomView.audio-mode .room-info-head { background: linear-gradient(135deg, rgba(29,17,54,.85), rgba(13,10,24,.8)); border: 1px solid rgba(255,215,0,.4); box-shadow: 0 6px 22px rgba(0,0,0,.5), 0 0 16px rgba(255,215,0,.12); }
+      #roomView.audio-mode .rih-title { color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+      #roomView.audio-mode .rih-id { color: rgba(255,255,255,.75); }
+      #roomView.audio-mode .rih-bolt { background: linear-gradient(135deg,#f6d365,#b8860b); color: #1a0f00; box-shadow: 0 0 14px rgba(255,176,32,.65); }
+      #roomView.audio-mode .host-pill { background: linear-gradient(135deg, rgba(29,17,54,.85), rgba(13,10,24,.8)); border: 1px solid rgba(192,132,252,.4); box-shadow: 0 6px 20px rgba(0,0,0,.45); }
+      #roomView.audio-mode .host-pill .avatar { border: 2px solid rgba(255,215,0,.7); box-shadow: 0 0 10px rgba(255,215,0,.35); }
+      #roomView.audio-mode .host-pill .hn { color: #fff; font-weight: 800; }
+      #roomView.audio-mode .host-pill .hf { color: rgba(255,255,255,.72); }
+      #roomView.audio-mode .follow-btn { background: linear-gradient(135deg,#f6d365,#b8860b); color: #1a0f00; border: none; font-weight: 800; box-shadow: 0 4px 16px rgba(255,215,0,.35); }
+      #roomView.audio-mode .follow-btn.following { background: rgba(255,255,255,.14); color: #ffd700; border: 1px solid rgba(255,215,0,.55); box-shadow: none; }
+      #roomView.audio-mode .room-viewers, #roomView.audio-mode .room-likes, #roomView.audio-mode .close-btn { background: linear-gradient(135deg, rgba(29,17,54,.85), rgba(13,10,24,.8)); border: 1px solid rgba(255,255,255,.18); }
+      #roomView.audio-mode .room-likes svg { color: #ff5c8a; }
+      #roomView.audio-mode .live-timer { background: linear-gradient(135deg, rgba(29,17,54,.85), rgba(13,10,24,.8)); border: 1px solid rgba(255,215,0,.35); box-shadow: 0 4px 16px rgba(0,0,0,.4); }
+      #roomView.audio-mode .viewer-live-badge { background: linear-gradient(135deg, rgba(220,38,38,.85), rgba(147,51,234,.85)); border: 1px solid rgba(255,255,255,.25); box-shadow: 0 4px 16px rgba(0,0,0,.4); }
+      #roomView.audio-mode .leave-menu { background: linear-gradient(180deg,#1d1136,#0d0a18); border: 1px solid rgba(255,215,0,.35); box-shadow: 0 12px 30px rgba(0,0,0,.55); }
+      #roomView.audio-mode .leave-menu button { color: #fff; }
+      #roomView.audio-mode .leave-menu button:active { background: rgba(168,85,247,.22); }
+
+      /* ---------- §3 HOST PROFILE — the visual focus: bigger avatar, animated VIP ring, gold glow ---------- */
+      #roomView.audio-mode #audioHostCircle .ah-av { width: 5.4rem; height: 5.4rem; font-size: 2.2rem; position: relative; z-index: 1; box-shadow: 0 0 0 3px rgba(192,132,252,.25), 0 0 34px rgba(192,132,252,.6); }
+      #roomView.audio-mode #audioHostCircle .ah-frame::before { content: ""; position: absolute; inset: -11px; border-radius: 50%; background: conic-gradient(from 0deg,#ffd700,#c084fc,#38bdf8,#ec4899,#ffd700); animation: v112Spin 7s linear infinite; }
+      #roomView.audio-mode #audioHostCircle.speaking .ah-frame::before { animation-duration: 2.5s; }
+      #roomView.audio-mode #audioHostCircle .ah-name { font-size: 1.1rem; font-weight: 800; letter-spacing: .01em; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.7); }
+      #roomView.audio-mode #audioHostCircle .ah-badge { background: linear-gradient(135deg,#f6d365,#b8860b); box-shadow: 0 2px 10px rgba(255,215,0,.45); }
+      #roomView.audio-mode #audioHostCircle .ah-live { background: rgba(220,38,38,.85); color: #fff; border-radius: 999px; padding: .1rem .55rem; font-size: .68rem; font-weight: 800; letter-spacing: .06em; display: inline-block; margin-top: .3rem; box-shadow: 0 0 12px rgba(255,59,48,.5); }
+      #roomView.audio-mode #audioHostCircle .ah-geq { background: rgba(12,8,24,.9); border: 1px solid rgba(255,215,0,.5); }
+      #roomView.audio-mode #audioHostCircle .ah-mic { box-shadow: 0 2px 10px rgba(0,0,0,.6), 0 0 10px rgba(220,38,38,.5); }
+
+      /* ---------- §4 EIGHT PREMIUM SEAT CARDS — gradient gold/purple borders, glowing empty seats ---------- */
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile { background: linear-gradient(#17102a,#17102a) padding-box, linear-gradient(135deg, rgba(255,215,0,.65), rgba(168,85,247,.5) 55%, rgba(56,189,248,.5)) border-box; border: 1.5px solid transparent; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.empty { background: rgba(255,255,255,.06); border: 1.5px dashed rgba(255,215,0,.55); box-shadow: inset 0 0 18px rgba(255,215,0,.08), 0 4px 14px rgba(0,0,0,.35); }
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.empty .seat-chair { color: rgba(255,215,0,.95); text-shadow: 0 0 12px rgba(255,215,0,.6); }
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.empty .seat-chair svg { animation: v112Plus 2.2s ease-in-out infinite; }
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.speaking { border-color: rgba(255,215,0,.9); animation: v112PulseGold 1.4s ease-in-out infinite; }
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.audio .gavatar { border: 2px solid rgba(255,215,0,.75); box-shadow: 0 0 14px rgba(255,215,0,.35), 0 0 12px rgba(0,0,0,.4); }
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile .gname { color: #fff; font-weight: 700; text-shadow: 0 1px 4px rgba(0,0,0,.8); }
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile .gmute { background: #dc2626; border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.5), 0 0 8px rgba(220,38,38,.5); }
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile .gadmin { box-shadow: 0 2px 8px rgba(255,215,0,.4); }
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile .geq { border-color: rgba(255,215,0,.4); }
+
+      /* ---------- §5 CHAT + GIFTS — elegant floating glass bubbles, gold gift messages ---------- */
+      #roomView.audio-mode .chat-msg { background: linear-gradient(135deg, rgba(29,17,54,.78), rgba(13,10,24,.72)); border: 1px solid rgba(192,132,252,.28); box-shadow: 0 2px 12px rgba(0,0,0,.35); color: #f4f1ff; }
+      #roomView.audio-mode .chat-msg .who { color: #ffd700; }
+      #roomView.audio-mode .chat-msg.mine { background: linear-gradient(135deg, rgba(168,85,247,.55), rgba(122,79,208,.45)); border-color: rgba(192,132,252,.6); }
+      #roomView.audio-mode .chat-msg.gift-msg { background: linear-gradient(135deg, rgba(217,147,13,.5), rgba(184,134,11,.4)); border-color: rgba(255,215,0,.6); box-shadow: 0 2px 14px rgba(255,215,0,.25); }
+      #roomView.audio-mode .chat-msg.join-msg { background: rgba(12,8,24,.55); border: 1px solid rgba(255,255,255,.12); color: rgba(255,255,255,.85); }
+      #roomView.audio-mode .chat-input { background: linear-gradient(135deg, rgba(29,17,54,.85), rgba(13,10,24,.8)); border: 1px solid rgba(192,132,252,.35); box-shadow: 0 4px 16px rgba(0,0,0,.4); }
+      #roomView.audio-mode .chat-input button { background: linear-gradient(135deg,#f6d365,#b8860b); color: #1a0f00; border-radius: 999px; padding: .45rem .85rem; margin-right: .3rem; box-shadow: 0 2px 10px rgba(255,215,0,.35); }
+      #roomView.audio-mode .chat-input button:active { transform: scale(.95); }
+      #roomView.audio-mode #likeBtn .cnt { color: #ffd700; font-weight: 800; }
+      #roomView.audio-mode #giftBurst .inner { text-shadow: 0 0 18px rgba(255,215,0,.7); }
+      #roomView #giftFxInner { color: #ffd700; text-shadow: 0 0 22px rgba(255,215,0,.8); }
+      #roomView #vipEntryInner { color: #ffd700; text-shadow: 0 0 22px rgba(255,215,0,.8); }
+
+      /* ---------- §6 BOTTOM CONTROLS — same V111 geometry, premium glass + gold ---------- */
+      #v111CtrlRow .round-btn { background: linear-gradient(135deg, rgba(29,17,54,.85), rgba(13,10,24,.8)); border: 1px solid rgba(192,132,252,.4); box-shadow: 0 6px 18px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12); color: #fff; transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
+      #v111CtrlRow .round-btn:active { transform: scale(.92); border-color: rgba(255,215,0,.7); box-shadow: 0 0 16px rgba(255,215,0,.35); }
+      #v111CtrlRow #roomPanelBtn { border-color: rgba(56,189,248,.6); color: #7dd3fc; box-shadow: 0 6px 18px rgba(0,0,0,.45), 0 0 12px rgba(56,189,248,.2); }
+      #v111CtrlRow #gamesBtn { border-color: rgba(255,215,0,.5); color: #ffd700; }
+      #roomView.audio-mode #viewerActions .round-btn { background: linear-gradient(135deg, rgba(29,17,54,.85), rgba(13,10,24,.8)); border: 1px solid rgba(255,255,255,.18); box-shadow: 0 4px 14px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.1); }
+      #roomView.audio-mode #viewerActions .round-btn:active { transform: scale(.92); border-color: rgba(255,215,0,.6); }
+      #roomView.audio-mode #giftBtn { border-color: rgba(255,215,0,.55) !important; color: #ffd700; }
+      #roomView.audio-mode #likeBtn svg { color: #ff5c8a; filter: drop-shadow(0 0 6px rgba(255,92,138,.6)); }
+      #roomView.audio-mode #hostActions .btn-cam { border-color: rgba(255,215,0,.5); }
+
+      /* ---------- §7 CONTROL CENTER MENU — gold header, premium rows ---------- */
+      #sideMenu.v110-menu { box-shadow: 0 16px 40px rgba(0,0,0,.65), 0 0 0 1px rgba(255,215,0,.12), 0 0 24px rgba(168,85,247,.25); }
+      #sideMenu.v110-menu button:hover { background: linear-gradient(90deg, rgba(168,85,247,.28), rgba(255,215,0,.1)); }
+      #sideMenu.v110-menu button span:first-child { color: #ffd700; }
+      #sideMenu.v110-menu .v110-menu-head { color: #ffd700; text-shadow: 0 0 10px rgba(255,215,0,.4); }
+
+      /* ---------- §8 ALL IN-ROOM TRAYS — one dark premium system (incl. Settings/Info/Panel, which were white) ---------- */
+      #roomView .gift-tray { background: linear-gradient(180deg,#1d1136,#0d0a18); color: #fff; border-top: 1px solid rgba(255,215,0,.45); border-radius: 22px 22px 0 0; box-shadow: 0 -12px 40px rgba(0,0,0,.6); }
+      #roomView .gift-tray h3 { color: #ffd700; letter-spacing: .02em; text-shadow: 0 0 12px rgba(255,215,0,.25); }
+      #roomView .gift-tray .bal-line { color: #c9c3e0; }
+      #roomView .gift-tray .tray-x { color: #ffd700; border: 1px solid rgba(255,215,0,.5); background: rgba(255,215,0,.1); box-shadow: 0 0 10px rgba(255,215,0,.2); }
+      #roomView .gift-tray .tray-x:active { transform: scale(.92); }
+      /* Room Settings — was WHITE (#fff cards); now dark premium, same system as every other tray */
+      #roomView #roomSettingsTray { background: linear-gradient(180deg,#1d1136,#0d0a18); color: #fff; }
+      #roomView #roomSettingsTray h3 { color: #ffd700; }
+      #roomView #roomSettingsTray .rs-label { color: rgba(255,215,0,.85); }
+      #roomView #roomSettingsTray .rs-card { background: linear-gradient(160deg, rgba(255,255,255,.09), rgba(255,255,255,.03)); border: 2px solid rgba(192,132,252,.35); color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+      #roomView #roomSettingsTray .rs-card b { color: #fff; }
+      #roomView #roomSettingsTray .rs-card span { color: #c9c3e0; }
+      #roomView #roomSettingsTray .rs-card.sel { border-color: #ffd700; background: linear-gradient(160deg, rgba(255,215,0,.16), rgba(168,85,247,.14)); box-shadow: 0 0 16px rgba(255,215,0,.25); }
+      #roomView #roomSettingsTray .rs-card.sel .rs-check { background: linear-gradient(135deg,#f6d365,#b8860b); color: #1a0f00; }
+      #roomView #roomSettingsTray .rs-row { background: linear-gradient(160deg, rgba(255,255,255,.09), rgba(255,255,255,.03)); border: 2px solid rgba(192,132,252,.35); color: #fff; }
+      #roomView #roomSettingsTray .rs-row b { color: #fff; }
+      #roomView #roomSettingsTray .rs-row .rs-hint { color: #c9c3e0; }
+      #roomView #roomSettingsTray .rs-switch { background: rgba(255,255,255,.25); }
+      #roomView #roomSettingsTray .rs-switch.on { background: linear-gradient(135deg,#f6d365,#b8860b); box-shadow: 0 0 12px rgba(255,215,0,.4); }
+      #roomView #roomSettingsTray .rs-req-row { background: rgba(168,85,247,.14); border: 1px solid rgba(192,132,252,.4); }
+      #roomView #roomSettingsTray .rs-req-row .wname { color: #fff; }
+      #roomView #roomSettingsTray .rs-seat-btn { border: 1px solid rgba(255,215,0,.6); background: rgba(0,0,0,.3); color: #ffd700; }
+      #roomView #roomSettingsTray .rs-seat-btn.wanted { background: linear-gradient(135deg,#f6d365,#b8860b); color: #1a0f00; border-color: transparent; }
+      #roomView #roomSettingsTray .rs-reject { border: 1px solid rgba(252,165,165,.6); background: rgba(220,38,38,.18); color: #fca5a5; }
+      /* Room Info tray — was light surface; now dark premium */
+      #roomView #roomInfoTray { background: linear-gradient(180deg,#1d1136,#0d0a18); color: #fff; }
+      #roomView #roomInfoTray .rit-title-row, #roomView #roomInfoTray .rit-id-row { color: #fff; }
+      #roomView #roomInfoTray .rit-tag { background: rgba(255,215,0,.16); color: #ffd700; border: 1px solid rgba(255,215,0,.4); }
+      #roomView #roomInfoTray .rit-rows { border-top-color: rgba(255,255,255,.14); }
+      #roomView #roomInfoTray .rit-row { color: #fff; }
+      #roomView #roomInfoTray .rit-row .rit-val { color: #c9c3e0; }
+      #roomView #roomInfoTray .rit-row .rit-val #ritLevel { color: #ffd700; }
+      #roomView #roomInfoTray .rit-boost:not(.boosted) { background: linear-gradient(135deg,#f6d365,#b8860b); color: #1a0f00; box-shadow: 0 6px 18px rgba(255,215,0,.35); }
+      #roomView #roomInfoTray #ritFollowBtn { background: linear-gradient(135deg,#f6d365,#b8860b); color: #1a0f00; box-shadow: 0 6px 18px rgba(255,215,0,.35); }
+      #roomView #roomInfoTray #ritShareBtn { background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.25); }
+      #roomView #roomInfoTray .rit-dp { border: 2px solid rgba(255,215,0,.6); box-shadow: 0 0 12px rgba(255,215,0,.3); }
+      #roomView #roomInfoTray #ritChangeDp, #roomView #roomInfoTray #ritEditTitle, #roomView #roomInfoTray #ritCopyId { color: #ffd700; }
+      /* Host panel (Viewers/Guest/Gifts/Stats) — was light surface; now dark premium */
+      #roomView #roomPanel { background: linear-gradient(180deg,#1d1136,#0d0a18); color: #fff; }
+      #roomView #roomPanel .rp-head { border-bottom-color: rgba(255,255,255,.14); }
+      #roomView #roomPanel .rp-tab { color: #9d94c4; }
+      #roomView #roomPanel .rp-tab.active { color: #ffd700; }
+      #roomView #roomPanel .rp-tab.active::after { background: linear-gradient(90deg,#f6d365,#b8860b); box-shadow: 0 0 8px rgba(255,215,0,.5); }
+      #roomView #roomPanel .rp-icon-btn { color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); }
+      #roomView #roomPanel .rp-pill { background: rgba(255,255,255,.09); color: #c9c3e0; }
+      #roomView #roomPanel .rp-pill.active { background: linear-gradient(135deg,#f6d365,#b8860b); color: #1a0f00; }
+      #roomView #roomPanel .rp-sec-title { color: #ffd700; }
+      #roomView #roomPanel .wname { color: #fff; }
+      #roomView #roomPanel .wlevel { color: #ffd700; background: rgba(255,215,0,.14); border-color: rgba(255,215,0,.4); }
+      /* Viewers tray rows */
+      #roomView #viewersTrayList .wname, #roomView #roomPanelViewers .wname { color: #fff; }
+      #roomView #viewersTrayList .wlevel, #roomView #roomPanelViewers .wlevel { color: #ffd700; background: rgba(255,215,0,.14); border-color: rgba(255,215,0,.4); }
+
+      /* ---------- §9 PREMIUM BACKGROUND GALLERY — gold/purple chips, glowing preview, gold Apply ---------- */
+      #roomView #themeTray .v107-tp-cat { background: rgba(255,255,255,.08); border: 1px solid rgba(192,132,252,.35); color: #fff; }
+      #roomView #themeTray .v107-tp-cat.on { background: linear-gradient(135deg,#f6d365,#b8860b); border-color: transparent; color: #1a0f00; font-weight: 800; box-shadow: 0 4px 14px rgba(255,215,0,.35); }
+      #roomView #themeTray .v107-tp-big { border: 2px solid rgba(255,215,0,.65); box-shadow: 0 0 22px rgba(255,215,0,.22), 0 8px 22px rgba(0,0,0,.45); }
+      #roomView #themeTray .v107-tp-apply { background: linear-gradient(135deg,#f6d365,#b8860b); color: #1a0f00; font-weight: 800; box-shadow: 0 6px 18px rgba(255,215,0,.4); }
+      #roomView #themeTray .v107-tp-apply:disabled { box-shadow: none; }
+      #roomView #themeTray .theme-pick { border-radius: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+      #roomView #themeTray .theme-pick.on { border-color: #ffd700; box-shadow: 0 0 0 2px rgba(255,215,0,.5), 0 0 16px rgba(255,215,0,.35); }
+      #roomView #themeTray .v107-tp-meta { color: #c9c3e0; }
+      #roomView #themeTray .v107-tp-status { color: #ffd700; }
+      /* Go Live background picker — same premium treatment */
+      #screen-golive #themePick .theme-pick.on { border-color: #ffd700; box-shadow: 0 0 0 2px rgba(255,215,0,.5), 0 0 14px rgba(255,215,0,.3); }
+      #screen-golive #goLiveBgField { border-color: rgba(255,215,0,.35); box-shadow: 0 4px 18px rgba(0,0,0,.08); }
+
+      /* ---------- §10 GIFT TRAY — premium gift cards ---------- */
+      #roomView #giftTray .gift { background: linear-gradient(160deg, rgba(255,255,255,.1), rgba(255,255,255,.03)); border: 1px solid rgba(192,132,252,.4); color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.35); transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
+      #roomView #giftTray .gift:active { transform: scale(.95); border-color: rgba(255,215,0,.7); box-shadow: 0 0 16px rgba(255,215,0,.3); }
+      #roomView #giftTray .gift .gname { color: #fff; }
+      #roomView #giftTray .gift .gcost { color: #ffd700; }
+      #roomView #giftTray .bal-line b { color: #ffd700; }
+
+      /* ---------- §11 MUSIC — integrated premium player ---------- */
+      #roomView #musicTray .music-cats button { background: rgba(255,255,255,.08); border: 1px solid rgba(192,132,252,.35); color: #fff; }
+      #roomView #musicTray .music-cats button.sel { background: linear-gradient(135deg,#f6d365,#b8860b); border-color: transparent; color: #1a0f00; font-weight: 800; box-shadow: 0 4px 14px rgba(255,215,0,.35); }
+      #roomView #musicTray #musicTrackInfo .mstate { color: #ffd700; font-weight: 700; }
+      #roomView #musicTray #musicNow { color: #c9c3e0; }
+      #roomView #musicTray .v111-transport #musicPlayPauseBtn { background: linear-gradient(135deg,#f6d365,#b8860b); border-color: transparent; color: #1a0f00; font-weight: 800; box-shadow: 0 6px 18px rgba(255,215,0,.4); }
+      #roomView #musicTray .v111-transport #musicPrevBtn, #roomView #musicTray .v111-transport #musicNextBtn { background: linear-gradient(160deg, rgba(255,255,255,.12), rgba(255,255,255,.04)); border: 1px solid rgba(192,132,252,.45); color: #fff; }
+      #roomView #musicTray #musicGrid .gift { background: linear-gradient(160deg, rgba(255,255,255,.1), rgba(255,255,255,.03)); border: 1px solid rgba(192,132,252,.4); color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+      #roomView #musicTray #musicGrid .gift:active { transform: scale(.95); border-color: rgba(255,215,0,.7); }
+      #roomView #musicTray #musicGrid .gift .gname { color: #fff; }
+      #roomView #musicTray .v111-vol input[type="range"] { accent-color: #ffd700; }
+      #roomView #musicTray .v111-uploads .btn-cam { background: linear-gradient(160deg, rgba(255,255,255,.1), rgba(255,255,255,.04)); border: 1px solid rgba(56,189,248,.45); color: #fff; }
+      #roomView #musicTray #stopMusicBtn { border-color: rgba(252,165,165,.6); color: #fca5a5; }
+
+      /* ---------- §12 PK BATTLE — premium VS interface: gold vs neon-blue ---------- */
+      #roomView #pkBar { background: linear-gradient(160deg, rgba(29,17,54,.94), rgba(13,10,24,.95)); border: 1px solid rgba(255,215,0,.45); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.55), 0 0 20px rgba(168,85,247,.25); }
+      #roomView #pkBar .pk-side:first-child { color: #ffd700; }
+      #roomView #pkBar .pk-side.right { color: #7dd3fc; }
+      #roomView #pkBar .pk-ava { border: 2px solid rgba(255,215,0,.7); background: linear-gradient(135deg,#7a4fd0,#1c1a2e); color: #fff; box-shadow: 0 0 10px rgba(255,215,0,.3); }
+      #roomView #pkBar .pk-side.right .pk-ava { border-color: rgba(56,189,248,.8); box-shadow: 0 0 10px rgba(56,189,248,.35); }
+      #roomView #pkBar #pkScoreA, #roomView #pkBar #pkScoreB { font-size: 1.15rem; font-weight: 800; }
+      #roomView #pkBar #pkTimer { background: rgba(0,0,0,.4); border: 1px solid rgba(255,215,0,.5); border-radius: 999px; padding: .1rem .55rem; color: #ffd700; font-weight: 800; }
+      #roomView #pkBar #pkStatus { color: #f0abfc; }
+      #roomView #pkBar #pkBarSub { color: #c9c3e0; }
+      #roomView #pkBar .pk-track { background: linear-gradient(90deg, rgba(255,215,0,.35), rgba(56,189,248,.35)); height: 10px; box-shadow: inset 0 1px 3px rgba(0,0,0,.5); }
+      #roomView #pkBar .pk-fill { background: linear-gradient(90deg,#ffd700,#f6d365); box-shadow: 0 0 10px rgba(255,215,0,.6); }
+      #roomView #pkTray #pkSearch { background: rgba(0,0,0,.35); border: 1px solid rgba(192,132,252,.4); color: #fff; border-radius: 999px; }
+      #roomView #pkTray #pkSearch::placeholder { color: rgba(255,255,255,.55); }
+      #roomView #pkTray #pkSearch:focus { border-color: rgba(255,215,0,.7); outline: none; box-shadow: 0 0 0 2px rgba(255,215,0,.2); }
+      #roomView #pkTray .pk-row-item { background: linear-gradient(160deg, rgba(255,255,255,.08), rgba(255,255,255,.03)); border: 1px solid rgba(192,132,252,.3); border-radius: 12px; padding: .55rem .6rem; margin-bottom: .45rem; }
+      #roomView #pkTray .pk-row-item .avatar { border: 2px solid rgba(255,215,0,.6); }
+      #roomView #pkInvite, #roomView #pkResult, #roomView #seatInvite { background: linear-gradient(180deg,#1d1136,#0d0a18); border: 1px solid rgba(255,215,0,.5); box-shadow: 0 18px 44px rgba(0,0,0,.65), 0 0 24px rgba(168,85,247,.3); }
+      #roomView #pkInvite h3, #roomView #pkResult h3, #roomView #seatInvite h3 { color: #ffd700; }
+      #roomView #pkResult .pk-crown { animation: v112Crown .7s ease both; filter: drop-shadow(0 0 14px rgba(255,215,0,.9)); }
+
+      /* ---------- §13 GAMES — premium cards, gold primary actions, gold poll bars ---------- */
+      #roomView #gamesTray .v109-sec { background: linear-gradient(160deg, rgba(255,255,255,.08), rgba(255,255,255,.03)); border: 1px solid rgba(255,215,0,.35); box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+      #roomView #gamesTray .v109-sec > b { color: #ffd700; text-shadow: 0 0 10px rgba(255,215,0,.25); }
+      #roomView #gamesTray #todStartBtn, #roomView #gamesTray #quizStartBtn, #roomView #gamesTray #pollCreateBtn { background: linear-gradient(135deg,#f6d365,#b8860b); border-color: transparent; color: #1a0f00; font-weight: 800; box-shadow: 0 4px 14px rgba(255,215,0,.35); }
+      #roomView #gamesTray .v109-now { color: #c9c3e0; }
+      #roomView #gamesTray #quizOpts, #roomView #gamesTray #pollVoteRow { display: flex; flex-wrap: wrap; gap: .45rem; }
+      #roomView #gamesTray #quizOpts .btn-cam, #roomView #gamesTray #pollVoteRow .btn-cam { flex: 1 1 40%; }
+      #roomView #gamesTray .v109-bar { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.14); border-radius: 999px; overflow: hidden; }
+      #roomView #gamesTray .v109-bar-fill { background: linear-gradient(90deg,#f6d365,#ffd700); box-shadow: 0 0 8px rgba(255,215,0,.5); }
+      #roomView #gamesTray .v109-bar-lab { color: #f4f1ff; }
+      #roomView #gamesTray .v109-bar-row { margin-bottom: .4rem; }
+      #roomView #speakQueueTray .v109-now { color: #c9c3e0; }
+
+      /* ---------- §14 MODERATION — keep V111 geometry, deepen the premium finish ---------- */
+      #roomView #modSheet .v111-mod-sec { background: linear-gradient(160deg, rgba(255,255,255,.08), rgba(255,255,255,.03)); box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+      #roomView #modSheet .v111-mod-guest { background: rgba(0,0,0,.32); }
+      #roomView #modSheet .v111-mod-gname { color: #fff; }
+      #roomView #modSheet .v109-now { color: #c9c3e0; }
+
+      /* ---------- §15 BUTTONS + INPUTS — no more default browser controls in the room ---------- */
+      #roomView .btn-cam { background: linear-gradient(160deg, rgba(255,255,255,.12), rgba(255,255,255,.04)); border: 1px solid rgba(255,215,0,.45); color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.1); transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease, background .15s ease; }
+      #roomView .btn-cam:active { transform: scale(.96); }
+      #roomView .btn-cam.sel { background: linear-gradient(135deg,#f6d365,#b8860b); border-color: transparent; color: #1a0f00; font-weight: 800; box-shadow: 0 4px 16px rgba(255,215,0,.4); }
+      #roomView .btn-cam:disabled { opacity: .45; }
+      #roomView .v109-in, #roomView .v109-ta, #roomView .v109-sel { background: rgba(0,0,0,.35); border: 1px solid rgba(192,132,252,.4); color: #fff; }
+      #roomView .v109-in:focus, #roomView .v109-ta:focus, #roomView .v109-sel:focus { border-color: rgba(255,215,0,.7); outline: none; box-shadow: 0 0 0 2px rgba(255,215,0,.2); }
+      #roomView .v109-in::placeholder, #roomView .v109-ta::placeholder { color: rgba(255,255,255,.55); }
+      #roomView .tile-menu { background: rgba(5,2,14,.6); }
+      #roomView .tile-menu .tm-head { color: #ffd700; }
+
+      /* ---------- §16 RESPONSIVE + REDUCED MOTION ---------- */
+      @media (max-width: 380px) {
+        #roomView.audio-mode #audioHostCircle .ah-av { width: 4.6rem; height: 4.6rem; font-size: 1.9rem; }
+        #roomView.audio-mode #guestTiles { gap: 6px; }
+        #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.audio .gavatar { width: 2.9rem; height: 2.9rem; }
+        #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.audio .g-ring { width: 3.4rem; height: 3.4rem; }
+      }
+      @media (min-width: 768px) {
+        #roomView.audio-mode #audioHostCircle .ah-av { width: 6rem; height: 6rem; font-size: 2.4rem; }
+        #roomView .gift-tray { max-width: 480px; margin: 0 auto; left: 0; right: 0; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #roomView.audio-mode .bg-shade::before, #roomView.audio-mode .bg-shade::after, #roomView.audio-mode #audioHostCircle .ah-frame::before, #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.empty .seat-chair svg, #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.speaking { animation: none !important; }
+      }
+
     </style>
   </head>
   <body>
@@ -3853,7 +4116,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v111"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v112"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
