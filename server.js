@@ -5243,8 +5243,8 @@ io.on("connection", (sock) => {
   });
 
   // v31: Mute system — guest khud ko mute kare; host guest ko mute kare (guest khud unmute nahi kar sakta)
-  // ===== V118: Room reactions — floating emoji/stickers (server-side resolve + throttle; client-sent displayName kabhi trust nahi) =====
-  const REACT_OK = new Set(["❤️","😂","🔥","👏","🎉","😮","😍","⭐","🌹","🥇","👑","🎤","☕"]);
+  // ===== V121: Room reactions — floating emoji/stickers/effects (server-side resolve + throttle; client-sent displayName kabhi trust nahi) =====
+  const REACT_OK = new Set(["❤️","😂","🔥","👏","🎉","😮","😍","⭐","🌹","🥇","👑","🎤","☕","💋","💖","💘","💝","🎸","🎧","🤩","🫖","🍵","🧋","🍪","🍩","🎆","🎊","💓","🌟","✨","💥"]); // V121: 8 reactions + 17 stickers + 6 animated effects = 31
   sock.on("room reaction", (data) => {
     if (!data || typeof data !== "object") return;
     if (!joinedRoom || !liveRooms[joinedRoom]) return;

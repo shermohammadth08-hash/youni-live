@@ -2382,9 +2382,12 @@
       .v118-cfg-chips { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .4rem; }
       .v118-cfg-chip { font-size: .72rem; font-weight: 700; padding: .2rem .55rem; border-radius: 999px; border: 1px solid rgba(74,222,128,.5); background: rgba(34,197,94,.16); color: #bbf7d0; }
       .v118-cfg-chip.off { border-color: rgba(252,165,165,.5); background: rgba(220,38,38,.18); color: #fecaca; }
-      /* V118: floating reactions — halki CSS animation, pointer-events none, seat area ke andar */
-      @keyframes v118-react-float { 0% { transform: translate(-50%,0) scale(.8); opacity: 0; } 12% { opacity: 1; transform: translate(-50%,-14px) scale(1.15); } 100% { transform: translate(calc(-50% + var(--rx, 0px)),-78px) scale(1); opacity: 0; } }
-      .v118-reaction { position: absolute; z-index: 40; pointer-events: none; font-size: 1.7rem; line-height: 1; text-shadow: 0 2px 10px rgba(0,0,0,.6); animation: v118-react-float 2.6s ease-out forwards; }
+      /* V121: floating reactions — HOST profile ke upar, ~5 sec, halki CSS animation, pointer-events none.
+         V118 sender-seat anchoring khatam — har reaction host ki profile ke upar tairta hai. */
+      @keyframes v121-react-float { 0% { transform: translate(-50%,0) scale(.8); opacity: 0; } 8% { opacity: 1; transform: translate(-50%,-12px) scale(1.15); } 75% { opacity: 1; } 100% { transform: translate(calc(-50% + var(--rx, 0px)),-70px) scale(1); opacity: 0; } }
+      .v121-reaction { position: absolute; z-index: 40; pointer-events: none; font-size: 1.7rem; line-height: 1; text-shadow: 0 2px 10px rgba(0,0,0,.6); animation: v121-react-float 5s ease-out forwards; }
+      @keyframes v121-fx-pulse { 0%,100% { transform: translate(-50%,0) scale(1); filter: drop-shadow(0 0 6px rgba(255,215,0,.7)); } 50% { transform: translate(-50%,-6px) scale(1.25); filter: drop-shadow(0 0 18px rgba(255,215,0,.95)); } }
+      .v121-reaction.fx { font-size: 2.6rem; animation: v121-react-float 5s ease-out forwards, v121-fx-pulse 1s ease-in-out infinite; }
       #reactPicker { position: absolute; bottom: calc(100% + 10px); right: 0; z-index: 70; display: none; width: 15.5rem; max-width: 86vw; background: linear-gradient(180deg,#241640,#120a24); border: 1px solid rgba(255,215,0,.45); border-radius: 16px; padding: .6rem; box-shadow: 0 12px 32px rgba(0,0,0,.6); }
       #reactPicker.open { display: block; }
       #reactPicker .v118-rp-title { font-size: .78rem; font-weight: 700; color: #ffd700; margin: 0 0 .45rem .15rem; }
@@ -2529,7 +2532,7 @@
       #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.audio .g-ring { top: 40%; width: 3rem; height: 3rem; }
       /* §2 SEAT NUMBERING — gold badge, tile ke TOP-RIGHT corner par (chehre se door, name pill se door),
          khaali ho ya bhari, har seat par 1-12. Number JS mein set hota hai (renderGuestTiles). */
-      #roomView.audio-mode #guestTiles .guest-tile .seat-num, #roomView.room-multi #guestTiles .guest-tile .seat-num { position: absolute; right: -2px; top: -2px; z-index: 5; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: linear-gradient(135deg, #f6d365, #b8860b); color: #1a0f00; font-size: .62rem; font-weight: 900; line-height: 18px; text-align: center; border: 1.5px solid #1a0f00; box-shadow: 0 2px 6px rgba(0,0,0,.5); pointer-events: none; }
+      /* V121: V120 gold number badge rule HATA DIYA — koi seat number badge nahi (span bhi JS se hata diya). */
       /* §3 NAME PILL — pehle full-width gradient bar tha jo circle se kat jata tha; ab centred dark pill chip
          (max-width 82%, ellipsis) — lamba naam bhi kata nahi, sirf ... se chhota hota hai. */
       #roomView.audio-mode #guestTiles .guest-tile .gname, #roomView.room-multi #guestTiles .guest-tile .gname { left: 50%; right: auto; bottom: 2px; transform: translateX(-50%); width: auto; max-width: 92%; padding: 1px 5px; font-size: .58rem; line-height: 1.25; background: rgba(8, 8, 16, .78); border: 1px solid rgba(255, 255, 255, .18); border-radius: 999px; text-align: center; }
@@ -2557,7 +2560,70 @@
         #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.empty .seat-chair svg, #roomView.room-multi .guest-tile .seat-chair svg { width: 1rem !important; height: 1rem !important; } /* V120: V117 ka 1.7rem (zyada specific selector) jeet raha tha — seat-chair 46.8px ho gaya tha, 44px tile (42px content) mein 5px overflow; V117 wala selector + baad mein aane se V120 jeet-ta hai */
         #roomView.audio-mode .guest-tile.empty .seat-chair b { font-size: .8rem !important; line-height: 1 !important; } /* V120: keyboard-open mein "+" chhota — seat-chair 16+2+12.8=30.8px, 42px mein fit */
         #roomView.audio-mode .guest-tile .gname, #roomView.room-multi .guest-tile .gname { font-size: .55rem !important; }
-        #roomView.audio-mode .guest-tile .seat-num, #roomView.room-multi .guest-tile .seat-num { min-width: 15px; height: 15px; font-size: .55rem; line-height: 15px; }
+      }
+
+      /* ================= V121 — FINAL AUDIO ROOM UI CORRECTION =================
+         REPROBE (V120 baseline, port 3570, 360x720):
+         - Chat HOST 124.8px vs GUEST 186.9px (same viewport!) — host/guest alag chat dekhte
+           the. Root cause: .room-bottom max-height 38dvh (line 640) + .chat max-height 20dvh
+           (line 2239) — chat ko sirf bacha hua space milta tha; host ke paas hostActions row
+           hoti hai, guest ke paas nahi, is liye host ki chat 62px chhoti thi.
+         - Sirf aakhri ~2 messages dikhte the (scrollH 358 vs clientH 125 host) — baaki scroll
+           ho kar upar chale jate the (elementFromPoint par COVERED-BY:roomBg). Delivery theek
+           thi (dono taraf all 4 messages render hue, own messages bhi) — masla layout tha.
+         - Seats 64px, 4x3, 12 gold number badges (V120) — user ne badges mana kar diye;
+           tiles rounded-square (border-radius 16px) the, gol nahi. */
+
+      /* §1 SEATS 6x2 — 48px CIRCULAR tiles (64px se chhoti), rows 64px (48 tile + 16 naam-label zone).
+         V117 invariant barkarar — grid flex:0 0 auto, tiles fixed-size, chat apni jagah mein
+         badhta hai, tiles chat badhne se kabhi nahi sikudte. */
+      #roomView.audio-mode #guestTiles { grid-template-columns: repeat(6, minmax(0, 48px)) !important; grid-template-rows: repeat(2, 64px) !important; gap: 6px; justify-content: center; }
+      #roomView.room-multi #guestTiles { grid-template-columns: repeat(6, minmax(0, 48px)) !important; grid-template-rows: repeat(3, 64px) !important; gap: 6px; justify-content: center; } /* host video 2x2 + 12 guests = 16 cells, 18 slots */
+      #roomView.audio-mode #guestTiles .guest-tile, #roomView.room-multi #guestTiles .guest-tile { width: 48px !important; height: 48px !important; border-radius: 50% !important; border: 1.5px solid rgba(255, 215, 0, .5) !important; background: linear-gradient(160deg, rgba(58,43,92,.9), rgba(28,26,46,.92)) !important; overflow: visible !important; }
+      #roomView.audio-mode #guestTiles .guest-tile.empty, #roomView.room-multi #guestTiles .guest-tile.empty { border-style: dashed !important; background: linear-gradient(160deg, rgba(255,255,255,.08), rgba(255,255,255,.03)) !important; }
+      /* §2 NO NUMBER BADGES — V120 badge khatam (JS se span bhi hata diya); ye guard sirf
+         purani cached DOM ke liye hai. Koi number kahin wapas nahi aata. */
+      #roomView.audio-mode #guestTiles .guest-tile .seat-num, #roomView.room-multi #guestTiles .guest-tile .seat-num { display: none !important; }
+      /* §3 AVATAR / RING — 48px circle ke hisaab se, bilkul centre. */
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.audio .gavatar, #roomView.room-multi .guest-tile .gavatar { top: 50% !important; left: 50% !important; transform: translate(-50%,-50%) !important; width: 2.5rem !important; height: 2.5rem !important; font-size: 1.05rem !important; }
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.audio .g-ring { top: 50% !important; width: 2.75rem !important; height: 2.75rem !important; }
+      #roomView.room-multi .guest-tile .gavatar img { width: 2.5rem !important; height: 2.5rem !important; }
+      #roomView.audio-mode #guestTiles .guest-tile .geq, #roomView.room-multi #guestTiles .guest-tile .geq { bottom: 3px !important; right: 3px !important; }
+      /* §4 NAME LABEL — tile ke NEECHE (circle ke andar nahi), centred dark pill, lamba naam ellipsis. Khaali seat ka pill chhupa. */
+      #roomView.audio-mode #guestTiles .guest-tile .gname, #roomView.room-multi #guestTiles .guest-tile .gname { left: 50% !important; right: auto !important; bottom: -15px !important; transform: translateX(-50%) !important; width: auto !important; max-width: 54px !important; padding: 1px 5px !important; font-size: .55rem !important; line-height: 1.3 !important; background: rgba(8, 8, 16, .82) !important; border: 1px solid rgba(255, 255, 255, .18) !important; border-radius: 999px !important; text-align: center !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+      #roomView.audio-mode #guestTiles .guest-tile .gname:empty, #roomView.room-multi #guestTiles .guest-tile .gname:empty { display: none !important; }
+      /* §5 EMPTY SEAT — chair icon + plus, chhota aur elegant. */
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.empty .seat-chair svg, #roomView.room-multi .guest-tile .seat-chair svg { width: 1.1rem !important; height: 1.1rem !important; }
+      #roomView.audio-mode .guest-tile.empty .seat-chair b { font-size: .85rem !important; line-height: 1 !important; }
+      /* §6 MUTE BUTTON — 48px tile par chhota (15px), top-right corner. */
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile .gmute, #roomView.room-multi .guest-tile .gmute { top: -2px !important; right: -2px !important; width: 15px !important; height: 15px !important; }
+      #roomView.audio-mode .guest-tiles.audio-mode .guest-tile .gmute svg, #roomView.room-multi .guest-tile .gmute svg { width: 9px !important; height: 9px !important; }
+      /* §7 CHAT — room-bottom aur chat ki dvh cap hatao; chat bachi hui jagah bhare (host + guest dono).
+         min-height 7rem taake kam-az-kam ~5 messages dikhein. Keyboard-open mein wapas 3rem (neeche media query). */
+      #roomView.audio-mode .room-bottom, #roomView.room-multi .room-bottom { flex: 1 1 auto !important; min-height: 0 !important; max-height: none !important; }
+      #roomView.audio-mode .chat, #roomView.room-multi .chat { flex: 1 1 auto !important; min-height: 7rem !important; max-height: none !important; margin-bottom: 2px !important; } /* V121: chat ki neeche wali 8.8px margin hatao — chat ko ~7px aur jagah */
+      #roomView.audio-mode #v111CtrlRow, #roomView.room-multi #v111CtrlRow { padding-bottom: 0 !important; } /* V121: ctrl row ki neeche wali 8.8px padding hatao — chat ko ~9px aur jagah; dono rows ek hi control cluster hain */
+      /* §8 STICKER PICKER TABS — Reactions / Stickers / Effects. */
+      #reactPicker .v121-rp-tabs { display: flex; gap: .3rem; margin-bottom: .5rem; }
+      #reactPicker .v121-rp-tabs button { flex: 1; padding: .4rem 0; font-size: .72rem; font-weight: 800; color: #c9c3e0; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); border-radius: 10px; cursor: pointer; }
+      #reactPicker .v121-rp-tabs button.on { color: #1a0f00; background: linear-gradient(135deg, #f6d365, #b8860b); border-color: #ffd700; }
+      #reactPicker .v121-rp-pane { display: none; }
+      #reactPicker .v121-rp-pane.on { display: block; }
+      #reactPicker .v121-rp-pane .v118-rp-grid { max-height: 11rem; overflow-y: auto; }
+      #reactPicker .v121-rp-cat { font-size: .7rem; font-weight: 700; color: #c9c3e0; margin: .45rem 0 .3rem .15rem; }
+      #reactPicker .v121-rp-cat:first-child { margin-top: 0; }
+      /* §9 KEYBOARD-OPEN (max-height:560px) — tiles aur chhoti, chat min-height wapas 3rem. */
+      @media (max-height: 560px) {
+        #roomView.audio-mode #guestTiles { grid-template-columns: repeat(6, minmax(0, 36px)) !important; grid-template-rows: repeat(2, 48px) !important; }
+        #roomView.room-multi #guestTiles { grid-template-columns: repeat(6, minmax(0, 32px)) !important; grid-template-rows: repeat(3, 44px) !important; }
+        #roomView.audio-mode #guestTiles .guest-tile, #roomView.room-multi #guestTiles .guest-tile { width: 36px !important; height: 36px !important; }
+        #roomView.room-multi #guestTiles .guest-tile { width: 32px !important; height: 32px !important; }
+        #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.audio .gavatar, #roomView.room-multi .guest-tile .gavatar { width: 1.7rem !important; height: 1.7rem !important; font-size: .8rem !important; }
+        #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.audio .g-ring { width: 2rem !important; height: 2rem !important; }
+        #roomView.audio-mode #guestTiles .guest-tile .gname, #roomView.room-multi #guestTiles .guest-tile .gname { bottom: -11px !important; max-width: 42px !important; font-size: .5rem !important; }
+        #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.empty .seat-chair svg, #roomView.room-multi .guest-tile .seat-chair svg { width: .85rem !important; height: .85rem !important; }
+        #roomView.audio-mode .guest-tile.empty .seat-chair b { font-size: .7rem !important; }
+        #roomView.audio-mode .chat, #roomView.room-multi .chat { min-height: 3rem !important; }
       }
 
     </style>
@@ -3917,14 +3983,36 @@
             <button class="round-btn" id="gamesBtn" type="button" aria-label="Games" title="Games" style="display:none">🎮</button>
             <button class="round-btn" id="mixerBtn" type="button" aria-label="Audio Mixer" title="Audio Mixer" style="border-color:rgba(255,215,0,.5);color:#ffd700">🎛️</button>
             <button class="round-btn" id="reactBtn" type="button" aria-label="Send a reaction" title="Reactions" style="font-size:1.15rem">😀</button>
-            <div id="reactPicker" role="dialog" aria-label="Reactions">
-              <p class="v118-rp-title">Send a reaction</p>
-              <div class="v118-rp-grid" id="reactEmojiGrid">
-                <button type="button" data-emoji="❤️">❤️</button><button type="button" data-emoji="😂">😂</button><button type="button" data-emoji="🔥">🔥</button><button type="button" data-emoji="👏">👏</button><button type="button" data-emoji="🎉">🎉</button><button type="button" data-emoji="😮">😮</button><button type="button" data-emoji="😍">😍</button><button type="button" data-emoji="⭐">⭐</button>
+            <div id="reactPicker" role="dialog" aria-label="Reactions and stickers">
+              <div class="v121-rp-tabs" role="tablist">
+                <button type="button" class="on" data-tab="reactions" role="tab">Reactions</button>
+                <button type="button" data-tab="stickers" role="tab">Stickers</button>
+                <button type="button" data-tab="effects" role="tab">Effects</button>
               </div>
-              <p class="v118-rp-sec">Stickers</p>
-              <div class="v118-rp-grid" id="reactStickerGrid">
-                <button type="button" data-emoji="🌹">🌹</button><button type="button" data-emoji="🥇">🥇</button><button type="button" data-emoji="👑">👑</button><button type="button" data-emoji="🎤">🎤</button><button type="button" data-emoji="☕">☕</button>
+              <div class="v121-rp-pane on" id="rpPane-reactions" role="tabpanel">
+                <div class="v118-rp-grid" id="reactEmojiGrid">
+                  <button type="button" data-emoji="❤️">❤️</button><button type="button" data-emoji="😂">😂</button><button type="button" data-emoji="🔥">🔥</button><button type="button" data-emoji="👏">👏</button><button type="button" data-emoji="🎉">🎉</button><button type="button" data-emoji="😮">😮</button><button type="button" data-emoji="😍">😍</button><button type="button" data-emoji="⭐">⭐</button>
+                </div>
+              </div>
+              <div class="v121-rp-pane" id="rpPane-stickers" role="tabpanel">
+                <p class="v121-rp-cat">Love</p>
+                <div class="v118-rp-grid">
+                  <button type="button" data-emoji="🌹">🌹</button><button type="button" data-emoji="💋">💋</button><button type="button" data-emoji="💖">💖</button><button type="button" data-emoji="💘">💘</button><button type="button" data-emoji="💝">💝</button>
+                </div>
+                <p class="v121-rp-cat">Fun</p>
+                <div class="v118-rp-grid">
+                  <button type="button" data-emoji="🥇">🥇</button><button type="button" data-emoji="👑">👑</button><button type="button" data-emoji="🎤">🎤</button><button type="button" data-emoji="🎸">🎸</button><button type="button" data-emoji="🎧">🎧</button><button type="button" data-emoji="🤩">🤩</button>
+                </div>
+                <p class="v121-rp-cat">Chai Time</p>
+                <div class="v118-rp-grid">
+                  <button type="button" data-emoji="☕">☕</button><button type="button" data-emoji="🫖">🫖</button><button type="button" data-emoji="🍵">🍵</button><button type="button" data-emoji="🧋">🧋</button><button type="button" data-emoji="🍪">🍪</button><button type="button" data-emoji="🍩">🍩</button>
+                </div>
+              </div>
+              <div class="v121-rp-pane" id="rpPane-effects" role="tabpanel">
+                <div class="v118-rp-grid" id="reactFxGrid">
+                  <button type="button" data-emoji="🎆" data-fx="1" title="Fireworks">🎆</button><button type="button" data-emoji="🎊" data-fx="1" title="Confetti">🎊</button><button type="button" data-emoji="💓" data-fx="1" title="Big Heart">💓</button><button type="button" data-emoji="🌟" data-fx="1" title="Star Burst">🌟</button><button type="button" data-emoji="✨" data-fx="1" title="Sparkles">✨</button><button type="button" data-emoji="💥" data-fx="1" title="Burst">💥</button>
+                </div>
+                <p class="v121-rp-cat" style="margin-top:.45rem">Animated effects — float above the Host profile for ~5 seconds.</p>
               </div>
             </div>
             <div id="sideMenu" class="v110-menu">
@@ -4660,7 +4748,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v120"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v121"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -5870,7 +5958,7 @@
         while (tiles.length < count) {
           var t = document.createElement("div");
           t.className = "guest-tile";
-          t.innerHTML = '<video autoplay playsinline muted></video><span class="gavatar"></span><span class="g-ring"></span><span class="gname"></span><span class="seat-num"></span><span class="gadmin">Admin</span><span class="geq"><i></i><i></i><i></i></span><span class="seat-chair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 11V7a2 2 0 012-2h8a2 2 0 012 2v4"/><path d="M4 11h16v3a2 2 0 01-2 2H6a2 2 0 01-2-2v-3z"/><path d="M6 16v3M18 16v3"/></svg><b>+</b></span><button type="button" class="gmute" aria-label="Mute or unmute"></button>'; // v65: .gadmin badge (admin ki seat par "Admin") + V120: .seat-num badge (seat number 1-12, khaali ya bhari — hamesha dikhe)
+          t.innerHTML = '<video autoplay playsinline muted></video><span class="gavatar"></span><span class="g-ring"></span><span class="gname"></span><span class="gadmin">Admin</span><span class="geq"><i></i><i></i><i></i></span><span class="seat-chair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 11V7a2 2 0 012-2h8a2 2 0 012 2v4"/><path d="M4 11h16v3a2 2 0 01-2 2H6a2 2 0 01-2-2v-3z"/><path d="M6 16v3M18 16v3"/></svg><b>+</b></span><button type="button" class="gmute" aria-label="Mute or unmute"></button>'; // v65: .gadmin badge (admin ki seat par "Admin") + V121: .seat-num badge HATA DIYA (user ne mana kiya — koi number badge nahi)
           wrap.appendChild(t);
           tiles = tileEls();
         }
@@ -5878,12 +5966,11 @@
         var ordered = seatsSorted();
         for (var i = 0; i < count; i++) {
           var tile = tiles[i];
-          tile.setAttribute("data-seat", i + 1); // V118: reactions ko seat dhoondhne ke liye
-          var _sn = tile.querySelector(".seat-num"); if (_sn) _sn.textContent = i + 1; // V120: seat number 1-12 — khaali ho ya bhari, hamesha dikhe
+          tile.setAttribute("data-seat", i + 1); // V118: reactions ko seat dhoondhne ke liye (V121: sirf data — koi visible number nahi)
           var seat = ordered[i] || null;
           var vid = tile.querySelector("video");
           var nm = tile.querySelector(".gname");
-          if (!seat) { tile.classList.remove("on"); tile.classList.remove("audio"); tile.classList.remove("camoff"); var _ga0 = tile.querySelector(".gadmin"); if (_ga0) _ga0.classList.remove("show"); if (vid.srcObject) vid.srcObject = null; detachEqTile(tile); /* v38: khaali seat — bars band */ var _m = tile.querySelector(".gmute"); if (_m) { _m.classList.remove("show"); _m.onclick = null; } tile.onclick = null; var guestsOn = room && room.data && room.data.multiGuest !== false && room.data.mode !== 'video'; if (isAudio) { tile.classList.add("empty"); nm.textContent = "Seat " + (i + 1); if (!room.isHost) { tile.onclick = (function(sn){ return function(){ requestGuest(sn); }; })(i + 1); } else { tile.onclick = null; /* v46: host ke liye invite wala tareeqa khatam — khaali seat dabane se kuch nahi hota, sirf guest request se seat milti hai */ } } else if (guestsOn) { tile.classList.add("empty"); nm.textContent = room.isHost ? "Empty" : "+ Join"; if (!room.isHost) { tile.onclick = (function(sn){ return function(){ requestGuest(sn); }; })(i + 1); } else { tile.onclick = null; /* v46: host ke liye invite wala tareeqa khatam — khaali seat dabane se kuch nahi hota, sirf guest request se seat milti hai */ } } else { tile.classList.remove("empty"); nm.textContent = ""; } continue; }
+          if (!seat) { tile.classList.remove("on"); tile.classList.remove("audio"); tile.classList.remove("camoff"); var _ga0 = tile.querySelector(".gadmin"); if (_ga0) _ga0.classList.remove("show"); if (vid.srcObject) vid.srcObject = null; detachEqTile(tile); /* v38: khaali seat — bars band */ var _m = tile.querySelector(".gmute"); if (_m) { _m.classList.remove("show"); _m.onclick = null; } tile.onclick = null; var guestsOn = room && room.data && room.data.multiGuest !== false && room.data.mode !== 'video'; if (isAudio) { tile.classList.add("empty"); nm.textContent = ""; /* V121: khaali seat par koi label/number nahi — sirf chair icon + plus */ if (!room.isHost) { tile.onclick = (function(sn){ return function(){ requestGuest(sn); }; })(i + 1); } else { tile.onclick = null; /* v46: host ke liye invite wala tareeqa khatam — khaali seat dabane se kuch nahi hota, sirf guest request se seat milti hai */ } } else if (guestsOn) { tile.classList.add("empty"); nm.textContent = room.isHost ? "Empty" : "+ Join"; if (!room.isHost) { tile.onclick = (function(sn){ return function(){ requestGuest(sn); }; })(i + 1); } else { tile.onclick = null; /* v46: host ke liye invite wala tareeqa khatam — khaali seat dabane se kuch nahi hota, sirf guest request se seat milti hai */ } } else { tile.classList.remove("empty"); nm.textContent = ""; } continue; }
           tile.classList.add("on"); tile.classList.remove("empty"); tile.onclick = null;
           var mute = tile.querySelector(".gmute"); // v31: mute button / indicator
           if (mute) {
@@ -5930,8 +6017,11 @@
         syncGuestAudio(); // v35: audio room mein guest ki awaz
         if ($("roomPanel") && $("roomPanel").classList.contains("open") && roomPanelTab === "guest") renderRoomPanelGuests(); // v66: panel khula ho to guest list bhi taaza (koi bethe/utre to)
       }
-      /* ================= V118: Floating reactions — seat ke upar halki animation ================= */
-      var REACT_OK = ["❤️","😂","🔥","👏","🎉","😮","😍","⭐","🌹","🥇","👑","🎤","☕"];
+      /* ================= V121: Floating reactions — HOST profile ke upar, ~5 sec =================
+         V118 sender-seat anchoring khatam — jo bhi bheje (guest ya host), har client par
+         reaction/sticker/effect HOST ki profile ke upar tairta hai, ~5 sec, phir hat jata hai. */
+      var REACT_OK = ["❤️","😂","🔥","👏","🎉","😮","😍","⭐","🌹","🥇","👑","🎤","☕","💋","💖","💘","💝","🎸","🎧","🤩","🫖","🍵","🧋","🍪","🍩","🎆","🎊","💓","🌟","✨","💥"]; // V121: 8 reactions + 17 stickers + 6 animated effects = 31
+      var REACT_FX = ["🎆","🎊","💓","🌟","✨","💥"]; // V121: animated effects — bade + pulse/glow style
       var lastReactAt = 0;
       function sendReaction(emoji){
         if (REACT_OK.indexOf(emoji) === -1) return;
@@ -5944,27 +6034,24 @@
       function showRoomReaction(d){
         if (!d || !d.emoji || REACT_OK.indexOf(d.emoji) === -1) return;
         var roomEl = $("roomView"); if (!roomEl) return;
+        /* V121: hamesha HOST profile — audio mein #audioHostCircle, multi/video mein #roomVideo (host video tile). */
         var anchor = null;
-        if (d.isHost) {
-          if (room && room.data && room.data.mode === 'audio') anchor = document.querySelector("#audioHostCircle .ah-frame") || $("audioHostCircle");
-          else anchor = $("roomVideo");
-        } else if (d.seat) {
-          anchor = document.querySelector('.guest-tile[data-seat="' + d.seat + '"]');
-        }
-        if (!anchor) anchor = document.querySelector("#audioHostCircle .ah-frame") || $("audioHostCircle") || $("roomVideo"); // viewer (bina seat) — host tile par
+        if (room && room.data && room.data.mode === 'audio') anchor = document.querySelector("#audioHostCircle .ah-frame") || $("audioHostCircle");
+        else anchor = $("roomVideo");
+        if (!anchor) anchor = document.querySelector("#audioHostCircle .ah-frame") || $("audioHostCircle") || $("roomVideo");
         if (!anchor) return;
-        var all = roomEl.querySelectorAll(".v118-reaction");
+        var all = roomEl.querySelectorAll(".v121-reaction");
         if (all.length >= 20) { try { all[0].remove(); } catch(e){} } // V118: max 20 — sab se purani hatao
         var r = roomEl.getBoundingClientRect(), a = anchor.getBoundingClientRect();
         var el = document.createElement("span");
-        el.className = "v118-reaction";
+        el.className = "v121-reaction" + (REACT_FX.indexOf(d.emoji) !== -1 ? " fx" : "");
         el.textContent = d.emoji;
         el.setAttribute("aria-hidden", "true");
         el.style.left = ((a.left - r.left) + a.width / 2) + "px";
         el.style.top = ((a.top - r.top) + 6) + "px";
         el.style.setProperty("--rx", (Math.random() * 24 - 12).toFixed(0) + "px");
         roomEl.appendChild(el);
-        setTimeout(function(){ try { el.remove(); } catch(e){} }, 2700); // animation 2.6s + buffer
+        setTimeout(function(){ try { el.remove(); } catch(e){} }, 5100); // animation 5s + buffer
       }
       function renderGuestBtn(){
         var b = $("guestBtn"); if (!b) return;
@@ -8157,6 +8244,8 @@
       $("mixGuestsMute").addEventListener("click", function(){ mixState.guestsMuted = !mixState.guestsMuted; applyMixerVolumes(); syncGuestAudio(); saveMixState(); });
       $("mixMasterMute").addEventListener("click", function(){ mixState.masterMuted = !mixState.masterMuted; applyMixerVolumes(); syncGuestAudio(); saveMixState(); });
       $("reactBtn").addEventListener("click", function(ev){ if (ev) ev.stopPropagation(); var p = $("reactPicker"); if (p) p.classList.toggle("open"); });
+      /* V121: three-tab sticker system — Reactions / Stickers / Effects (har tab apna content dikhaye). */
+      Array.prototype.slice.call(document.querySelectorAll("#reactPicker .v121-rp-tabs button")).forEach(function(btn){ btn.addEventListener("click", function(ev){ if (ev) ev.stopPropagation(); document.querySelectorAll("#reactPicker .v121-rp-tabs button").forEach(function(b){ b.classList.toggle("on", b === btn); }); document.querySelectorAll("#reactPicker .v121-rp-pane").forEach(function(pn){ pn.classList.toggle("on", pn.id === "rpPane-" + btn.getAttribute("data-tab")); }); }); });
       document.addEventListener("click", function(ev){ var p = $("reactPicker"); if (!p || !p.classList.contains("open")) return; var b = $("reactBtn"); if (p.contains(ev.target) || (b && b.contains(ev.target))) return; p.classList.remove("open"); });
       Array.prototype.slice.call(document.querySelectorAll("#reactPicker [data-emoji]")).forEach(function(btn){ btn.addEventListener("click", function(){ sendReaction(btn.getAttribute("data-emoji")); }); });
       $("sideMenuPk").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); if (!room || !room.isHost) { toast("Only the host can start a PK."); return; } if (pkInfo) { if (socket) socket.emit("pk end"); return; } renderPkList(); $("pkTray").classList.add("open"); }); // v62: menu se PK; V109: toggle nahi — dobara kholne par band na ho (challenge ke baad tray khuli rehti hai)
