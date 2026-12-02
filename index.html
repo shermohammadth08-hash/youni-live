@@ -2346,6 +2346,128 @@
       #sideMenu.v110-menu .v110-menu-head { padding: .35rem .6rem .45rem; font-size: .78rem; }
       #sideMenu.v110-menu button { padding: .5rem .6rem; font-size: .88rem; min-height: 40px; }
 
+      /* ================= V117 — URGENT CORRECTION (user's real-phone report on V116) ================= */
+      /* §7 SEATS — CRITICAL: seats live in a DEDICATED FIXED-SIZE area. The grid NEVER grows/shrinks
+         (V116 flex:1 + fr rows shrank every tile -8.2px after 10 long chat messages). Tiles are FIXED
+         width AND height (same value, perfectly circular). Chat + composer get their OWN flex area and
+         absorb ALL growth — chat scrolls only inside itself and NEVER moves the seats.
+         V117 fix #2 (proven by live probe): #roomScroll itself must be flex:0 0 auto — with BOTH zones
+         flexible, a long chat made #roomScroll absorb ALL the shrink (451→217px, seats clipped) while
+         .room-bottom grew to its full content height (503px) and painted OVER the seats. With the
+         seats zone fixed, .room-bottom (flex:1) takes exactly the remaining space. Do NOT put
+         overflow:hidden on .room-bottom — the Control Center menu hangs 168px ABOVE its top edge. */
+      #roomView.audio-mode #roomScroll, #roomView.room-multi #roomScroll { flex: 0 0 auto !important; }
+      #roomView.audio-mode #guestTiles, #roomView.room-multi #guestTiles { flex: 0 0 auto !important; overflow: visible !important; }
+      #roomView.audio-mode #guestTiles { grid-template-rows: repeat(2, auto) !important; }
+      #roomView.room-multi #guestTiles { grid-template-rows: repeat(3, auto) !important; }
+      #roomView.audio-mode #guestTiles .guest-tile, #roomView.room-multi #guestTiles .guest-tile { aspect-ratio: 1 / 1 !important; border-radius: 50% !important; min-height: 0 !important; }
+      #roomView.audio-mode .room-bottom, #roomView.room-multi .room-bottom { display: flex !important; flex-direction: column !important; flex: 1 1 auto !important; min-height: 0 !important; max-height: none !important; }
+      #roomView.audio-mode .chat, #roomView.room-multi .chat { flex: 1 1 auto !important; min-height: 0 !important; overflow-y: auto !important; max-height: none !important; }
+      /* V117: short-viewport mode — tile content stays full-size (tiles are fixed now); only the
+         header/host-circle keep their compact sizes so the room still fits when the keyboard opens. */
+      @media (max-height: 560px) {
+        #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.audio .gavatar,
+        #roomView.room-multi .guest-tile .gavatar { width: 3.3rem !important; height: 3.3rem !important; }
+        #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.audio .g-ring,
+        #roomView.room-multi .guest-tile .g-ring { width: 3.6rem !important; height: 3.6rem !important; }
+        #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.empty .seat-chair svg,
+        #roomView.room-multi .guest-tile.empty .seat-chair svg { width: 1.7rem !important; height: 1.7rem !important; }
+        #roomView.audio-mode .guest-tile .gname, #roomView.room-multi .guest-tile .gname { font-size: .68rem !important; }
+      }
+      /* §1 MUSIC — tray fits the screen: no vertical AND no horizontal scroll. Track grid 4→3 columns,
+         compact cells with truncation, short upload row (3 short buttons, one row), min-width:0 everywhere. */
+      #roomView #musicTray .bal-line { font-size: .8rem; line-height: 1.35; margin-bottom: .3rem; }
+      #roomView #musicTray .music-cats { gap: .3rem; margin: .35rem 0; }
+      #roomView #musicTray .music-cats button { min-height: 32px; font-size: .78rem; padding: .3rem .55rem; }
+      #roomView #musicTray #musicGrid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: .45rem; }
+      #roomView #musicTray #musicGrid .gift { min-width: 0; padding: .45rem .35rem; min-height: 52px; }
+      #roomView #musicTray #musicGrid .gift .gname { font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; min-width: 0; width: 100%; }
+      #roomView #musicTray #musicVol { margin: 0; max-width: 100%; }
+      #roomView #musicTray #musicUploadFile, #roomView #musicTray #galleryMusicFile, #roomView #musicTray #musicFolderFile { top: 0 !important; left: 0 !important; }
+      #roomView #musicTray .v111-vol { margin-top: .5rem; }
+      #roomView #musicTray .v111-vol label { margin-bottom: .15rem; }
+      #roomView #musicTray .v111-uploads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; margin-top: .5rem; }
+      #roomView #musicTray .v111-uploads .btn-cam { min-height: 40px; font-size: .74rem; padding: .35rem .2rem; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      #roomView #musicTray #musicNow { font-size: .8rem; }
+      /* §3 GAMES — premium cards, equal-width gold primary buttons, compact inputs, poll 2×2 grid. */
+      #roomView #gamesTray .bal-line { font-size: .8rem; line-height: 1.35; }
+      #roomView #gamesTray .v109-sec { padding: .45rem .65rem; margin-bottom: .5rem; border-radius: 16px; }
+      #roomView #gamesTray #quizOpts .btn-cam { min-height: 34px; font-size: .82rem; }
+      #roomView #gamesTray #todAnsRow .btn-cam, #roomView #gamesTray #pollVoteRow .btn-cam { min-height: 36px; }
+      #roomView #gamesTray .v109-sec > b { font-size: .92rem; margin-bottom: .3rem; color: #ffd700; }
+      #roomView #gamesTray .v111-btn-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: .4rem; }
+      #roomView #gamesTray .v111-btn-row .btn-cam { min-height: 40px; font-size: .84rem; }
+      #roomView #gamesTray .v109-sel { min-height: 40px; font-size: .84rem; }
+      #roomView #gamesTray .v109-in { min-height: 36px; font-size: .84rem; padding: .4rem .6rem; }
+      #roomView #gamesTray #todEndBtn, #roomView #gamesTray #quizEndBtn, #roomView #gamesTray #pollCloseBtn, #roomView #gamesTray #todPassBtn { background: linear-gradient(160deg, rgba(168, 85, 247, .25), rgba(168, 85, 247, .08)); border: 1px solid rgba(192, 132, 252, .5); color: #e9d5ff; }
+      #roomView #gamesTray #pollHostRow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+      #roomView #gamesTray #pollHostRow #pollQ { grid-column: 1 / -1; }
+      #roomView #gamesTray #pollHostRow .v111-btn-row { grid-column: 1 / -1; }
+      #roomView #gamesTray #quizOpts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+      #roomView #gamesTray #quizOpts .btn-cam { min-height: 40px; font-size: .84rem; width: 100%; }
+      #roomView #gamesTray .v109-now { font-size: .8rem; }
+      #roomView #gamesTray #todAns, #roomView #gamesTray #quizResult { font-size: .84rem; }
+      /* §4 MODERATION — FULL REDESIGN: premium gold/purple cards + nav, status and actions on separate
+         rows, guest list scrolls ONLY inside its own list (never the whole sheet), sections fold
+         (accordion) so the essential controls fit on one screen. */
+      #modSheet .v116-mod-nav { margin: 0; padding: .25rem 0 .35rem; }
+      #modSheet .v116-mod-nav button { min-height: 32px; padding: .3rem .7rem; font-size: .78rem; border-radius: 999px; }
+      #modSheet .v116-mod-nav button.v117-active { background: linear-gradient(135deg, #f6d365, #b8860b); color: #1a0f00; border-color: transparent; }
+      #modSheet .v111-mod-sec { background: linear-gradient(160deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .02)); border: 1px solid rgba(255, 215, 0, .35); border-radius: 16px; padding: .4rem .65rem; margin-bottom: .5rem; }
+      #modSheet .v111-mod-h { font-size: .92rem; color: #ffd700; padding-bottom: .35rem; border-bottom: 1px solid rgba(255, 215, 0, .22); margin-bottom: .5rem; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
+      #modSheet .v111-mod-h::after { content: "▾"; font-size: .8rem; color: rgba(255, 215, 0, .8); }
+      #modSheet .v111-mod-sec.v117-collapsed .v111-mod-h::after { content: "▸"; }
+      #modSheet .v111-mod-sec.v117-collapsed > *:not(.v111-mod-h) { display: none !important; }
+      #modSheet #modSheetBody .v111-mod-sec.v117-collapsed > *:not(.v111-mod-h) { display: none !important; } /* beats #rsSlowRow display:grid !important (2 ids) */
+      #modSheet .v111-mod-sec.v117-collapsed { padding: .3rem .65rem; margin-bottom: .35rem; }
+      #modSheet .v111-mod-sec.v117-collapsed .v111-mod-h { margin-bottom: 0; padding-bottom: .2rem; border-bottom: 0; font-size: .85rem; }
+      #modSheet .v111-tray-body { padding-bottom: .3rem; }
+      #modSheet #modGuestList { gap: .3rem; }
+      #modSheet .v111-mod-guest { padding: .45rem .6rem; }
+      #modSheet .v111-mod-sec.v117-collapsed { padding-bottom: .5rem; }
+      #modSheet .v111-mod-guest { background: rgba(0, 0, 0, .3); border: 1px solid rgba(255, 215, 0, .28); border-radius: 14px; padding: .55rem .6rem; }
+      #modSheet .v111-mod-gname { font-size: .9rem; font-weight: 800; display: flex; align-items: center; gap: .4rem; margin-bottom: 0; }
+      #modSheet .v117-mod-status { display: flex; flex-wrap: wrap; gap: .3rem; margin: .25rem 0 .35rem; }
+      #modSheet .v117-mod-chip { font-size: .68rem; font-weight: 700; padding: .12rem .5rem; border-radius: 999px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .16); color: #d7d5ea; }
+      #modSheet .v117-mod-chip.muted { background: rgba(220, 38, 38, .2); border-color: rgba(252, 165, 165, .5); color: #fecaca; }
+      #modSheet .v117-mod-chip.admin { background: rgba(255, 215, 0, .16); border-color: rgba(255, 215, 0, .5); color: #ffd700; }
+      #modSheet .v111-mod-guest .v111-btn-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; margin-top: 0; }
+      #modSheet .v111-mod-guest .v111-btn-row.v117-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #modSheet .v111-mod-guest .v111-btn-row .btn-cam { min-height: 36px; font-size: .78rem; padding: .35rem .2rem; border-radius: 10px; background: linear-gradient(160deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .04)); border: 1px solid rgba(192, 132, 252, .45); color: #fff; }
+      #modSheet .v111-mod-guest .v111-btn-row .btn-cam:active { transform: scale(.96); }
+      #modSheet .v111-mod-guest .v111-btn-row .btn-cam.v117-danger { background: linear-gradient(160deg, rgba(220, 38, 38, .3), rgba(220, 38, 38, .12)); border-color: rgba(252, 165, 165, .55); color: #fecaca; }
+      #modSheet .v111-mod-guest .v111-btn-row .btn-cam.v117-gold { background: linear-gradient(135deg, #f6d365, #b8860b); border-color: transparent; color: #1a0f00; font-weight: 800; }
+      #modSheet #modGuestList { max-height: 216px; overflow-y: auto; overscroll-behavior: contain; padding-right: .15rem; }
+      #modSheet #modReqList { max-height: 132px; overflow-y: auto; overscroll-behavior: contain; }
+      #modSheet #rsSlowRow .v109-slow { min-height: 40px; border-radius: 10px; }
+      #modSheet #rsSlowRow .v109-slow.sel { background: linear-gradient(135deg, #f6d365, #b8860b); color: #1a0f00; border-color: transparent; font-weight: 800; }
+      #modSheet #rsRulesSave { background: linear-gradient(135deg, #f6d365, #b8860b); color: #1a0f00; font-weight: 800; border: none; }
+      #modSheet .v109-ta { border-radius: 12px; background: rgba(0, 0, 0, .3); border: 1px solid rgba(192, 132, 252, .4); color: #fff; }
+      /* §5 PROFILE OWN — compact the own sheet ~20px so a FULL account (long name, 150-char bio,
+         country, VIP, followers) fits one screen at 360x720; long names/titles clamp instead of widening. */
+      #roomView .pp-card .pp-av, .profile-pop .pp-av { width: 40px; height: 40px; font-size: 1rem; }
+      .pp-card .pp-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: anywhere; }
+      .pp-card .v114-stat { padding: .18rem .1rem; }
+      .pp-card .v114-primary .pp-btn { min-height: 32px; }
+      .pp-card #ppClose { min-height: 34px; }
+      .pp-card .v114-sec { margin-top: .3rem; }
+      .pp-card #ppSeatInfo .v114-row, .pp-card #ppRoomInfo .v114-row { min-width: 0; }
+      .pp-card #ppSeatInfo .v114-row span:last-child, .pp-card #ppRoomInfo .v114-row span:last-child { overflow-wrap: anywhere; }
+      .pp-card .pp-bio { overflow-wrap: anywhere; }
+      /* §6 MIC — tile menu becomes a compact bottom sheet (never covers the room), rows 40px, gold mic
+         state; host mic badge gold + slightly smaller; muted tile badge gold (no loud red). */
+      #roomView .tile-menu, .tile-menu { align-items: flex-end !important; background: rgba(5, 2, 14, .55); }
+      .tile-menu .tm-card { width: 100%; max-width: 420px; border-radius: 20px 20px 0 0; padding: .7rem .9rem 1rem; border: 1px solid rgba(255, 215, 0, .45); border-bottom: 0; background: linear-gradient(180deg, #2a1848, #17102a); box-shadow: 0 -14px 44px rgba(0, 0, 0, .7); }
+      .tile-menu .tm-head { font-size: .95rem; margin-bottom: .45rem; color: #ffd700; }
+      .tile-menu .tm-row { min-height: 40px; padding: .5rem .6rem; margin-top: .35rem; border-radius: 12px; border: 1px solid rgba(255, 215, 0, .4); background: linear-gradient(160deg, rgba(255, 215, 0, .12), rgba(255, 215, 0, .04)); }
+      .tile-menu .tm-label { font-weight: 800; }
+      .tile-menu .tm-state { background: linear-gradient(135deg, #f6d365, #b8860b); color: #1a0f00; }
+      .tile-menu .tm-state.off { background: rgba(168, 85, 247, .25); color: #e9d5ff; }
+      #roomView.audio-mode #audioHostCircle .ah-mic { width: 1.35rem !important; height: 1.35rem !important; background: linear-gradient(135deg, #f6d365, #b8860b) !important; border: 2px solid #1a0f00; box-shadow: 0 2px 10px rgba(0, 0, 0, .6), 0 0 10px rgba(255, 215, 0, .55) !important; }
+      #roomView.audio-mode #audioHostCircle .ah-mic svg * { fill: #1a0f00 !important; stroke: #1a0f00 !important; }
+      #roomView.audio-mode #audioHostCircle .ah-mic svg { width: .75rem; height: .75rem; }
+      .gmute.off { background: linear-gradient(135deg, #f6d365, #b8860b) !important; color: #1a0f00; }
+
     </style>
   </head>
   <body>
@@ -3918,7 +4040,7 @@
         <div class="gift-tray" id="musicTray">
           <button class="tray-x" id="musicTrayX" type="button" aria-label="Close">✕</button>
           <h3>Play Music</h3>
-          <p class="bal-line">Sample tracks (SoundHelix) play for everyone in the room — guests hear the same track on their own device.</p>
+          <p class="bal-line">Sample tracks play for everyone — guests hear the same track.</p>
           <div class="v111-tray-body">
           <div class="music-cats" id="musicCats">
             <button class="btn-cam sel" type="button" data-cat="All">All</button>
@@ -3939,10 +4061,11 @@
           <div class="gift-grid" id="musicGrid"></div>
           <div class="v111-vol"><label for="musicVol">Music volume</label><input type="range" id="musicVol" min="0" max="100" value="80" /></div>
           <div class="v111-uploads">
-            <button class="btn-cam" id="musicUploadBtn" type="button">Upload a song (host only, max 12MB)</button>
-            <button class="btn-cam" id="galleryMusicBtn" type="button">Pick from Gallery</button>
-            <button class="btn-cam" id="musicFolderBtn" type="button">Pick Music Folder</button>
+            <button class="btn-cam" id="musicUploadBtn" type="button" title="Upload a song (host only, max 12MB)">⬆ Upload</button>
+            <button class="btn-cam" id="galleryMusicBtn" type="button" title="Pick from Gallery">🖼 Gallery</button>
+            <button class="btn-cam" id="musicFolderBtn" type="button" title="Pick Music Folder">📁 Folder</button>
           </div>
+          <p class="bal-line" style="font-size:.72rem;margin-top:.35rem">Host only · max 12MB per song</p>
           <input type="file" id="musicUploadFile" accept="audio/*" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" />
           <input type="file" id="galleryMusicFile" accept="audio/*" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" />
           <input type="file" id="musicFolderFile" webkitdirectory style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" />
@@ -3953,7 +4076,7 @@
         <div class="gift-tray" id="gamesTray">
           <button class="tray-x" id="gamesTrayX" type="button" aria-label="Close">✕</button>
           <h3>Games</h3>
-          <p class="bal-line">Host-controlled games — play along without interrupting voice.</p>
+          <p class="bal-line">Host-controlled games — play along live.</p>
           <div class="v111-tray-body">
           <div class="v109-sec v111-game-card">
             <b>🎲 Truth or Dare</b>
@@ -4345,7 +4468,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v116"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v117"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -5662,13 +5785,17 @@
         if (document.body) document.body.style.overflow = "hidden";
         var rv = $("roomView"); if (rv) rv.style.overflow = "hidden";
         s.classList.add("open");
-        var nav = $("modNavRow"); // V116: section nav — chip dabayein to us section par jump (scrolling kam karein)
-        if (nav && !nav._v116wired) { nav._v116wired = true; nav.addEventListener("click", function(ev){ var b = ev.target.closest ? ev.target.closest("button[data-sec]") : null; if (!b) return; var el = $(b.getAttribute("data-sec")); if (el && el.scrollIntoView) el.scrollIntoView({ block: "start" }); }); }
+        // V117: accordion — sirf Guests khula, baaki sections folded (ek screen par zaroori controls)
+        var _secs = s.querySelectorAll(".v111-mod-sec"); for (var _qi = 0; _qi < _secs.length; _qi++) { if (_secs[_qi].id === "modSecGuests") _secs[_qi].classList.remove("v117-collapsed"); else _secs[_qi].classList.add("v117-collapsed"); }
+        var nav = $("modNavRow"); // V116: section nav — chip dabayein to us section par jump (scrolling kam karein); V117: chip section kholti bhi hai
+        if (nav && !nav._v116wired) { nav._v116wired = true; nav.addEventListener("click", function(ev){ var b = ev.target.closest ? ev.target.closest("button[data-sec]") : null; if (!b) return; var el = $(b.getAttribute("data-sec")); if (el) { el.classList.remove("v117-collapsed"); var _ch = nav.querySelectorAll("button[data-sec]"); for (var _ci = 0; _ci < _ch.length; _ci++) _ch[_ci].classList.remove("v117-active"); b.classList.add("v117-active"); if (el.scrollIntoView) el.scrollIntoView({ block: "start" }); } }); }
+        var _mb = $("modSheetBody"); // V117: section heading par tap — section kholein/band karein
+        if (_mb && !_mb._v117wired) { _mb._v117wired = true; _mb.addEventListener("click", function(ev){ var h = ev.target.closest ? ev.target.closest(".v111-mod-h") : null; if (!h) return; var sec = h.parentElement; if (sec && sec.classList) sec.classList.toggle("v117-collapsed"); }); }
         if (section) { // V114: shortcut se seedha us section par scroll karein
           var map = { guests: "modSecGuests", slow: "modSecSlow", hist: "modSecHist", admins: "modSecAdmins", reports: "modSecReports" };
           var id = map[section] || null;
           if (modAdminMode && section === "admins") id = "modSecGuests"; // admin ke liye admins section host-only — guests par le jayein
-          if (id) setTimeout(function(){ var el = $(id); if (el && el.scrollIntoView) el.scrollIntoView({ block: "start" }); }, 150);
+          if (id) setTimeout(function(){ var el = $(id); if (el) { el.classList.remove("v117-collapsed"); if (el.scrollIntoView) el.scrollIntoView({ block: "start" }); } }, 150);
         }
       }
       function closeModSheet(){ // V111: sheet band + background scroll wapas
@@ -5694,16 +5821,20 @@
           var isAdmin = isRoomAdminName(seat.name);
           var hm = !!seat.hostMuted;
           var nm = document.createElement("span"); nm.className = "v111-mod-gname";
-          nm.innerHTML = esc(seat.displayName || seat.name || ("Seat " + seat.seat)) + (isAdmin ? ' <i class="v111-mod-badge">Admin</i>' : "") + ' <span style="font-weight:400;opacity:.7">· Seat ' + seat.seat + '</span>'; // V115: display name
+          nm.innerHTML = esc(seat.displayName || seat.name || ("Seat " + seat.seat)) + (isAdmin ? ' <i class="v111-mod-badge">Admin</i>' : ""); // V115: display name; V117: Seat/mic status apni row mein (neeche)
           row.appendChild(nm);
+          var st = document.createElement("div"); st.className = "v117-mod-status"; // V117: status/count apni row mein — actions se alag
+          st.innerHTML = '<span class="v117-mod-chip">Seat ' + seat.seat + '</span>' + (isAdmin ? '<span class="v117-mod-chip admin">Admin</span>' : '<span class="v117-mod-chip">Guest</span>') + ((hm || (seat && seat.muted)) ? '<span class="v117-mod-chip muted">🔇 Muted</span>' : '<span class="v117-mod-chip">🎤 Mic On</span>');
+          row.appendChild(st);
           var btns = document.createElement("div"); btns.className = "v111-btn-row";
-          function mkBtn(label, fn){ var b = document.createElement("button"); b.type = "button"; b.className = "btn-cam"; b.textContent = label; b.addEventListener("click", fn); btns.appendChild(b); return b; }
+          function mkBtn(label, fn){ var b = document.createElement("button"); b.type = "button"; b.className = "btn-cam"; if (label === "Kick" || label === "Block") b.classList.add("v117-danger"); else if (label === "Make Admin" || label === "Remove Admin") b.classList.add("v117-gold"); b.textContent = label; b.addEventListener("click", fn); btns.appendChild(b); return b; }
           mkBtn(hm ? "Unmute" : "Mute", function(){ if (socket && currentRoomId) socket.emit("guest mute", { room: currentRoomId, guestId: seat.guestId, muted: !hm }); setTimeout(renderModGuests, 700); });
           mkBtn("Kick", function(){ if (socket && currentRoomId) socket.emit("guest kick", { room: currentRoomId, guestId: seat.guestId }); setTimeout(renderModGuests, 700); }); // V114: currentRoomId (myLiveRoomId admin ke liye null hota hai — admin ki Kick button dead thi)
           if (!modAdminMode) { // V114: Block + Make/Remove Admin sirf host — admin ke sheet mein ye buttons hote hi nahi (server bhi deny karta hai)
             mkBtn("Block", function(){ if (socket && currentRoomId) socket.emit("block user", { room: currentRoomId, target: seat.name }); setTimeout(renderModGuests, 700); }); // V114: currentRoomId (host ke liye myLiveRoomId ke barabar hai)
             mkBtn(isAdmin ? "Remove Admin" : "Make Admin", function(){ if (socket && currentRoomId) socket.emit(isAdmin ? "remove admin" : "make admin", { room: currentRoomId, target: seat.name }); setTimeout(function(){ renderModGuests(); renderModAdmins(); }, 700); }); // V114: currentRoomId
           }
+          if (btns.children.length === 2) btns.classList.add("v117-two"); // V117: admin ke 2 buttons — 2 barabar columns
           row.appendChild(btns);
           list.appendChild(row);
         });
