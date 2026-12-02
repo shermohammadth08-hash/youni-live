@@ -1825,6 +1825,55 @@
       #viewersTrayList .wlevel, #roomPanelViewers .wlevel { color: #ffd700; background: rgba(255,215,0,.14); border-color: rgba(255,215,0,.4); }
       .v110-microw { width: 100%; margin-bottom: .6rem; }
 
+      /* ================= V111: Audio Room UI repair — bottom row, music/games layout, moderation sheet ================= */
+      /* §1: ONE bottom control row (Menu + Seats + Games) just above the chat input */
+      #v111CtrlRow { display: flex; justify-content: flex-end; align-items: center; gap: 10px; padding: 0 0 .55rem; position: relative; }
+      #v111CtrlRow .round-btn { width: 2.75rem; height: 2.75rem; flex: 0 0 2.75rem; }
+      #v111CtrlRow #sideMenuBtn, #v111CtrlRow #roomPanelBtn { position: static; transform: none; }
+      #roomView.audio-mode #v111CtrlRow #sideMenuBtn:active, #roomView.audio-mode #v111CtrlRow #roomPanelBtn:active, #roomView.room-multi #v111CtrlRow #sideMenuBtn:active, #roomView.room-multi #v111CtrlRow #roomPanelBtn:active { transform: scale(.94); }
+      #v111CtrlRow #sideMenu { position: absolute; bottom: calc(100% + 8px); right: 0; top: auto; transform: none; }
+      /* §2/§3/§4: trays as flex columns with a scrollable body — header + X stay visible */
+      #musicTray, #gamesTray, #modSheet { display: flex; flex-direction: column; max-height: 88dvh; }
+      #musicTray > h3, #musicTray > .bal-line, #gamesTray > h3, #gamesTray > .bal-line, #modSheet > h3, #modSheet > .bal-line { flex: 0 0 auto; }
+      .v111-tray-body { overflow-y: auto; min-height: 0; flex: 1 1 auto; overscroll-behavior: contain; padding-bottom: .4rem; }
+      /* §2: music transport / volume / uploads */
+      .v111-transport { gap: .6rem; }
+      .v111-transport .btn-cam { flex: 1; min-height: 2.75rem; font-size: .9rem; padding: .6rem .4rem; }
+      .v111-vol { margin-top: .7rem; }
+      .v111-vol label { display: block; font-size: .82rem; font-weight: 700; color: #ffd700; margin-bottom: .35rem; }
+      .v111-vol input[type="range"] { width: 100%; display: block; }
+      .v111-uploads { display: flex; flex-direction: column; gap: .55rem; margin-top: .7rem; }
+      .v111-uploads .btn-cam { min-height: 2.6rem; font-size: .85rem; width: 100%; }
+      @media (max-width: 380px) { #musicGrid { grid-template-columns: repeat(3, 1fr); } }
+      /* §3: separate game cards + equal button rows */
+      #gamesTray .v109-sec { border-color: rgba(255,215,0,.28); border-radius: 14px; padding: .8rem; margin-bottom: .8rem; }
+      #gamesTray .v109-sec:last-child { margin-bottom: 0; }
+      .v111-btn-row { display: flex; gap: .5rem; margin-top: .45rem; }
+      .v111-btn-row > * { flex: 1 1 0; min-width: 0; }
+      .v111-btn-row .btn-cam { min-height: 2.6rem; font-size: .85rem; padding: .5rem .35rem; }
+      .v111-btn-row .v109-sel { min-height: 2.6rem; }
+      /* §4/§5: moderation sheet — dark premium, same system as the other trays */
+      #modSheet { background: linear-gradient(180deg,#17102a,#0d0a18); color: #fff; border-top: 1px solid rgba(255,215,0,.35); }
+      #modSheet h3 { color: #ffd700; }
+      #modSheet .bal-line { color: #c9c3e0; }
+      #modSheet .tray-x { color: #fff; border-color: rgba(255,255,255,.3); background: rgba(255,255,255,.1); }
+      #modSheet .rs-row { background: linear-gradient(160deg, rgba(255,255,255,.09), rgba(255,255,255,.03)); border-color: rgba(192,132,252,.35); color: #fff; }
+      #modSheet .rs-row b { color: #fff; }
+      #modSheet .rs-hint { color: #c9c3e0; }
+      #modSheet .v109-ta { background: rgba(0,0,0,.3); border-color: rgba(255,255,255,.2); color: #fff; }
+      .v111-mod-sec { background: rgba(255,255,255,.06); border: 1px solid rgba(255,215,0,.28); border-radius: 14px; padding: .8rem; margin-bottom: .8rem; }
+      .v111-mod-sec:last-child { margin-bottom: 0; }
+      .v111-mod-h { display: block; font-size: .95rem; margin-bottom: .55rem; color: #ffd700; }
+      .v111-mod-list { display: flex; flex-direction: column; gap: .45rem; }
+      .v111-mod-row { font-size: .85rem; opacity: .9; padding: .35rem 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+      .v111-mod-row:last-child { border-bottom: 0; }
+      .v111-mod-guest { background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.12); border-radius: 10px; padding: .55rem .6rem; }
+      .v111-mod-gname { display: block; font-weight: 700; font-size: .9rem; margin-bottom: .45rem; }
+      .v111-mod-badge { font-style: normal; font-size: .65rem; font-weight: 800; color: #ffd700; border: 1px solid rgba(255,215,0,.5); border-radius: 999px; padding: .05rem .4rem; margin-left: .3rem; }
+      .v111-mod-guest .v111-btn-row { flex-wrap: wrap; }
+      .v111-mod-guest .v111-btn-row .btn-cam { font-size: .8rem; }
+      #modSheet .v109-mod-row { border-bottom-color: rgba(255,255,255,.08); }
+      #rsRulesSave { margin-top: .45rem; min-height: 2.6rem; }
     </style>
   </head>
   <body>
@@ -3120,6 +3169,27 @@
 
         <div class="room-bottom">
           <div class="chat" id="chatBox"></div>
+          <div class="v111-ctrl-row" id="v111CtrlRow">
+            <button class="round-btn" id="sideMenuBtn" type="button" aria-label="Menu" title="Menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+            <button class="round-btn" id="roomPanelBtn" type="button" aria-label="Viewers and guests" title="Viewers">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 11V7a2 2 0 012-2h8a2 2 0 012 2v4"/><path d="M4 11h16v3a2 2 0 01-2 2H6a2 2 0 01-2-2v-3z"/><path d="M6 16v3M18 16v3"/></svg>
+          <span class="rp-badge" id="rpPanelBadge" style="display:none">0</span>
+        </button>
+            <button class="round-btn" id="gamesBtn" type="button" aria-label="Games" title="Games" style="display:none">🎮</button>
+            <div id="sideMenu" class="v110-menu">
+          <div class="v110-menu-head">Control Center</div>
+          <button type="button" id="sideMenuMusic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Music</span></button>
+          <button type="button" id="sideMenuPk"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">⚡</span><span id="sideMenuPkTxt">PK Battle</span></button>
+          <button type="button" id="sideMenuSpeak"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">🎙️</span><span>Microphone Controls <span class="v109-badge" id="sideMenuSpeakBadge" style="display:none">0</span></span></button>
+          <button type="button" id="sideMenuGames"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">🎮</span><span>Room Games</span></button>
+          <button type="button" id="sideMenuSettings"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">⚙️</span><span>Room Settings</span></button>
+          <button type="button" id="sideMenuGuests"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">👥</span><span>Guest Management</span></button>
+          <button type="button" id="sideMenuMod"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">🛡️</span><span>Room Moderation</span></button>
+          <button type="button" id="sideMenuCam"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">📷</span><span id="sideMenuCamTxt">Camera Off</span></button>
+          </div>
+          </div>
           <div class="room-actions" id="viewerActions">
             <button class="round-btn" id="musicIconBtn" type="button" aria-label="Music" title="Music">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
@@ -3129,7 +3199,7 @@
               <button type="submit">Send</button>
             </form>
             <button class="round-btn" id="raiseHandBtn" type="button" aria-label="Raise hand" title="Raise hand" style="display:none">✋</button>
-            <button class="round-btn" id="gamesBtn" type="button" aria-label="Games" title="Games" style="display:none">🎮</button>
+            
             <button class="round-btn" id="guestBtn" type="button" aria-label="Join as guest">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3.2 2.9-4.8 5.5-4.8s4.7 1.6 5.5 4.8"/><path d="M16 8.5a2.6 2.6 0 100-5.2M17.5 14.6c1.9.6 3 1.9 3.4 4.4"/></svg>
             </button>
@@ -3154,26 +3224,9 @@
           </div>
         </div>
 
-        <!-- v62: hamburger side menu — Multi-Guest mein Music + PK -->
-        <button class="round-btn" id="sideMenuBtn" type="button" aria-label="Menu" title="Menu">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-        </button>
-        <!-- v66: seats panel button — host-only (Audio + Multi), ☰ ke neeche -->
-        <button class="round-btn" id="roomPanelBtn" type="button" aria-label="Viewers and guests" title="Viewers">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 11V7a2 2 0 012-2h8a2 2 0 012 2v4"/><path d="M4 11h16v3a2 2 0 01-2 2H6a2 2 0 01-2-2v-3z"/><path d="M6 16v3M18 16v3"/></svg>
-          <span class="rp-badge" id="rpPanelBadge" style="display:none">0</span>
-        </button>
-        <div id="sideMenu" class="v110-menu">
-          <div class="v110-menu-head">Control Center</div>
-          <button type="button" id="sideMenuMusic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Music</span></button>
-          <button type="button" id="sideMenuPk"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">⚡</span><span id="sideMenuPkTxt">PK Battle</span></button>
-          <button type="button" id="sideMenuSpeak"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">🎙️</span><span>Microphone Controls <span class="v109-badge" id="sideMenuSpeakBadge" style="display:none">0</span></span></button>
-          <button type="button" id="sideMenuGames"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">🎮</span><span>Room Games</span></button>
-          <button type="button" id="sideMenuSettings"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">⚙️</span><span>Room Settings</span></button>
-          <button type="button" id="sideMenuGuests"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">👥</span><span>Guest Management</span></button>
-          <button type="button" id="sideMenuMod"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">🛡️</span><span>Room Moderation</span></button>
-          <button type="button" id="sideMenuCam"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">📷</span><span id="sideMenuCamTxt">Camera Off</span></button>
-        </div>
+        
+        
+        
 
         <!-- gift tray -->
         <div class="gift-tray" id="giftTray">
@@ -3283,25 +3336,65 @@
             <span><b>Room background</b><span class="rs-hint">Change the room background for everyone.</span></span>
             <span style="font-size:1.1rem;color:#999">›</span>
           </button>
-          <!-- V109: Room rules + Slow mode + Moderation history (host only) -->
-          <div class="rs-label">Room rules</div>
-          <textarea id="rsRulesText" class="v109-ta" rows="3" maxlength="500" placeholder="e.g. Be respectful. No spam. English/Urdu only."></textarea>
-          <button type="button" class="btn-cam" id="rsRulesSave" style="margin:.3rem 0 .6rem">Save rules</button>
-          <div class="rs-label">Slow mode (chat delay)</div>
-          <div id="rsSlowRow" style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.6rem">
-            <button type="button" class="btn-cam v109-slow" data-sec="0">Off</button>
-            <button type="button" class="btn-cam v109-slow" data-sec="5">5s</button>
-            <button type="button" class="btn-cam v109-slow" data-sec="10">10s</button>
-            <button type="button" class="btn-cam v109-slow" data-sec="30">30s</button>
-          </div>
-          <button type="button" class="rs-row" id="rsModHistBtn">
-            <span><b>Moderation history</b><span class="rs-hint">Mute / kick / block actions in this room.</span></span>
-            <span style="font-size:1.1rem;color:#999">›</span>
-          </button>
-          <div id="rsModHistList" class="v109-now" style="display:none"></div>
           <div id="rsReqSection" style="display:none">
             <div class="rs-label">Join requests</div>
             <div id="rsReqList"></div>
+          </div>
+        </div>
+        <!-- V111: Dedicated Room Moderation bottom sheet (host only) — separate from Room Settings -->
+        <div class="gift-tray v111-sheet" id="modSheet">
+          <button class="tray-x" id="modSheetX" type="button" aria-label="Close">✕</button>
+          <h3>Room Moderation</h3>
+          <p class="bal-line">Host-only controls for this room.</p>
+          <div class="v111-tray-body" id="modSheetBody">
+            <div class="v111-mod-sec" id="modSecGuests">
+              <b class="v111-mod-h">👥 A. Guest Management</b>
+              <div class="v109-now">Mute, kick, block or make admin — use the buttons on each guest below.</div>
+              <div id="modGuestList" class="v111-mod-list"></div>
+              <button type="button" class="btn-cam" id="modViewGuestsBtn">View full guest list</button>
+            </div>
+            <div class="v111-mod-sec" id="modSecRules">
+              <b class="v111-mod-h">📜 E. Room Rules</b>
+              <textarea id="rsRulesText" class="v109-ta" rows="3" maxlength="500" placeholder="e.g. Be respectful. No spam. English/Urdu only."></textarea>
+              <button type="button" class="btn-cam" id="rsRulesSave">Save rules</button>
+            </div>
+            <div class="v111-mod-sec" id="modSecInvite">
+              <b class="v111-mod-h">✉️ F. Invitation Mode</b>
+              <div id="modInviteStatus" class="v109-now">Current mode: Open</div>
+              <button type="button" class="btn-cam" id="modInviteBtn">Change in Room Settings</button>
+            </div>
+            <div class="v111-mod-sec" id="modSecSlow">
+              <b class="v111-mod-h">🐢 G. Slow Mode (chat delay)</b>
+              <div id="rsSlowRow" style="display:flex;gap:.4rem;flex-wrap:wrap">
+                <button type="button" class="btn-cam v109-slow" data-sec="0">Off</button>
+                <button type="button" class="btn-cam v109-slow" data-sec="5">5s</button>
+                <button type="button" class="btn-cam v109-slow" data-sec="10">10s</button>
+                <button type="button" class="btn-cam v109-slow" data-sec="30">30s</button>
+              </div>
+            </div>
+            <div class="v111-mod-sec" id="modSecAdmins">
+              <b class="v111-mod-h">🛡️ H. Administrator Permissions</b>
+              <div id="modAdminList" class="v111-mod-list"></div>
+              <div class="v109-now">Admins can mute and kick normal guests. Only the host can make or remove admins — use the buttons on a guest above.</div>
+            </div>
+            <div class="v111-mod-sec" id="modSecRoles">
+              <b class="v111-mod-h">🎭 I. Role Management</b>
+              <div id="modRoleList" class="v111-mod-list"></div>
+              <div class="v109-now">Host: full control. Admin: moderate guests. Guest: participate, chat, gifts, games.</div>
+            </div>
+            <div class="v111-mod-sec" id="modSecHist">
+              <b class="v111-mod-h">📋 J. Moderation History</b>
+              <button type="button" class="rs-row" id="rsModHistBtn">
+                <span><b>Moderation history</b><span class="rs-hint">Mute / kick / block actions in this room.</span></span>
+                <span style="font-size:1.1rem;color:#999">›</span>
+              </button>
+              <div id="rsModHistList" class="v109-now" style="display:none"></div>
+            </div>
+            <div class="v111-mod-sec" id="modSecReports">
+              <b class="v111-mod-h">🚩 K. Reports</b>
+              <div id="modReportList" class="v111-mod-list"></div>
+              <div class="v109-now">Guest reports are reviewed in the Admin Panel → Reports.</div>
+            </div>
           </div>
         </div>
 
@@ -3343,6 +3436,7 @@
           <button class="tray-x" id="musicTrayX" type="button" aria-label="Close">✕</button>
           <h3>Play Music</h3>
           <p class="bal-line">Sample tracks (SoundHelix) play for everyone in the room — guests hear the same track on their own device.</p>
+          <div class="v111-tray-body">
           <div class="music-cats" id="musicCats">
             <button class="btn-cam sel" type="button" data-cat="All">All</button>
             <button class="btn-cam" type="button" data-cat="Chill">Chill</button>
@@ -3352,21 +3446,24 @@
             <button class="btn-cam" type="button" data-cat="Mine">My songs</button>
           </div>
           <div id="musicTrackInfo"><span class="mstate">No track playing</span></div>
-          <div class="music-transport">
+          <div class="music-transport v111-transport">
             <button class="btn-cam" id="musicPrevBtn" type="button">⏮ Prev</button>
             <button class="btn-cam" id="musicPlayPauseBtn" type="button">▶ Play</button>
             <button class="btn-cam" id="musicNextBtn" type="button">Next ⏭</button>
           </div>
           <p class="bal-line" id="musicNow" style="display:none"></p>
           <div class="gift-grid" id="musicGrid"></div>
-          <div style="display:flex;align-items:center;gap:.6rem;margin-top:.6rem"><span style="font-size:.82rem;opacity:.85">Music volume</span><input type="range" id="musicVol" min="0" max="100" value="80" style="flex:1" /></div>
-          <button class="btn-cam" id="musicUploadBtn" type="button" style="margin-top:.6rem">Upload a song (host only, max 12MB)</button>
+          <div class="v111-vol"><label for="musicVol">Music volume</label><input type="range" id="musicVol" min="0" max="100" value="80" /></div>
+          <div class="v111-uploads">
+            <button class="btn-cam" id="musicUploadBtn" type="button">Upload a song (host only, max 12MB)</button>
+            <button class="btn-cam" id="galleryMusicBtn" type="button">Pick from Gallery</button>
+            <button class="btn-cam" id="musicFolderBtn" type="button">Pick Music Folder</button>
+          </div>
           <input type="file" id="musicUploadFile" accept="audio/*" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" />
-          <button class="btn-cam" id="galleryMusicBtn" type="button" style="margin-bottom:.6rem">Pick from Gallery</button>
-          <button class="btn-cam" id="musicFolderBtn" type="button" style="margin-bottom:.6rem">Pick Music Folder</button>
           <input type="file" id="galleryMusicFile" accept="audio/*" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" />
           <input type="file" id="musicFolderFile" webkitdirectory style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" />
-          <button class="btn-cam" id="stopMusicBtn" type="button" style="margin-top:.6rem;display:none">Stop music</button>
+          <button class="btn-cam" id="stopMusicBtn" type="button" style="display:none">Stop music</button>
+          </div>
         </div>
 
         <!-- V109: Games — Truth or Dare / Quiz / Polls (host-controlled, voice ke saath chalti hain) -->
@@ -3374,22 +3471,23 @@
           <button class="tray-x" id="gamesTrayX" type="button" aria-label="Close">✕</button>
           <h3>Games</h3>
           <p class="bal-line">Host-controlled games — play along without interrupting voice.</p>
-          <div class="v109-sec">
+          <div class="v111-tray-body">
+          <div class="v109-sec v111-game-card">
             <b>🎲 Truth or Dare</b>
-            <div id="todHostRow" style="display:none;margin-top:.4rem">
+            <div id="todHostRow" class="v111-btn-row" style="display:none">
               <button class="btn-cam" id="todStartBtn" type="button">Start round</button>
               <select id="todTypeSel" class="v109-sel"><option value="random">Random</option><option value="truth">Truth</option><option value="dare">Dare</option></select>
               <button class="btn-cam" id="todEndBtn" type="button">End</button>
             </div>
             <div id="todNow" class="v109-now">No round yet — host starts one.</div>
-            <div id="todAnsRow" style="display:none;margin-top:.4rem">
+            <div id="todAnsRow" class="v111-btn-row" style="display:none">
               <button class="btn-cam" id="todAnsweredBtn" type="button">I answered ✓</button>
               <button class="btn-cam" id="todPassBtn" type="button">Pass</button>
             </div>
           </div>
-          <div class="v109-sec">
+          <div class="v109-sec v111-game-card">
             <b>🧠 Quiz</b>
-            <div id="quizHostRow" style="display:none;margin-top:.4rem">
+            <div id="quizHostRow" class="v111-btn-row" style="display:none">
               <button class="btn-cam" id="quizStartBtn" type="button">Start quiz round</button>
               <button class="btn-cam" id="quizEndBtn" type="button">End &amp; reveal</button>
             </div>
@@ -3398,7 +3496,7 @@
             <div id="quizCounts" class="v109-now"></div>
             <div id="quizResult" class="v109-now"></div>
           </div>
-          <div class="v109-sec">
+          <div class="v109-sec v111-game-card">
             <b>📊 Audience Poll</b>
             <div id="pollHostRow" style="display:none;margin-top:.4rem">
               <input id="pollQ" class="v109-in" type="text" placeholder="Poll question…" maxlength="120" />
@@ -3406,13 +3504,16 @@
               <input id="pollOpt2" class="v109-in" type="text" placeholder="Option 2" maxlength="40" />
               <input id="pollOpt3" class="v109-in" type="text" placeholder="Option 3 (optional)" maxlength="40" />
               <input id="pollOpt4" class="v109-in" type="text" placeholder="Option 4 (optional)" maxlength="40" />
-              <button class="btn-cam" id="pollCreateBtn" type="button">Create poll</button>
-              <button class="btn-cam" id="pollCloseBtn" type="button">Close poll</button>
+              <div class="v111-btn-row">
+                <button class="btn-cam" id="pollCreateBtn" type="button">Create poll</button>
+                <button class="btn-cam" id="pollCloseBtn" type="button">Close poll</button>
+              </div>
             </div>
             <div id="pollNow" class="v109-now">No poll yet — host creates one.</div>
             <div id="pollVoteRow" style="margin-top:.4rem"></div>
             <div id="pollBars" style="margin-top:.4rem"></div>
             <div id="pollResult" class="v109-now"></div>
+          </div>
           </div>
         </div>
 
@@ -3752,7 +3853,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v110"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v111"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -5043,6 +5144,85 @@
         renderRoomSettings();
         $("roomSettingsTray").classList.add("open");
       }
+      var _modScrollLock = null; // V111: moderation sheet khuli ho to background scroll lock
+      function openModSheet(){ // V111: dedicated moderation sheet — host only
+        if (!room || !room.isHost) { toast("Only the host can view room moderation."); return; }
+        renderModGuests(); renderModAdmins(); renderModInvite(); requestModHistory(); loadModReports();
+        var s = $("modSheet"); if (!s) return;
+        if (!_modScrollLock) { _modScrollLock = { body: document.body ? document.body.style.overflow : "", rv: $("roomView") ? $("roomView").style.overflow : "" }; }
+        if (document.body) document.body.style.overflow = "hidden";
+        var rv = $("roomView"); if (rv) rv.style.overflow = "hidden";
+        s.classList.add("open");
+      }
+      function closeModSheet(){ // V111: sheet band + background scroll wapas
+        var s = $("modSheet"); if (s) s.classList.remove("open");
+        if (_modScrollLock) {
+          if (document.body) document.body.style.overflow = _modScrollLock.body;
+          var rv = $("roomView"); if (rv) rv.style.overflow = _modScrollLock.rv;
+          _modScrollLock = null;
+        }
+      }
+      function renderModGuests(){ // V111: seated guests + Mute/Kick/Block/Admin buttons (tile menu wale emits)
+        var list = $("modGuestList"); if (!list) return;
+        list.innerHTML = "";
+        var hostName = (room && room.data && room.data.host) || "";
+        var hd = document.createElement("div"); hd.className = "v111-mod-guest";
+        hd.innerHTML = '<span class="v111-mod-gname">' + esc(hostName || "Host") + ' <i class="v111-mod-badge">HOST</i></span><div class="v109-now">Room owner — full control.</div>';
+        list.appendChild(hd);
+        var seats = (typeof seatsSorted === "function") ? seatsSorted() : [];
+        if (!seats.length) { var em = document.createElement("div"); em.className = "v109-now"; em.textContent = "No guests seated yet."; list.appendChild(em); return; }
+        seats.forEach(function(seat){
+          var row = document.createElement("div"); row.className = "v111-mod-guest";
+          var isAdmin = isRoomAdminName(seat.name);
+          var hm = !!seat.hostMuted;
+          var nm = document.createElement("span"); nm.className = "v111-mod-gname";
+          nm.innerHTML = esc(seat.name || ("Seat " + seat.seat)) + (isAdmin ? ' <i class="v111-mod-badge">Admin</i>' : "") + ' <span style="font-weight:400;opacity:.7">· Seat ' + seat.seat + '</span>';
+          row.appendChild(nm);
+          var btns = document.createElement("div"); btns.className = "v111-btn-row";
+          function mkBtn(label, fn){ var b = document.createElement("button"); b.type = "button"; b.className = "btn-cam"; b.textContent = label; b.addEventListener("click", fn); btns.appendChild(b); return b; }
+          mkBtn(hm ? "Unmute" : "Mute", function(){ if (socket && currentRoomId) socket.emit("guest mute", { room: currentRoomId, guestId: seat.guestId, muted: !hm }); setTimeout(renderModGuests, 700); });
+          mkBtn("Kick", function(){ if (socket && myLiveRoomId) socket.emit("guest kick", { room: myLiveRoomId, guestId: seat.guestId }); setTimeout(renderModGuests, 700); });
+          mkBtn("Block", function(){ if (socket && myLiveRoomId) socket.emit("block user", { room: myLiveRoomId, target: seat.name }); setTimeout(renderModGuests, 700); });
+          mkBtn(isAdmin ? "Remove Admin" : "Make Admin", function(){ if (socket && myLiveRoomId) socket.emit(isAdmin ? "remove admin" : "make admin", { room: myLiveRoomId, target: seat.name }); setTimeout(function(){ renderModGuests(); renderModAdmins(); }, 700); });
+          row.appendChild(btns);
+          list.appendChild(row);
+        });
+      }
+      function renderModAdmins(){ // V111: admins + roles list
+        var el = $("modAdminList");
+        if (el) {
+          el.innerHTML = "";
+          var admins = (typeof roomAdmins !== "undefined" && roomAdmins) ? roomAdmins : [];
+          if (!admins.length) { el.innerHTML = '<div class="v109-now">No admins assigned.</div>'; }
+          admins.forEach(function(a){ var d = document.createElement("div"); d.className = "v111-mod-row"; d.textContent = a; el.appendChild(d); });
+        }
+        var rl = $("modRoleList");
+        if (rl) {
+          rl.innerHTML = "";
+          var hostName = (room && room.data && room.data.host) || "";
+          var hd = document.createElement("div"); hd.className = "v111-mod-row"; hd.textContent = (hostName || "Host") + " — Host"; rl.appendChild(hd);
+          var admins2 = (typeof roomAdmins !== "undefined" && roomAdmins) ? roomAdmins : [];
+          admins2.forEach(function(a){ var d = document.createElement("div"); d.className = "v111-mod-row"; d.textContent = a + " — Admin"; rl.appendChild(d); });
+          var seats = (typeof seatsSorted === "function") ? seatsSorted() : [];
+          seats.forEach(function(s){ if (isRoomAdminName(s.name)) return; var d = document.createElement("div"); d.className = "v111-mod-row"; d.textContent = (s.name || ("Seat " + s.seat)) + " — Guest"; rl.appendChild(d); });
+        }
+      }
+      function renderModInvite(){ // V111: invitation mode status
+        var el = $("modInviteStatus"); if (!el) return;
+        var mode = (room && room.data && room.data.roomMode) || "open";
+        el.textContent = "Current mode: " + (mode === "invitation" ? "Invitation (guests need approval)" : "Open (guests join freely)");
+      }
+      function loadModReports(){ // V111: is room ki reports
+        var el = $("modReportList"); if (!el) return;
+        el.innerHTML = '<div class="v109-now">Loading…</div>';
+        fetch("/api/reports").then(function(r){ return r.json(); }).then(function(d){
+          var list = (d && d.reports) || [];
+          var mine = list.filter(function(r){ return r && r.room === currentRoomId; }).slice(0, 10);
+          el.innerHTML = "";
+          if (!mine.length) { el.innerHTML = '<div class="v109-now">No reports for this room.</div>'; return; }
+          mine.forEach(function(r){ var x = document.createElement("div"); x.className = "v111-mod-row"; x.textContent = (r.by || "?") + " reported " + (r.target || "?") + " — " + (r.reason || ""); el.appendChild(x); });
+        }).catch(function(){ el.innerHTML = '<div class="v109-now">Could not load reports.</div>'; });
+      }
       $("rsModeOpen").addEventListener("click", function(){ if (!room || !room.isHost) return; if (!room.data) room.data = {}; room.data.roomMode = "open"; renderRoomSettings(); emitRoomSettings(); toast("Open mode — guests can join a seat freely."); });
       $("rsModeInvite").addEventListener("click", function(){ if (!room || !room.isHost) return; if (!room.data) room.data = {}; room.data.roomMode = "invitation"; renderRoomSettings(); emitRoomSettings(); toast("Invitation mode — guests need your approval to join."); });
       $("rsSpeakRow").addEventListener("click", function(){ if (!room || !room.isHost) return; if (!room.data) room.data = {}; room.data.speakFree = !roomSettingsData().speakFree; renderRoomSettings(); emitRoomSettings(); toast(roomSettingsData().speakFree ? "Guests can speak freely — ON." : "Guests can speak freely — OFF. New guests will join muted."); });
@@ -5212,7 +5392,7 @@
       });
       $("rsModHistBtn").addEventListener("click", function(){ requestModHistory(); });
       $("ritSpeakRow").addEventListener("click", function(){ $("roomInfoTray").classList.remove("open"); renderSpeakQueue(); $("speakQueueTray").classList.add("open"); });
-      $("ritModHistRow").addEventListener("click", function(){ $("roomInfoTray").classList.remove("open"); openRoomSettings(); requestModHistory(); });
+      $("ritModHistRow").addEventListener("click", function(){ $("roomInfoTray").classList.remove("open"); openModSheet(); }); // V111: Room Info se Moderation sheet
       function closeGuestPCs(){
         Object.keys(guestPCs).forEach(function(id){ try { guestPCs[id].close(); } catch(e){} });
         guestPCs = {};
@@ -5664,6 +5844,7 @@
           roomSeats = d.seats || [];
           if (room && room.isHost) reconcileGuestPCs();
           renderGuestTiles();
+          if ($("modSheet") && $("modSheet").classList.contains("open")) renderModGuests(); // V111: sheet khuli ho to guest list bhi taza karein
           syncRaiseHandBtn(); // V109: seat mili/gayi — raise-hand button ki halat
         });
         s.on("room settings", function(d){ // v67: host ne Room mode / speak freely badla — sab ko nayi setting
@@ -5856,6 +6037,7 @@
         $("musicTray").classList.remove("open"); // v24
         $("themeTray").classList.remove("open"); // v26
         $("roomSettingsTray").classList.remove("open"); // v67: naya room — settings band
+        closeModSheet(); // V111: naya room — moderation sheet band + scroll lock wapas
         if (musicOn) stopMusic();
         var fb = $("followBtn");
         fb.textContent = "Follow"; fb.classList.remove("following"); fb.style.display = (room && room.isHost) ? "none" : ""; // v65 R6: header Follow sirf guest/viewer ko — host ko Boost (⚡) dikhta hai (startLiveBtn bhi chhupata hai, yeh ek hi jagah rule hai)
@@ -5916,6 +6098,7 @@
         renderGuestTiles(); // v20
         renderGuestRequests(); // v20
         $("roomSettingsTray").classList.remove("open"); // v67: Settings band karein
+        closeModSheet(); // V111: room band — moderation sheet band + scroll lock wapas
         $("roomView").classList.remove("open");
         $("roomInfoTray").classList.remove("open"); // v53: room info sheet band karein
         $("giftTray").classList.remove("open");
@@ -6974,7 +7157,10 @@
       $("sideMenuPk").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); if (!room || !room.isHost) { toast("Only the host can start a PK."); return; } if (pkInfo) { if (socket) socket.emit("pk end"); return; } renderPkList(); $("pkTray").classList.add("open"); }); // v62: menu se PK; V109: toggle nahi — dobara kholne par band na ho (challenge ke baad tray khuli rehti hai)
       $("sideMenuSettings").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); openRoomSettings(); }); // V110: menu se Room Settings (host-only, openRoomSettings guard karta hai)
       $("sideMenuGuests").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); openViewersTray(); }); // V110: menu se Guest Management (viewers tray)
-      $("sideMenuMod").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); if (!room || !room.isHost) { toast("Only the host can view moderation history."); return; } openRoomSettings(); requestModHistory(); setTimeout(function(){ var b = $("rsModHistBtn"); if (b && b.scrollIntoView) b.scrollIntoView({ block: "nearest" }); }, 150); }); // V110: menu se Room Moderation (settings + history)
+      $("sideMenuMod").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); openModSheet(); }); // V111: menu se Room Moderation — dedicated sheet (settings se alag)
+      $("modSheetX").addEventListener("click", function(){ closeModSheet(); }); // V111: moderation sheet band
+      $("modViewGuestsBtn").addEventListener("click", function(){ closeModSheet(); openViewersTray(); }); // V111: sheet se full guest list
+      $("modInviteBtn").addEventListener("click", function(){ closeModSheet(); openRoomSettings(); }); // V111: invitation mode — Room Settings mein badlein
       $("sideMenuCam").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); if (!room || !room.isHost) { toast("Only the host can change the camera."); return; } setHostCam(!hostCamOn); toast(hostCamOn ? "Camera on." : "Camera off."); syncSideMenu(); }); // v69: menu se host ka camera on/off
       document.addEventListener("click", function(ev){ var m = $("sideMenu"); if (!m || !m.classList.contains("open")) return; var b = $("sideMenuBtn"); if (m.contains(ev.target) || (b && b.contains(ev.target))) return; m.classList.remove("open"); }); // v62: bahar tap karo to menu band
       $("stopMusicBtn").addEventListener("click", function(){ stopMusic(); $("musicTray").classList.remove("open"); }); // v24
