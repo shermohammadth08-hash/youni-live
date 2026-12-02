@@ -5091,6 +5091,22 @@ io.on("connection", (sock) => {
   });
 
   // v31: Mute system — guest khud ko mute kare; host guest ko mute kare (guest khud unmute nahi kar sakta)
+  // ===== V118: Room reactions — floating emoji/stickers (server-side resolve + throttle; client-sent displayName kabhi trust nahi) =====
+  const REACT_OK = new Set(["❤️","😂","🔥","👏","🎉","😮","😍","⭐","🌹","🥇","👑","🎤","☕"]);
+  sock.on("room reaction", (data) => {
+    if (!data || typeof data !== "object") return;
+    if (!joinedRoom || !liveRooms[joinedRoom]) return;
+    const emoji = typeof data.emoji === "string" ? data.emoji : "";
+    if (!REACT_OK.has(emoji)) return; // sirf allowlist
+    const now = Date.now();
+    if (sock.data.lastReactionAt && now - sock.data.lastReactionAt < 1000) return; // V118: 1 sec mein 1 reaction — zyada chup chaap drop
+    sock.data.lastReactionAt = now;
+    const name = (sock.data && sock.data.userName) || "Guest";
+    let seat = 0, isHost = false;
+    if (isHostOf(sock.id, joinedRoom)) { isHost = true; }
+    else { const s = seatsFor(joinedRoom).find((x) => x && x.guestId === sock.id); if (s) seat = s.seat || 0; }
+    io.to(joinedRoom).emit("room reaction", { room: joinedRoom, emoji: emoji, name: name, displayName: displayNameFor(name), seat: seat, isHost: isHost });
+  });
   sock.on("guest mute self", (data) => {
     if (!data || typeof data !== "object") return;
     if (!joinedRoom || !liveRooms[joinedRoom]) return;

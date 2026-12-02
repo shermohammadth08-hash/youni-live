@@ -2361,6 +2361,37 @@
       #roomView.audio-mode #guestTiles { grid-template-rows: repeat(2, auto) !important; }
       #roomView.room-multi #guestTiles { grid-template-rows: repeat(3, auto) !important; }
       #roomView.audio-mode #guestTiles .guest-tile, #roomView.room-multi #guestTiles .guest-tile { aspect-ratio: 1 / 1 !important; border-radius: 50% !important; min-height: 0 !important; }
+      /* V118: Audio Mixer sheet + floating reactions + audio-config row — gold/purple, apni pehchan (Bigo copy nahi) */
+      #mixerSheet { display: flex; flex-direction: column; max-height: 88dvh; background: linear-gradient(180deg,#1c1030,#0d0a18); color: #fff; border-top: 1px solid rgba(255,215,0,.4); }
+      #mixerSheet h3 { color: #ffd700; }
+      #mixerSheet .bal-line { color: #c9c3e0; }
+      #mixerSheet .tray-x { color: #fff; border-color: rgba(255,255,255,.3); background: rgba(255,255,255,.1); }
+      .v118-mix-row { background: linear-gradient(160deg, rgba(255,255,255,.09), rgba(255,255,255,.03)); border: 1px solid rgba(192,132,252,.35); border-radius: 14px; padding: .7rem .8rem; margin-bottom: .7rem; }
+      .v118-mix-head { display: flex; align-items: center; gap: .5rem; margin-bottom: .45rem; }
+      .v118-mix-head b { flex: 1; font-size: .92rem; color: #ffd700; }
+      .v118-mix-head .v118-mix-val { font-size: .8rem; opacity: .85; min-width: 2.4rem; text-align: right; }
+      .v118-mute-btn { min-width: 4.2rem; min-height: 2rem; border-radius: 999px; border: 1px solid rgba(255,215,0,.55); background: rgba(255,215,0,.16); color: #ffd700; font-size: .78rem; font-weight: 700; padding: .25rem .6rem; }
+      .v118-mute-btn.muted { border-color: rgba(252,165,165,.6); background: rgba(220,38,38,.22); color: #fecaca; }
+      .v118-mix-row input[type="range"] { width: 100%; display: block; accent-color: #ffd700; }
+      .v118-mix-row input[type="range"]:disabled { opacity: .4; }
+      .v118-mix-hint { font-size: .72rem; opacity: .75; margin-top: .3rem; }
+      .v118-meter { height: 8px; border-radius: 999px; background: rgba(255,255,255,.12); overflow: hidden; margin-top: .45rem; }
+      .v118-meter > i { display: block; height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg,#22c55e,#ffd700,#f97316); transition: width .12s linear; }
+      .v118-audio-row { background: linear-gradient(160deg, rgba(255,255,255,.09), rgba(255,255,255,.03)); border: 1px solid rgba(192,132,252,.35); border-radius: 14px; padding: .6rem .8rem; margin-top: .6rem; }
+      .v118-audio-row b { color: #ffd700; font-size: .85rem; }
+      .v118-cfg-chips { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .4rem; }
+      .v118-cfg-chip { font-size: .72rem; font-weight: 700; padding: .2rem .55rem; border-radius: 999px; border: 1px solid rgba(74,222,128,.5); background: rgba(34,197,94,.16); color: #bbf7d0; }
+      .v118-cfg-chip.off { border-color: rgba(252,165,165,.5); background: rgba(220,38,38,.18); color: #fecaca; }
+      /* V118: floating reactions — halki CSS animation, pointer-events none, seat area ke andar */
+      @keyframes v118-react-float { 0% { transform: translate(-50%,0) scale(.8); opacity: 0; } 12% { opacity: 1; transform: translate(-50%,-14px) scale(1.15); } 100% { transform: translate(calc(-50% + var(--rx, 0px)),-78px) scale(1); opacity: 0; } }
+      .v118-reaction { position: absolute; z-index: 40; pointer-events: none; font-size: 1.7rem; line-height: 1; text-shadow: 0 2px 10px rgba(0,0,0,.6); animation: v118-react-float 2.6s ease-out forwards; }
+      #reactPicker { position: absolute; bottom: calc(100% + 10px); right: 0; z-index: 70; display: none; width: 15.5rem; max-width: 86vw; background: linear-gradient(180deg,#241640,#120a24); border: 1px solid rgba(255,215,0,.45); border-radius: 16px; padding: .6rem; box-shadow: 0 12px 32px rgba(0,0,0,.6); }
+      #reactPicker.open { display: block; }
+      #reactPicker .v118-rp-title { font-size: .78rem; font-weight: 700; color: #ffd700; margin: 0 0 .45rem .15rem; }
+      #reactPicker .v118-rp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; }
+      #reactPicker .v118-rp-grid button { font-size: 1.5rem; line-height: 1; padding: .45rem 0; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.07); }
+      #reactPicker .v118-rp-grid button:active { transform: scale(.9); border-color: rgba(255,215,0,.7); }
+      #reactPicker .v118-rp-sec { font-size: .72rem; font-weight: 700; color: #c9c3e0; margin: .55rem 0 .35rem .15rem; }
       #roomView.audio-mode .room-bottom, #roomView.room-multi .room-bottom { display: flex !important; flex-direction: column !important; flex: 1 1 auto !important; min-height: 0 !important; max-height: none !important; }
       #roomView.audio-mode .chat, #roomView.room-multi .chat { flex: 1 1 auto !important; min-height: 0 !important; overflow-y: auto !important; max-height: none !important; }
       /* V117: short-viewport mode — tile content stays full-size (tiles are fixed now); only the
@@ -3772,9 +3803,22 @@
           <span class="rp-badge" id="rpPanelBadge" style="display:none">0</span>
         </button>
             <button class="round-btn" id="gamesBtn" type="button" aria-label="Games" title="Games" style="display:none">🎮</button>
+            <button class="round-btn" id="mixerBtn" type="button" aria-label="Audio Mixer" title="Audio Mixer" style="border-color:rgba(255,215,0,.5);color:#ffd700">🎛️</button>
+            <button class="round-btn" id="reactBtn" type="button" aria-label="Send a reaction" title="Reactions" style="font-size:1.15rem">😀</button>
+            <div id="reactPicker" role="dialog" aria-label="Reactions">
+              <p class="v118-rp-title">Send a reaction</p>
+              <div class="v118-rp-grid" id="reactEmojiGrid">
+                <button type="button" data-emoji="❤️">❤️</button><button type="button" data-emoji="😂">😂</button><button type="button" data-emoji="🔥">🔥</button><button type="button" data-emoji="👏">👏</button><button type="button" data-emoji="🎉">🎉</button><button type="button" data-emoji="😮">😮</button><button type="button" data-emoji="😍">😍</button><button type="button" data-emoji="⭐">⭐</button>
+              </div>
+              <p class="v118-rp-sec">Stickers</p>
+              <div class="v118-rp-grid" id="reactStickerGrid">
+                <button type="button" data-emoji="🌹">🌹</button><button type="button" data-emoji="🥇">🥇</button><button type="button" data-emoji="👑">👑</button><button type="button" data-emoji="🎤">🎤</button><button type="button" data-emoji="☕">☕</button>
+              </div>
+            </div>
             <div id="sideMenu" class="v110-menu">
           <div class="v110-menu-head">Control Center</div>
           <button type="button" id="sideMenuMusic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Music</span></button>
+          <button type="button" id="sideMenuMixer"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">🎛️</span><span>Audio Mixer</span></button>
           <button type="button" id="sideMenuPk"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">⚡</span><span id="sideMenuPkTxt">PK Battle</span></button>
           <button type="button" id="sideMenuSpeak"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">🎙️</span><span>Microphone Controls <span class="v109-badge" id="sideMenuSpeakBadge" style="display:none">0</span></span></button>
           <button type="button" id="sideMenuGames"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">🎮</span><span>Room Games</span></button>
@@ -4072,6 +4116,36 @@
           </div>
         </div>
 
+        <!-- V118: Chai Live Audio Mixer — apni premium pehchan (gold/purple); har slider asli source se wired -->
+        <div class="gift-tray" id="mixerSheet">
+          <button class="tray-x" id="mixerSheetX" type="button" aria-label="Close">✕</button>
+          <h3>🎛️ Chai Live Mixer</h3>
+          <p class="bal-line">Your room sound — every slider controls a real source.</p>
+          <div class="v111-tray-body">
+          <div class="v118-mix-row" id="mixMicRow">
+            <div class="v118-mix-head"><b>🎙️ My Mic</b><span class="v118-mix-val" id="mixMicVal">100%</span><button class="v118-mute-btn" id="mixMicMute" type="button">Mute</button></div>
+            <input type="range" id="mixMicVol" min="0" max="100" value="100" />
+            <div class="v118-meter"><i id="mixMeterFill"></i></div>
+            <p class="v118-mix-hint" id="mixMicHint">Mic level — speak to see the bar move.</p>
+          </div>
+          <div class="v118-mix-row" id="mixMusicRow">
+            <div class="v118-mix-head"><b>🎵 Music</b><span class="v118-mix-val" id="mixMusicVal">80%</span><button class="v118-mute-btn" id="mixMusicMute" type="button">Mute</button></div>
+            <input type="range" id="mixMusicVol" min="0" max="100" value="80" />
+            <p class="v118-mix-hint">Same as the Music tray volume — kept in sync.</p>
+          </div>
+          <div class="v118-mix-row" id="mixGuestsRow">
+            <div class="v118-mix-head"><b>👥 Guests &amp; Host voices</b><span class="v118-mix-val" id="mixGuestsVal">100%</span><button class="v118-mute-btn" id="mixGuestsMute" type="button">Mute</button></div>
+            <input type="range" id="mixGuestsVol" min="0" max="100" value="100" />
+            <p class="v118-mix-hint">Volume of everyone else you hear in the room.</p>
+          </div>
+          <div class="v118-mix-row" id="mixMasterRow">
+            <div class="v118-mix-head"><b>🔊 Master</b><span class="v118-mix-val" id="mixMasterVal">80%</span><button class="v118-mute-btn" id="mixMasterMute" type="button">Mute</button></div>
+            <input type="range" id="mixMasterVol" min="0" max="100" value="80" />
+            <p class="v118-mix-hint">Echo sunai de to headphones use karein ya Master kam karein.</p>
+          </div>
+          </div>
+        </div>
+
         <!-- V109: Games — Truth or Dare / Quiz / Polls (host-controlled, voice ke saath chalti hain) -->
         <div class="gift-tray" id="gamesTray">
           <button class="tray-x" id="gamesTrayX" type="button" aria-label="Close">✕</button>
@@ -4132,6 +4206,12 @@
             <span><b>My microphone</b><span class="rs-hint" id="speakMyMicHint">Your mic is on.</span></span>
             <span class="rs-switch on" id="speakMyMicToggle" role="switch" aria-checked="true"></span>
           </button>
+          <div class="v118-audio-row" id="audioCfgRow">
+            <b>🔊 Audio — Echo Cancellation</b>
+            <div class="v118-cfg-chips" id="audioCfgChips"><span class="v118-cfg-chip">Checking…</span></div>
+            <div class="v118-meter"><i id="audioCfgMeterFill"></i></div>
+            <p class="v118-mix-hint">Mic test — speak and watch the bar. Echo ho to headphones lagayein ya Mixer se Master kam karein.</p>
+          </div>
           <div id="speakQueueList"></div>
         </div>
 
@@ -4468,7 +4548,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v117"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v118"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -4924,11 +5004,11 @@
         if (q === "high") { video.width = { ideal: 720 }; video.height = { ideal: 1280 }; video.aspectRatio = { ideal: 9 / 16 }; }
         else if (q === "medium") { video.width = { ideal: 480 }; video.height = { ideal: 854 }; video.aspectRatio = { ideal: 9 / 16 }; }
         else { video.width = { ideal: 720 }; video.height = { ideal: 1280 }; video.aspectRatio = { ideal: 9 / 16 }; }
-        return navigator.mediaDevices.getUserMedia({ video: video, audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false } }); // v40: AGC band — awaz tez/speaker jaisi ho jati thi
+        return navigator.mediaDevices.getUserMedia({ video: video, audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); // V118: AGC wapas ON — v40 mein band tha (awaz tez hoti thi) magar AGC band hone se mic gain beqabu rehta tha aur speaker echo barhta tha; playback volumes 0.6 + Mixer master se loudness control hoti hai
       }
       function startMic(){ // v23: Audio LIVE — sirf mic, camera nahi
         if (!camAvailable()) return Promise.reject(new Error("nocam"));
-        return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false } }); // v40: AGC band — awaz tez/speaker jaisi ho jati thi
+        return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); // V118: AGC wapas ON (v40 note upar dekhein)
       }
       function stopCamera(){
         if (localStream) { localStream.getTracks().forEach(function(t){ t.stop(); }); localStream = null; }
@@ -5130,7 +5210,7 @@
         stopHostAudio(); // v34: video mein awaz roomVideo se aati hai — double na ho
         var v = $("roomVideo");
         v.muted = !!muted;
-        v.volume = 0.6; // v40: awaz itni tez na ho (speaker jaisi)
+        v.volume = (stream === localStream) ? 0.6 : 0.6 * (mixState.guestsMuted ? 0 : (mixState.guests / 100)) * (mixState.masterMuted ? 0 : (mixState.master / 100)); // v40: awaz itni tez na ho (speaker jaisi); V118: remote awaz Mixer Guests + Master se
         v.srcObject = stream;
         v.style.backgroundImage = ""; // v72: camera wapas on — DP background saaf karein (warna video ke peeche DP reh jati)
         v.classList.add("show");
@@ -5147,7 +5227,8 @@
         var a = $("roomAudio"); if (!a || !stream) return;
         if (stream.getAudioTracks().length === 0) return;
         if (a.srcObject !== stream) a.srcObject = stream;
-        a.volume = 0.6; // v40: awaz itni tez na ho (speaker jaisi)
+        a.volume = 0.6 * (mixState.guestsMuted ? 0 : (mixState.guests / 100)) * (mixState.masterMuted ? 0 : (mixState.master / 100)); // v40: awaz itni tez na ho (speaker jaisi); V118: Mixer Guests + Master
+        a.muted = !!(mixState.guestsMuted || mixState.masterMuted); // V118: Mixer mute
         if (a.paused) a.play().catch(function(){}); // v40: pehli play fail ho to dobara — kabhi awaz na aane ki wajah
       }
       document.addEventListener("pointerdown", function(){ // v40: screen par tap ho to ruki hui awaz dobara chalu karein
@@ -5277,9 +5358,37 @@
         return /\.(mp3|m4a|aac|wav|ogg|oga|flac|opus|mp4|m4b|wma)$/i.test(f.name || "");
       }
       var musicCtx = null, musicEl = null, musicSrc = null, musicDest = null, micSrc = null, micStream = null, musicGain = null;
+      var micGain = null, mixGraphOn = false, micMeterAn = null, micMeterData = null; // V118: Mixer mic gain + level meter (analyser sirf tap karta hai — kahin connect nahi, feedback nahi)
       var musicOn = false, musicName = "";
-      function currentAudioTrack(){ // v24: music on ho to mic+music mixed track, warna mic
-        if (musicOn && musicDest) { var t = musicDest.stream.getAudioTracks()[0]; if (t) return t; }
+      function mixSourceStream(){ return (typeof localStream !== "undefined" && localStream) || (typeof guestStream !== "undefined" && guestStream) || null; } // V118: host ka localStream, guest ka guestStream
+      function ensureMixGraph(){ // V118: mic -> micGain -> musicDest (outgoing track); music shareable ho to speakers par, local file ho to mix mein — routing waisi hi, sirf mic par gain lagta hai
+        var src = mixSourceStream();
+        if (!src || !src.getAudioTracks().length) return false;
+        try {
+          if (!musicCtx) { musicCtx = new (window.AudioContext || window.webkitAudioContext)(); musicDest = musicCtx.createMediaStreamDestination(); }
+          if (musicCtx.state === "suspended") musicCtx.resume().catch(function(){});
+          if (musicCtx.state === "closed") return false;
+          if (!micGain) { micGain = musicCtx.createGain(); micGain.gain.value = 1; }
+          if (!micSrc || micStream !== src) {
+            if (micSrc) { try { micSrc.disconnect(); } catch(e){} }
+            micSrc = musicCtx.createMediaStreamSource(src);
+            try { micSrc.connect(micGain); } catch(e){}
+            try { micGain.connect(musicDest); } catch(e){}
+            micStream = src;
+          }
+          if (!micMeterAn) {
+            micMeterAn = musicCtx.createAnalyser(); micMeterAn.fftSize = 256;
+            micMeterData = new Uint8Array(micMeterAn.fftSize);
+            try { micSrc.connect(micMeterAn); } catch(e){}
+          }
+          mixGraphOn = true;
+          applyMixerVolumes();
+          return true;
+        } catch(e){ mixGraphOn = false; return false; }
+      }
+      function currentAudioTrack(){ // v24: music on ho to mic+music mixed track, warna mic; V118: Mixer graph live ho to graph track (micGain ke saath), warna raw mic
+        if (musicDest && mixGraphOn && mixSourceStream()) { var t = musicDest.stream.getAudioTracks()[0]; if (t) return t; }
+        if (musicOn && musicDest) { var t2 = musicDest.stream.getAudioTracks()[0]; if (t2) return t2; }
         return localStream ? localStream.getAudioTracks()[0] : null;
       }
       function swapHostAudioTrack(){
@@ -5290,6 +5399,64 @@
           if (sender) sender.replaceTrack(tr).catch(function(){});
         });
       }
+      function swapGuestAudioTrack(){ // V118: guest ka mic bhi graph track par (micGain ke liye)
+        var tr = currentAudioTrack(); if (!tr || typeof guestPC === "undefined" || !guestPC) return;
+        var sender = guestPC.getSenders().find(function(s){ return s.track && s.track.kind === 'audio'; });
+        if (sender) sender.replaceTrack(tr).catch(function(){});
+      }
+      function swapMixAudioTrack(){ if (room && room.isHost) swapHostAudioTrack(); else swapGuestAudioTrack(); }
+      /* ================= V118: Chai Live Mixer — har slider asli source se wired ================= */
+      var mixState = { mic: 100, music: 80, guests: 100, master: 80, musicMuted: false, guestsMuted: false, masterMuted: false }; // V118: mic mute alag hai — asli track.enabled (toggleHostMic/toggleMyMic), slider sirf gain
+      try { var _ms = JSON.parse(localStorage.getItem("chai_mixer_v118") || "null"); if (_ms && typeof _ms === "object") { ["mic","music","guests","master"].forEach(function(k){ if (typeof _ms[k] === "number") mixState[k] = Math.max(0, Math.min(100, _ms[k])); }); ["musicMuted","guestsMuted","masterMuted"].forEach(function(k){ if (typeof _ms[k] === "boolean") mixState[k] = _ms[k]; }); } } catch(e){}
+      function saveMixState(){ try { localStorage.setItem("chai_mixer_v118", JSON.stringify(mixState)); } catch(e){} }
+      function mixFactor(){ return (mixState.masterMuted ? 0 : mixState.master / 100); }
+      function applyMixerVolumes(){ // V118: har source ki ASLI volume set karein — label nahi, kaam
+        var mf = mixFactor();
+        if (micGain) { try { micGain.gain.value = (mixState.mic / 100) * mf; } catch(e){} } // mic gain (graph track par)
+        var mv = (mixState.musicMuted ? 0 : (mixState.music / 100)) * mf;
+        if (musicEl) { try { musicEl.volume = mv; } catch(e){} }
+        if (musicGain) { try { musicGain.gain.value = mv; } catch(e){} }
+        if (guestMusicEl) { try { guestMusicEl.volume = mv; } catch(e){} } // guest ka local player bhi
+        var gv = (mixState.guestsMuted ? 0 : (mixState.guests / 100)) * mf;
+        var ra = $("roomAudio"); if (ra) { try { ra.volume = 0.6 * gv; ra.muted = !!(mixState.guestsMuted || mixState.masterMuted); } catch(e){} }
+        var rv = $("roomVideo"); if (rv && rv.srcObject && rv.srcObject !== localStream) { try { rv.volume = 0.6 * gv; } catch(e){} }
+        var gw = $("guestAudioWrap"); if (gw) { Array.prototype.slice.call(gw.querySelectorAll("audio")).forEach(function(el){ try { el.volume = 0.6 * gv; } catch(e){} }); } // seat audio — mute syncGuestAudio mein (seat rules ke saath)
+        var mv2 = $("musicVol"); if (mv2) mv2.value = mixState.music; // Music tray ke saath sync
+        syncMixerUI();
+      }
+      function syncMixerUI(){ // V118: sheet ke controls ko state dikhayein
+        var map = [["mixMicVol","mic","mixMicVal"],["mixMusicVol","music","mixMusicVal"],["mixGuestsVol","guests","mixGuestsVal"],["mixMasterVol","master","mixMasterVal"]];
+        map.forEach(function(m){ var s = $(m[0]), v = $(m[2]); if (s) s.value = mixState[m[1]]; if (v) v.textContent = mixState[m[1]] + "%"; });
+        var mm = $("mixMusicMute"); if (mm) { mm.textContent = mixState.musicMuted ? "Unmute" : "Mute"; mm.classList.toggle("muted", mixState.musicMuted); }
+        var gm = $("mixGuestsMute"); if (gm) { gm.textContent = mixState.guestsMuted ? "Unmute" : "Mute"; gm.classList.toggle("muted", mixState.guestsMuted); }
+        var xm = $("mixMasterMute"); if (xm) { xm.textContent = mixState.masterMuted ? "Unmute" : "Mute"; xm.classList.toggle("muted", mixState.masterMuted); }
+        var micM = $("mixMicMute"); if (micM) { var off = (room && room.isHost) ? hostMicMuted : myMicMuted; micM.textContent = off ? "Unmute" : "Mute"; micM.classList.toggle("muted", !!off); }
+        var live = !!mixSourceStream();
+        var ms = $("mixMicVol"); if (ms) ms.disabled = !live;
+        var mh = $("mixMicHint"); if (mh) mh.textContent = live ? "Mic level — speak to see the bar move." : "Go live or join a seat to control your mic.";
+      }
+      function updateAudioCfgRow(){ // V118: AEC/NS/AGC ki ASLI haalat dikhayein (getSettings se — daawa nahi, saboot)
+        var chips = $("audioCfgChips"); if (!chips) return;
+        var tr = mixSourceStream() ? mixSourceStream().getAudioTracks()[0] : null;
+        if (!tr) { chips.innerHTML = '<span class="v118-cfg-chip off">Mic off — go live or join a seat</span>'; return; }
+        var st = {}; try { st = tr.getSettings() || {}; } catch(e){}
+        function chip(label, on){ return '<span class="v118-cfg-chip' + (on ? '' : ' off') + '">' + label + ' ' + (on ? 'On' : 'Off') + '</span>'; }
+        chips.innerHTML = chip("Echo Cancellation", st.echoCancellation !== false) + chip("Noise Suppression", st.noiseSuppression !== false) + chip("Auto Gain", st.autoGainControl !== false);
+      }
+      var micMeterTimer = null;
+      function tickMicMeter(){ // V118: mic level meter — analyser se asli RMS
+        var lvl = 0;
+        try {
+          if (micMeterAn && micMeterData) { micMeterAn.getByteTimeDomainData(micMeterData); var sum = 0; for (var k = 0; k < micMeterData.length; k++) { var v = (micMeterData[k] - 128) / 128; sum += v * v; } lvl = Math.min(1, Math.sqrt(sum / micMeterData.length) * 3); }
+        } catch(e){}
+        var pct = Math.round(lvl * 100);
+        var a = $("mixMeterFill"); if (a) a.style.width = pct + "%";
+        var b = $("audioCfgMeterFill"); if (b) b.style.width = pct + "%";
+        var mixerOpen = $("mixerSheet") && $("mixerSheet").classList.contains("open");
+        var speakOpen = $("speakQueueTray") && $("speakQueueTray").classList.contains("open");
+        if (!mixerOpen && !speakOpen && micMeterTimer) { clearInterval(micMeterTimer); micMeterTimer = null; }
+      }
+      function startMicMeter(){ ensureMixGraph(); updateAudioCfgRow(); if (!micMeterTimer) micMeterTimer = setInterval(tickMicMeter, 120); }
       function startMusic(song){ // V109: host entry — shareable track (library/upload) sirf server state se bajta hai; local file seedha local engine se
         if (!song) return;
         if (song.source === "library" || song.source === "upload") {
@@ -5317,12 +5484,7 @@
           try { musicGain.disconnect(); } catch (e) {}
           if (shareable) { try { musicGain.connect(musicCtx.destination); } catch (e) {} }
           else { musicGain.connect(musicDest); } // v25: local file — purana mix (guests live audio mein sunte hain)
-          if (!micSrc || micStream !== localStream) {
-            if (micSrc) micSrc.disconnect();
-            micSrc = musicCtx.createMediaStreamSource(localStream);
-            micSrc.connect(musicDest);
-            micStream = localStream;
-          }
+          if (!micSrc || micStream !== localStream) { ensureMixGraph(); } // V118: mic graph ke through (micGain) — pehle seedha musicDest se jorta tha, ab gain bhi lagta hai
           musicEl.src = song.url;
           musicEl.play().catch(function(){ toast("Could not play this song."); });
           musicOn = true; musicName = song.name;
@@ -5371,8 +5533,8 @@
             if (!currentTrack || currentTrack.id !== track.id) startMusicLocal(track);
             if (d.playing) { if (musicEl && musicEl.paused) musicEl.play().catch(function(){}); musicOn = true; musicName = track.name; }
             else { if (musicEl) musicEl.pause(); musicOn = false; }
-            if (musicEl) musicEl.volume = (d.volume || 80) / 100;
-            if (musicGain) musicGain.gain.value = (d.volume || 80) / 100;
+            if (typeof d.volume === "number") mixState.music = Math.max(0, Math.min(100, d.volume)); // V118: server volume = Mixer music slider; master/mute upar se lagte hain
+            applyMixerVolumes(); // V118: musicEl/musicGain + #musicVol sync, master factor ke saath
             currentTrack = track;
           }
         } else {
@@ -5386,7 +5548,8 @@
           if (guestMusicEl) {
             guestMusicEl.loop = true;
             if (guestMusicEl.getAttribute("data-track") !== d.trackId) { guestMusicEl.src = d.url; guestMusicEl.setAttribute("data-track", d.trackId); }
-            guestMusicEl.volume = (d.volume || 80) / 100;
+            if (typeof d.volume === "number") mixState.music = Math.max(0, Math.min(100, d.volume));
+            applyMixerVolumes(); // V118: guestMusicEl volume = music x master (seedha set karne se master factor khatam ho jata tha)
             if (d.playing) {
               var off = d.playing ? (Date.now() - (d.startedAt || Date.now())) / 1000 : (d.positionMs || 0) / 1000;
               try { if (Math.abs(guestMusicEl.currentTime - off) > 2) guestMusicEl.currentTime = Math.max(0, off); } catch (e) {}
@@ -5468,8 +5631,8 @@
           var el = wrap.querySelector('audio[data-gid="' + seat.guestId + '"]');
           if (!el) { el = document.createElement("audio"); el.setAttribute("data-gid", seat.guestId); el.autoplay = true; el.playsInline = true; wrap.appendChild(el); }
           if (el.srcObject !== stream) el.srcObject = stream;
-          el.volume = 0.6; // v40: guest ki awaz bhi halki
-          el.muted = !!(seat.muted) || (!room.isHost && seat.seat === myGuestSeat); // apni seat / muted guest — khamosh
+          el.volume = 0.6 * (mixState.guestsMuted ? 0 : (mixState.guests / 100)) * (mixState.masterMuted ? 0 : (mixState.master / 100)); // v40: guest ki awaz bhi halki; V118: Mixer Guests + Master
+          el.muted = !!(seat.muted) || (!room.isHost && seat.seat === myGuestSeat) || mixState.guestsMuted || mixState.masterMuted; // apni seat / muted guest — khamosh; V118: Mixer mute bhi
           el.play().catch(function(){});
         }
         Array.prototype.slice.call(wrap.querySelectorAll("audio")).forEach(function(el){
@@ -5603,6 +5766,7 @@
         var ordered = seatsSorted();
         for (var i = 0; i < count; i++) {
           var tile = tiles[i];
+          tile.setAttribute("data-seat", i + 1); // V118: reactions ko seat dhoondhne ke liye
           var seat = ordered[i] || null;
           var vid = tile.querySelector("video");
           var nm = tile.querySelector(".gname");
@@ -5652,6 +5816,42 @@
         }
         syncGuestAudio(); // v35: audio room mein guest ki awaz
         if ($("roomPanel") && $("roomPanel").classList.contains("open") && roomPanelTab === "guest") renderRoomPanelGuests(); // v66: panel khula ho to guest list bhi taaza (koi bethe/utre to)
+      }
+      /* ================= V118: Floating reactions — seat ke upar halki animation ================= */
+      var REACT_OK = ["❤️","😂","🔥","👏","🎉","😮","😍","⭐","🌹","🥇","👑","🎤","☕"];
+      var lastReactAt = 0;
+      function sendReaction(emoji){
+        if (REACT_OK.indexOf(emoji) === -1) return;
+        var now = Date.now();
+        if (now - lastReactAt < 1000) return; // V118: throttle — 1 sec mein 1 reaction
+        lastReactAt = now;
+        if (socket && currentRoomId) socket.emit("room reaction", { emoji: emoji });
+        var p = $("reactPicker"); if (p) p.classList.remove("open");
+      }
+      function showRoomReaction(d){
+        if (!d || !d.emoji || REACT_OK.indexOf(d.emoji) === -1) return;
+        var roomEl = $("roomView"); if (!roomEl) return;
+        var anchor = null;
+        if (d.isHost) {
+          if (room && room.data && room.data.mode === 'audio') anchor = document.querySelector("#audioHostCircle .ah-frame") || $("audioHostCircle");
+          else anchor = $("roomVideo");
+        } else if (d.seat) {
+          anchor = document.querySelector('.guest-tile[data-seat="' + d.seat + '"]');
+        }
+        if (!anchor) anchor = document.querySelector("#audioHostCircle .ah-frame") || $("audioHostCircle") || $("roomVideo"); // viewer (bina seat) — host tile par
+        if (!anchor) return;
+        var all = roomEl.querySelectorAll(".v118-reaction");
+        if (all.length >= 20) { try { all[0].remove(); } catch(e){} } // V118: max 20 — sab se purani hatao
+        var r = roomEl.getBoundingClientRect(), a = anchor.getBoundingClientRect();
+        var el = document.createElement("span");
+        el.className = "v118-reaction";
+        el.textContent = d.emoji;
+        el.setAttribute("aria-hidden", "true");
+        el.style.left = ((a.left - r.left) + a.width / 2) + "px";
+        el.style.top = ((a.top - r.top) + 6) + "px";
+        el.style.setProperty("--rx", (Math.random() * 24 - 12).toFixed(0) + "px");
+        roomEl.appendChild(el);
+        setTimeout(function(){ try { el.remove(); } catch(e){} }, 2700); // animation 2.6s + buffer
       }
       function renderGuestBtn(){
         var b = $("guestBtn"); if (!b) return;
@@ -6015,7 +6215,7 @@
       });
       $("sideMenuGames").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); renderGamesHost(); $("gamesTray").classList.add("open"); });
       $("gamesBtn").addEventListener("click", function(){ renderGamesHost(); $("gamesTray").classList.add("open"); }); // V109: chat row se Games (guest bhi khel sake)
-      $("sideMenuSpeak").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); renderSpeakQueue(); $("speakQueueTray").classList.add("open"); });
+      $("sideMenuSpeak").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); renderSpeakQueue(); $("speakQueueTray").classList.add("open"); updateAudioCfgRow(); startMicMeter(); }); // V118: Microphone Controls khulte hi AEC/NS/AGC status + mic meter
       $("speakMyMicRow").addEventListener("click", function(){ if (!room || !room.isHost) return; toggleHostMic(); toast(hostMicMuted ? "Mic off." : "Mic on."); renderSpeakQueue(); }); // V110: panel ke andar host mic toggle
       $("gamesTrayX").addEventListener("click", function(){ $("gamesTray").classList.remove("open"); });
       $("speakQueueTrayX").addEventListener("click", function(){ $("speakQueueTray").classList.remove("open"); });
@@ -6262,6 +6462,12 @@
           var myRoom = room.isHost ? myLiveRoomId : currentRoomId;
           if (d.room !== myRoom) return;
           applyMusicState(d);
+        });
+        s.on("room reaction", function(d){ // V118: kisi ne reaction bheja — us ki seat ke upar dikhayein
+          if (!d || !room) return;
+          var myRoom = room.isHost ? myLiveRoomId : currentRoomId;
+          if (d.room !== myRoom) return;
+          showRoomReaction(d);
         });
         s.on("music stopped", function(d){ // V109: host ne music band kiya
           if (!d || !room) return;
@@ -7823,6 +8029,23 @@
       }
       $("sideMenuBtn").addEventListener("click", function(ev){ if (ev) ev.stopPropagation(); syncSideMenu(); var m = $("sideMenu"); if (m) m.classList.toggle("open"); }); // v62: hamburger menu kholo/band karo
       $("sideMenuMusic").addEventListener("click", function(){ renderMusicGrid(); $("musicTray").classList.toggle("open"); var m = $("sideMenu"); if (m) m.classList.remove("open"); }); // v62: menu se music
+      /* V118: Mixer + Reactions wiring */
+      function openMixer(){ syncMixerUI(); updateAudioCfgRow(); startMicMeter(); $("mixerSheet").classList.add("open"); }
+      $("mixerBtn").addEventListener("click", function(){ openMixer(); });
+      $("sideMenuMixer").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); openMixer(); });
+      $("mixerSheetX").addEventListener("click", function(){ $("mixerSheet").classList.remove("open"); });
+      $("mixMicVol").addEventListener("input", function(){ mixState.mic = parseInt(this.value, 10) || 0; if (ensureMixGraph()) swapMixAudioTrack(); applyMixerVolumes(); saveMixState(); });
+      $("mixMusicVol").addEventListener("input", function(){ mixState.music = parseInt(this.value, 10) || 0; applyMixerVolumes(); saveMixState(); });
+      $("mixMusicVol").addEventListener("change", function(){ if (socket && room && room.isHost && currentTrack && (currentTrack.source === "library" || currentTrack.source === "upload")) socket.emit("music volume", { volume: mixState.music }); }); // V118: host ka music volume guests ko bhi (musicVol wala pattern)
+      $("mixGuestsVol").addEventListener("input", function(){ mixState.guests = parseInt(this.value, 10) || 0; applyMixerVolumes(); syncGuestAudio(); saveMixState(); });
+      $("mixMasterVol").addEventListener("input", function(){ mixState.master = parseInt(this.value, 10) || 0; applyMixerVolumes(); syncGuestAudio(); saveMixState(); });
+      $("mixMicMute").addEventListener("click", function(){ if (room && room.isHost) { toggleHostMic(); toast(hostMicMuted ? "Your mic is off." : "Your mic is on."); } else if (myGuestSeat) { toggleMyMic(); } else { toast("Join a seat to use your mic."); return; } syncMixerUI(); }); // V118: mic mute = asli track.enabled, slider se alag
+      $("mixMusicMute").addEventListener("click", function(){ mixState.musicMuted = !mixState.musicMuted; applyMixerVolumes(); saveMixState(); });
+      $("mixGuestsMute").addEventListener("click", function(){ mixState.guestsMuted = !mixState.guestsMuted; applyMixerVolumes(); syncGuestAudio(); saveMixState(); });
+      $("mixMasterMute").addEventListener("click", function(){ mixState.masterMuted = !mixState.masterMuted; applyMixerVolumes(); syncGuestAudio(); saveMixState(); });
+      $("reactBtn").addEventListener("click", function(ev){ if (ev) ev.stopPropagation(); var p = $("reactPicker"); if (p) p.classList.toggle("open"); });
+      document.addEventListener("click", function(ev){ var p = $("reactPicker"); if (!p || !p.classList.contains("open")) return; var b = $("reactBtn"); if (p.contains(ev.target) || (b && b.contains(ev.target))) return; p.classList.remove("open"); });
+      Array.prototype.slice.call(document.querySelectorAll("#reactPicker [data-emoji]")).forEach(function(btn){ btn.addEventListener("click", function(){ sendReaction(btn.getAttribute("data-emoji")); }); });
       $("sideMenuPk").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); if (!room || !room.isHost) { toast("Only the host can start a PK."); return; } if (pkInfo) { if (socket) socket.emit("pk end"); return; } renderPkList(); $("pkTray").classList.add("open"); }); // v62: menu se PK; V109: toggle nahi — dobara kholne par band na ho (challenge ke baad tray khuli rehti hai)
       $("sideMenuSettings").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); openRoomSettings(); }); // V110: menu se Room Settings (host-only, openRoomSettings guard karta hai)
       $("sideMenuGuests").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); openViewersTray(); }); // V110: menu se Guest Management (viewers tray)
@@ -7861,7 +8084,7 @@
         toast(songs.length ? songs.length + " songs found — tap one to play." : "No audio songs found in this folder.");
         this.value = "";
       });
-      $("musicVol").addEventListener("input", function(){ var v = this.value / 100; if (musicEl) musicEl.volume = v; if (musicGain) musicGain.gain.value = v; if (guestMusicEl) guestMusicEl.volume = v; }); // v25: Mixer; V109: guest player bhi
+      $("musicVol").addEventListener("input", function(){ mixState.music = parseInt(this.value, 10) || 0; applyMixerVolumes(); saveMixState(); }); // v25: Mixer; V109: guest player bhi; V118: Mixer ke through (master factor + sync)
       $("musicVol").addEventListener("change", function(){ var v = parseInt(this.value, 10) || 0; if (socket && room && room.isHost && currentTrack && (currentTrack.source === "library" || currentTrack.source === "upload")) socket.emit("music volume", { volume: v }); }); // V109: volume — guest sync bhi
       document.querySelectorAll("#musicCats button").forEach(function(b){ b.addEventListener("click", function(){ musicCategory = b.getAttribute("data-cat") || "All"; document.querySelectorAll("#musicCats button").forEach(function(x){ x.classList.toggle("sel", x === b); }); renderMusicGrid(); }); }); // V109: category filter
       $("musicPrevBtn").addEventListener("click", function(){ if (!room || !room.isHost) { toast("Only the host can control music."); return; } if (socket) socket.emit("music prev"); }); // V109
