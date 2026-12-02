@@ -1856,7 +1856,7 @@ function handleGetLeaderboard(req, res) {
   else if (period === "monthly") { since = new Date(now.getFullYear(), now.getMonth(), 1).getTime(); }
   const users = loadUsers();
   const hosts = Object.keys(users).filter(function(k){ return users[k] && !users[k].deactivated; }).map(function(k){
-    return { name: k, avatar: users[k].avatar || "", level: levelFor(users[k].xp || 0), xp: users[k].xp || 0, livesHosted: users[k].livesHosted || 0, followers: (users[k].followers || []).length };
+    return { name: k, displayName: displayNameFor(k), avatar: users[k].avatar || "", level: levelFor(users[k].xp || 0), xp: users[k].xp || 0, livesHosted: users[k].livesHosted || 0, followers: (users[k].followers || []).length }; // V115: displayName — server-side resolve
   }).sort(function(a, b){ return (b.xp - a.xp) || (b.livesHosted - a.livesHosted); }).slice(0, 50);
   const bySender = {};
   giftLogCache.forEach(function(g){
@@ -1869,10 +1869,10 @@ function handleGetLeaderboard(req, res) {
   });
   const gifters = Object.keys(bySender).map(function(k){
     const e = bySender[k];
-    return { name: e.name, avatar: avatarFor(e.name), level: levelForUser(e.name), total: e.total, count: e.count };
+    return { name: e.name, displayName: displayNameFor(e.name), avatar: avatarFor(e.name), level: levelForUser(e.name), total: e.total, count: e.count }; // V115: displayName — server-side resolve
   }).sort(function(a, b){ return (b.total - a.total) || (b.count - a.count); }).slice(0, 50);
   const fans = Object.keys(users).filter(function(k){ return users[k] && !users[k].deactivated; }).map(function(k){
-    return { name: k, avatar: users[k].avatar || "", level: levelFor(users[k].xp || 0), followers: (users[k].followers || []).length, following: (users[k].following || []).length };
+    return { name: k, displayName: displayNameFor(k), avatar: users[k].avatar || "", level: levelFor(users[k].xp || 0), followers: (users[k].followers || []).length, following: (users[k].following || []).length }; // V115: displayName — server-side resolve
   }).sort(function(a, b){ return (b.followers - a.followers); }).slice(0, 50);
   sendJSON(res, 200, { ok: true, period: period, hosts: hosts, gifters: gifters, fans: fans });
 }
@@ -2005,7 +2005,7 @@ function handleReport(data, res) {
 
 // Reports screen ke liye — v1 mein koi bhi logged-in user dekh sakta hai.
 function handleGetReports(req, res) {
-  const reports = loadReports().slice().reverse().slice(0, 100);
+  const reports = loadReports().slice().reverse().slice(0, 100).map(function(r){ return Object.assign({}, r, { byDisplayName: displayNameFor(r.by || ""), targetDisplayName: displayNameFor(r.target || "") }); }); // V115: display names — server-side resolve
   sendJSON(res, 200, { ok: true, reports: reports });
 }
 
@@ -3654,6 +3654,8 @@ function handleGetProfile(req, res) {
     followers: followers.length, following: following.length,
     followersList: hidden ? [] : followers.slice(0, 200),
     followingList: hidden ? [] : following.slice(0, 200),
+    followersDisplayNames: hidden ? [] : followers.slice(0, 200).map(displayNameFor), // V115: parallel display names — follow lists mein email key kabhi na dikhe
+    followingDisplayNames: hidden ? [] : following.slice(0, 200).map(displayNameFor),
     beans: u.beans || 0, giftsReceived: u.giftsReceived || 0, coins: u.coins || 0, vip: vipStatus(u), // V100: profile mein coins + VIP status bhi (pehle ghayab the)
     bio: u.bio || "", cover: u.cover || "", likesReceived: u.likesReceived || 0, activeBadge: u.activeBadge || "",
     lang: u.lang || "en", notifFollows: u.notifFollows !== false, notifGifts: u.notifGifts !== false, notifLikes: u.notifLikes !== false, notifMessages: u.notifMessages !== false, notifAnnouncements: u.notifAnnouncements !== false, soundOn: u.soundOn !== false,
@@ -3778,7 +3780,7 @@ function handleGetRanking(req, res) {
     const u = users[k];
     if (normalizeUser(u, users)) changed = true; // v18: purane account ko bhi apni ID mile
     if (typeof u.xp !== "number") u.xp = 0;
-    return { name: k, id: u.id, xp: u.xp || 0, level: levelFor(u.xp), followers: Array.isArray(u.followers) ? u.followers.length : 0, avatar: u.avatar || "" };
+    return { name: k, displayName: displayNameFor(k), id: u.id, xp: u.xp || 0, level: levelFor(u.xp), followers: Array.isArray(u.followers) ? u.followers.length : 0, avatar: u.avatar || "" }; // V115: displayName — server-side resolve
   });
   if (changed) saveUsers(users);
   arr.sort((a, b) => b.xp - a.xp);
@@ -3811,7 +3813,7 @@ function handleGetGiftsSent(req, res) {
   });
   const list = Object.keys(bySender).map(function(k){
     const e = bySender[k];
-    return { name: e.name, avatar: avatarFor(e.name), level: levelForUser(e.name), total: e.total, count: e.count };
+    return { name: e.name, displayName: displayNameFor(e.name), avatar: avatarFor(e.name), level: levelForUser(e.name), total: e.total, count: e.count }; // V115: displayName — server-side resolve
   }).sort(function(a, b){ return (b.total - a.total) || (b.count - a.count); }).slice(0, 50);
   sendJSON(res, 200, { ok: true, period: period, since: since, list: list });
 }
@@ -4067,6 +4069,15 @@ function levelForUser(name){ // v53: user ka level (XP se) — room info sheet m
   if (!name) return 1;
   try { const users = loadUsers(); const key = findUserKey(users, name); return levelFor(key ? users[key].xp : 0); } catch (e) { return 1; }
 }
+function displayNameFor(name){ // V115: users.json key -> display name (SERVER-SIDE resolve; client-sent displayName kabhi trust nahi — D1). Stored displayName (trimmed, non-empty) warna key hi fallback (legacy accounts jinka displayName khaali hai — unke liye email-key dikh sakta hai; user ko display name set karna chahiye).
+  if (!name) return "";
+  try {
+    const users = loadUsers();
+    const key = findUserKey(users, name);
+    if (key && users[key] && typeof users[key].displayName === "string" && users[key].displayName.trim()) return users[key].displayName.trim();
+    return name;
+  } catch (e) { return name; }
+}
 function seatCount(roomId){ // v64: har mode mein 8 seats — Audio bhi 8, Multi-Guest bhi 8
   return 8;
 }
@@ -4075,7 +4086,7 @@ function seatsFor(roomId){
   return guestSeats[roomId];
 }
 function seatsPayload(roomId){
-  return seatsFor(roomId).map(function(x){ return x ? { seat: x.seat, guestId: x.guestId, userId: idForUser(x.name), name: x.name, seq: x.seq, avatar: avatarFor(x.name), muted: !!(x.selfMuted || x.hostMuted), hostMuted: !!x.hostMuted, camOff: !!x.camOff, joinedAt: x.joinedAt || 0 } : null; }); // v31: mute state; v65: camera-off state (avatar dikhe); V93: userId — admin panel mein guest ki asal 9-digit ID dikhane ke liye (guestId socket id hai); V114: joinedAt — profile card mein "Time Joined"
+  return seatsFor(roomId).map(function(x){ return x ? { seat: x.seat, guestId: x.guestId, userId: idForUser(x.name), name: x.name, displayName: displayNameFor(x.name), seq: x.seq, avatar: avatarFor(x.name), muted: !!(x.selfMuted || x.hostMuted), hostMuted: !!x.hostMuted, camOff: !!x.camOff, joinedAt: x.joinedAt || 0 } : null; }); // v31: mute state; v65: camera-off state (avatar dikhe); V93: userId — admin panel mein guest ki asal 9-digit ID dikhane ke liye (guestId socket id hai); V114: joinedAt — profile card mein "Time Joined"; V115: displayName — server-side resolve (email key kabhi na dikhe)
 }
 function broadcastSeats(roomId){
   io.to(roomId).emit("guest seats", { room: roomId, seats: seatsPayload(roomId) });
@@ -4175,7 +4186,7 @@ function handleGetGiftHistory(req, res){
   let limit = parseInt(q.limit || "20", 10); if (isNaN(limit) || limit < 1) limit = 20; if (limit > 50) limit = 50;
   let since = 0;
   if (roomId) { const st = roomStatsCache[roomId]; if (st) since = st.startedAt || 0; else if (liveRooms[roomId]) since = liveRooms[roomId].startedAt || 0; }
-  const list = giftLogCache.filter(function(g){ return g && g.to && g.to.toLowerCase() === host.toLowerCase() && (g.time || 0) >= since; }).sort(function(a, b){ return (b.time || 0) - (a.time || 0); }).slice(0, limit);
+  const list = giftLogCache.filter(function(g){ return g && g.to && g.to.toLowerCase() === host.toLowerCase() && (g.time || 0) >= since; }).sort(function(a, b){ return (b.time || 0) - (a.time || 0); }).slice(0, limit).map(function(g){ return Object.assign({}, g, { fromDisplayName: displayNameFor(g.from || ""), toDisplayName: displayNameFor(g.to || "") }); }); // V115: display names — server-side resolve
   const totalValue = list.reduce(function(s, g){ return s + (g.cost || 0); }, 0);
   sendJSON(res, 200, { ok: true, gifts: list, count: list.length, totalValue: totalValue });
 }
@@ -4191,7 +4202,7 @@ function clearPkPending(id, reason){
     if (liveRooms[p.toRoom]) io.to(liveRooms[p.toRoom].hostId).emit("pk invite expired", { inviteId: id, fromRoom: p.fromRoom });
   }
 }
-function pkStartPayload(pk){ return { pkId: pk.id, roomA: pk.roomA, roomB: pk.roomB, nameA: pk.nameA, nameB: pk.nameB, hostA: pk.hostA, hostB: pk.hostB, endsAt: pk.endsAt, startedAt: pk.startedAt, durationSec: pk.durationSec, scoreA: pk.scoreA, scoreB: pk.scoreB, rematchOf: pk.rematchOf || null }; }
+function pkStartPayload(pk){ return { pkId: pk.id, roomA: pk.roomA, roomB: pk.roomB, nameA: pk.nameA, nameB: pk.nameB, displayNameA: displayNameFor(pk.nameA), displayNameB: displayNameFor(pk.nameB), hostA: pk.hostA, hostB: pk.hostB, endsAt: pk.endsAt, startedAt: pk.startedAt, durationSec: pk.durationSec, scoreA: pk.scoreA, scoreB: pk.scoreB, rematchOf: pk.rematchOf || null }; } // V115: displayNameA/B — server-side resolve
 function createPkBattle(fromRoom, toRoom, durationSec, rematchOf){
   const pkId = 'pk-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const durMs = durationSec * 1000;
@@ -4261,11 +4272,11 @@ function endPk(pkId, reason, forfeitRoomId){
   if (forfeitRoomId) winner = forfeitRoomId === pk.roomA ? 'B' : 'A';
   else if (pk.scoreA !== pk.scoreB) winner = pk.scoreA > pk.scoreB ? 'A' : 'B';
   const endedAt = Date.now();
-  const payload = { pkId: pkId, winner: winner, winnerRoom: winner ? (winner === 'A' ? pk.roomA : pk.roomB) : null, winnerName: winner ? (winner === 'A' ? pk.nameA : pk.nameB) : null, scoreA: pk.scoreA, scoreB: pk.scoreB, nameA: pk.nameA, nameB: pk.nameB, roomA: pk.roomA, roomB: pk.roomB, reason: reason || 'time', durationSec: pk.durationSec, startedAt: pk.startedAt, endedAt: endedAt, rematchOf: pk.rematchOf || null, draw: !winner && !forfeitRoomId };
+  const payload = { pkId: pkId, winner: winner, winnerRoom: winner ? (winner === 'A' ? pk.roomA : pk.roomB) : null, winnerName: winner ? (winner === 'A' ? pk.nameA : pk.nameB) : null, winnerDisplayName: winner ? displayNameFor(winner === 'A' ? pk.nameA : pk.nameB) : null, scoreA: pk.scoreA, scoreB: pk.scoreB, nameA: pk.nameA, nameB: pk.nameB, displayNameA: displayNameFor(pk.nameA), displayNameB: displayNameFor(pk.nameB), roomA: pk.roomA, roomB: pk.roomB, reason: reason || 'time', durationSec: pk.durationSec, startedAt: pk.startedAt, endedAt: endedAt, rematchOf: pk.rematchOf || null, draw: !winner && !forfeitRoomId }; // V115: display names — server-side resolve
   io.to(pk.roomA).emit("pk result", payload);
   io.to(pk.roomB).emit("pk result", payload);
   // V109: PK history record (server-side) + rematch ke liye last result yaad rakhein
-  const rec = { pkId: pkId, roomA: pk.roomA, roomB: pk.roomB, nameA: pk.nameA, nameB: pk.nameB, scoreA: pk.scoreA, scoreB: pk.scoreB, winner: winner, winnerName: payload.winnerName, durationSec: pk.durationSec, startedAt: pk.startedAt, endedAt: endedAt, reason: payload.reason, rematchOf: pk.rematchOf || null };
+  const rec = { pkId: pkId, roomA: pk.roomA, roomB: pk.roomB, nameA: pk.nameA, nameB: pk.nameB, displayNameA: displayNameFor(pk.nameA), displayNameB: displayNameFor(pk.nameB), scoreA: pk.scoreA, scoreB: pk.scoreB, winner: winner, winnerName: payload.winnerName, winnerDisplayName: payload.winnerDisplayName, durationSec: pk.durationSec, startedAt: pk.startedAt, endedAt: endedAt, reason: payload.reason, rematchOf: pk.rematchOf || null }; // V115: display names — server-side resolve
   pkHistoryCache.push(rec);
   if (pkHistoryCache.length > PK_HISTORY_MAX) pkHistoryCache.splice(0, pkHistoryCache.length - PK_HISTORY_MAX);
   savePkHistory(pkHistoryCache);
@@ -4317,7 +4328,7 @@ function viewersListFor(roomId){ // V93: viewers list — broadcastViewers aur a
         var key = findUserKey(users, nm);
         var xp = (key && users[key].xp) || 0;
         var av = (key && users[key].avatar) || "";
-        list.push({ id: s.id, name: nm, avatar: av, level: levelFor(xp), xp: xp });
+        list.push({ id: s.id, name: nm, displayName: displayNameFor(nm), avatar: av, level: levelFor(xp), xp: xp });
       }
     }
   }
@@ -4353,12 +4364,12 @@ function liveListFor(viewerName){
   return Object.keys(liveRooms)
     .filter((rid) => !roomHiddenFor(viewerName, liveRooms[rid].host))
     .map((rid) => {
-      const base = Object.assign({ room: rid, hostAvatar: avatarFor(liveRooms[rid].host), hostIdNum: idForUser(liveRooms[rid].host), hostLevel: levelForUser(liveRooms[rid].host), viewers: roomViewerCount(rid) }, liveRooms[rid]); // v29: asli viewer count
+      const base = Object.assign({ room: rid, hostAvatar: avatarFor(liveRooms[rid].host), hostIdNum: idForUser(liveRooms[rid].host), hostLevel: levelForUser(liveRooms[rid].host), hostDisplayName: displayNameFor(liveRooms[rid].host), viewers: roomViewerCount(rid) }, liveRooms[rid]); // v29: asli viewer count; V115: hostDisplayName — Home cards mein email key kabhi na dikhe
       base.boosted = (liveRooms[rid].boostedUntil || 0) > Date.now(); // v57: Boost — Home feed mein ooper
       const pk = pkForRoom(rid); // v28: PK chal rahi ho to late joiner ko bhi pata chale
       if (pk) {
         const isA = pk.roomA === rid;
-        base.pk = { id: pk.id, roomA: pk.roomA, roomB: pk.roomB, nameA: pk.nameA, nameB: pk.nameB, opponentRoom: isA ? pk.roomB : pk.roomA, opponentName: isA ? pk.nameB : pk.nameA, endsAt: pk.endsAt, scoreA: pk.scoreA, scoreB: pk.scoreB };
+        base.pk = { id: pk.id, roomA: pk.roomA, roomB: pk.roomB, nameA: pk.nameA, nameB: pk.nameB, displayNameA: displayNameFor(pk.nameA), displayNameB: displayNameFor(pk.nameB), opponentRoom: isA ? pk.roomB : pk.roomA, opponentName: isA ? pk.nameB : pk.nameA, opponentDisplayName: isA ? displayNameFor(pk.nameB) : displayNameFor(pk.nameA), endsAt: pk.endsAt, scoreA: pk.scoreA, scoreB: pk.scoreB };
       }
       return base;
     })
@@ -4366,6 +4377,7 @@ function liveListFor(viewerName){
 }
 
 function emitChatToRoom(roomId, msg){
+  if (msg && !msg.displayName) msg.displayName = msg.name === "System" ? "System" : displayNameFor(msg.name); // V115: displayName server-side resolve (client-sent displayName kabhi trust nahi)
   for (const [, s] of io.sockets.sockets) {
     if (!s.rooms.has(roomId)) continue;
     const viewer = (s.data && s.data.userName) || "";
@@ -4423,7 +4435,7 @@ function roomModLog(roomId, action, by, target, details){ // V109: per-room mode
 const roomModHistory = {}; // V109: roomId -> [{action, by, target, time, details}]
 function broadcastSpeakQueue(roomId){ // V109: raise-hand queue — host + admins ko (room ke sab ko bhejte hain, client host/admin hi dikhata hai)
   const live = liveRooms[roomId]; if (!live) return;
-  io.to(roomId).emit("speak queue", { room: roomId, queue: (live.speakQueue || []).map(function(q){ return { guestId: q.guestId, name: q.name, time: q.time }; }) });
+  io.to(roomId).emit("speak queue", { room: roomId, queue: (live.speakQueue || []).map(function(q){ return { guestId: q.guestId, name: q.name, displayName: displayNameFor(q.name), time: q.time }; }) }); // V115: displayName — server-side resolve
 }
 function pollCounts(poll){ // V109: poll ke option-wise vote counts
   const counts = (poll.options || []).map(function(){ return 0; });
@@ -4488,22 +4500,22 @@ io.on("connection", (sock) => {
       bumpRoomPeak(roomId); // V109: peak viewers — har join par max update (room stats)
       // V109: VIP entry — active VIP room mein aaye to sab ko effect + announcement.
       // Status server-side users.json se check hota hai (client ka claim nahi).
-      { const _jn2 = (sock.data && sock.data.userName) || ""; if (_jn2 && sock.id !== liveRooms[roomId].hostId) { try { const _us = loadUsers(); const _k = findUserKey(_us, _jn2); if (_k) { const _vs = vipStatus(_us[_k]); if (_vs.status === "active") io.to(roomId).emit("vip entry", { room: roomId, name: _jn2, planName: _vs.planName || "VIP" }); } } catch (e) {} } }
+      { const _jn2 = (sock.data && sock.data.userName) || ""; if (_jn2 && sock.id !== liveRooms[roomId].hostId) { try { const _us = loadUsers(); const _k = findUserKey(_us, _jn2); if (_k) { const _vs = vipStatus(_us[_k]); if (_vs.status === "active") io.to(roomId).emit("vip entry", { room: roomId, name: _jn2, displayName: displayNameFor(_jn2), planName: _vs.planName || "VIP" }); } } catch (e) {} } } // V115: displayName — server-side resolve
       // v55: naya viewer aaya — Room EXP +10 (host ko nahi; ek socket ek room mein ek dafa)
       if (liveRooms[roomId] && sock.id !== liveRooms[roomId].hostId) {
         if (!sock.data.expRooms) sock.data.expRooms = new Set();
         if (!sock.data.expRooms.has(roomId)) { sock.data.expRooms.add(roomId); addRoomExp(roomId, 10); }
       }
-      sock.emit("live started", Object.assign({ room: roomId, hostAvatar: avatarFor(liveRooms[roomId].host) }, liveRooms[roomId])); // v34
+      sock.emit("live started", Object.assign({ room: roomId, hostAvatar: avatarFor(liveRooms[roomId].host), hostDisplayName: displayNameFor(liveRooms[roomId].host), hostIdNum: idForUser(liveRooms[roomId].host) }, liveRooms[roomId])); // v34; V115: hostDisplayName — email key kabhi na dikhe; hostIdNum — guest ki room-info ID row mein email key kabhi na dikhe
       sock.emit("guest seats", { room: roomId, seats: seatsPayload(roomId) }); // v20
-      sock.emit("room admins", { room: roomId, admins: liveRooms[roomId].admins || [] }); // v32
+      sock.emit("room admins", { room: roomId, admins: liveRooms[roomId].admins || [], adminDisplayNames: (liveRooms[roomId].admins || []).map(displayNameFor) }); // v32; V115: adminDisplayNames — server-side resolve
       if ((sock.id === liveRooms[roomId].hostId || isRoomAdmin(sock, roomId)) && (liveRooms[roomId].joinRequests || []).length) sock.emit("guest requests", { room: roomId, requests: liveRooms[roomId].joinRequests }); // v67: host wapas aaya to pending join requests dobara dikhein; V114: admin ko bhi (sirf dekhne ke liye — approve host-only hai)
       const _pkLate = pkForRoom(roomId); if (_pkLate) sock.emit("pk start", pkStartPayload(_pkLate)); // V109: late joiner ko chalti PK dikhe
       const _msLate = musicStatePayload(roomId); if (_msLate) sock.emit("music state", _msLate); // V109: late joiner ko chalti music state mile
       // V109: late joiner — speak queue (host/admin), room rules, slow mode, chalti games
       const _v109 = liveRooms[roomId];
       if (_v109) {
-        if (sock.id === _v109.hostId || isRoomAdmin(sock, roomId)) sock.emit("speak queue", { room: roomId, queue: (_v109.speakQueue || []).map(function(q){ return { guestId: q.guestId, name: q.name, time: q.time }; }) });
+        if (sock.id === _v109.hostId || isRoomAdmin(sock, roomId)) sock.emit("speak queue", { room: roomId, queue: (_v109.speakQueue || []).map(function(q){ return { guestId: q.guestId, name: q.name, displayName: displayNameFor(q.name), time: q.time }; }) }); // V115: displayName — server-side resolve
         if (_v109.roomRules) sock.emit("room rules", { room: roomId, rules: _v109.roomRules });
         if (typeof _v109.slowMode === "number") sock.emit("slow mode", { room: roomId, seconds: _v109.slowMode });
         const _g = _v109.games || {};
@@ -4550,7 +4562,7 @@ io.on("connection", (sock) => {
       if (_elapsed < _live.slowMode * 1000) { sock.emit("chat slow mode", { room: roomId, waitSec: Math.ceil((_live.slowMode * 1000 - _elapsed) / 1000) }); return; }
       _live.lastChatAt[sock.id] = Date.now();
     }
-    const msg = { room: roomId, name: name, text: text, time: Date.now() };
+    const msg = { room: roomId, name: name, displayName: displayNameFor((sock.data && sock.data.userName) || name), text: text, time: Date.now() }; // V115: displayName server-side resolve (client-sent displayName kabhi trust nahi)
     addRoomExp(roomId, 5); // v55: chat message — Room EXP +5
     if (!roomHistory[roomId]) roomHistory[roomId] = [];
     roomHistory[roomId].push(msg);
@@ -4577,7 +4589,7 @@ io.on("connection", (sock) => {
     const ti = giftTokens.findIndex((t) => t.from.toLowerCase() === from.toLowerCase() && t.to.toLowerCase() === to.toLowerCase() && t.gift === gift && now - t.time < 60000);
     if (ti === -1) return;
     const tok = giftTokens.splice(ti, 1)[0];
-    emitGiftToRoom(roomId, { room: roomId, from: from, to: to, gift: gift, cost: tok.cost, time: now });
+    emitGiftToRoom(roomId, { room: roomId, from: from, to: to, fromDisplayName: displayNameFor(from), toDisplayName: displayNameFor(to), gift: gift, cost: tok.cost, time: now }); // V115: display names server-side resolve
     addRoomExp(roomId, tok.cost); // v55: gift — Room EXP +gift price
     const pk = pkForRoom(roomId); // v28: PK mein gift = score (V109: sirf REAL gift token; duplicate token dobara count nahi)
     if (pk) {
@@ -4585,7 +4597,7 @@ io.on("connection", (sock) => {
       if (tok.id) { pk.scoredTokenIds.push(tok.id); if (pk.scoredTokenIds.length > 500) pk.scoredTokenIds.splice(0, pk.scoredTokenIds.length - 500); }
       if (roomId === pk.roomA) pk.scoreA += tok.cost; else pk.scoreB += tok.cost;
       pk.giftCount = (pk.giftCount || 0) + 1;
-      const sp = { pkId: pk.id, scoreA: pk.scoreA, scoreB: pk.scoreB, lastGift: { from: from, to: to, gift: gift, cost: tok.cost } };
+      const sp = { pkId: pk.id, scoreA: pk.scoreA, scoreB: pk.scoreB, lastGift: { from: from, to: to, fromDisplayName: displayNameFor(from), toDisplayName: displayNameFor(to), gift: gift, cost: tok.cost } }; // V115: display names server-side resolve
       io.to(pk.roomA).emit("pk score", sp);
       io.to(pk.roomB).emit("pk score", sp);
     }
@@ -4619,7 +4631,7 @@ io.on("connection", (sock) => {
     liveRooms[roomId] = { hostId: sock.id, title: title, host: host, cat: cat, cover: cover, theme: (typeof data.theme === "string" && data.theme.length <= 20) ? data.theme.slice(0, 20) : cover, multiGuest: data.multiGuest !== false, mode: typeof data.mode === "string" ? data.mode.slice(0, 10) : "video", tag: "", cameraOn: true, roomExp: 0, roomLevel: 1, boostedUntil: 0, startedAt: Date.now(), roomMode: (data.roomMode === "invite" || data.roomMode === "invitation") ? "invitation" : "open", speakFree: data.speakFree !== false, chatOn: data.chatOn !== false, joinRequests: [], likes: 0, roomRules: "", slowMode: 0, lastChatAt: {}, speakQueue: [], games: { tod: null, quiz: null, poll: null, quizScores: {}, quizRound: 0 } }; // V109: roomRules/slowMode/speakQueue/games — per-room state // v23, v26 theme; v55: Room Level Lv.1 se shuru; v57: Boost; v66: startedAt — Gifts sent "Live" filter ke liye; v67: roomMode/speakFree/joinRequests — Settings (Open/Invitation + Guests can speak freely); v70: likes — guest ke likes ka count, host ko dikhe; v73: Go Live setup se roomMode/speakFree/chatOn; v107: "invite" (Go Live tab) ko "invitation" mein normalize karein — warna guest-request gate (4522, "invitation" check) kabhi nahi chalta aur Invitation room mein guest seedha seat par baith jata hai
     roomStatsInit(roomId, host); // V109: room stats record shuru (duration/peak/seat joins)
     if (!sock.data.userName) sock.data.userName = host;
-    emitLiveStarted(Object.assign({ room: roomId, hostAvatar: avatarFor(host) }, liveRooms[roomId])); // v34: guest ko host ki photo dikhe
+    emitLiveStarted(Object.assign({ room: roomId, hostAvatar: avatarFor(host), hostDisplayName: displayNameFor(host), hostIdNum: idForUser(host) }, liveRooms[roomId])); // v34: guest ko host ki photo dikhe; V115: hostDisplayName — email key kabhi na dikhe; hostIdNum — guest ki room-info ID row mein email key kabhi na dikhe
     io.to(roomId).emit("guest seats", { room: roomId, seats: seatsPayload(roomId) }); // v66: go-live par host ko seats bhej dein — warna host ka roomSeats khaali rehta (join room, go live se PEHLE aata hai) aur seat invite "No empty seat" kehta
   });
 
@@ -4727,8 +4739,8 @@ io.on("connection", (sock) => {
     const inv = { id: inviteId, kind: 'battle', fromRoom: joinedRoom, toRoom: toRoom, fromName: liveRooms[joinedRoom].host, toName: liveRooms[toRoom].host, durationSec: durationSec, rematchOf: null, createdAt: Date.now(), timer: null };
     inv.timer = setTimeout(() => clearPkPending(inviteId, 'expired'), PK_INVITE_TTL);
     pkPending[inviteId] = inv;
-    io.to(liveRooms[toRoom].hostId).emit("pk invite", { inviteId: inviteId, fromRoom: joinedRoom, fromName: liveRooms[joinedRoom].host, fromHostId: sock.id, durationSec: durationSec, expiresAt: Date.now() + PK_INVITE_TTL });
-    io.to(sock.id).emit("pk invite sent", { inviteId: inviteId, toRoom: toRoom, toName: liveRooms[toRoom].host, durationSec: durationSec });
+    io.to(liveRooms[toRoom].hostId).emit("pk invite", { inviteId: inviteId, fromRoom: joinedRoom, fromName: liveRooms[joinedRoom].host, fromDisplayName: displayNameFor(liveRooms[joinedRoom].host), fromHostId: sock.id, durationSec: durationSec, expiresAt: Date.now() + PK_INVITE_TTL }); // V115: fromDisplayName — server-side resolve
+    io.to(sock.id).emit("pk invite sent", { inviteId: inviteId, toRoom: toRoom, toName: liveRooms[toRoom].host, toDisplayName: displayNameFor(liveRooms[toRoom].host), durationSec: durationSec }); // V115: toDisplayName — server-side resolve
   });
   sock.on("pk accept", (data) => {
     if (!data || typeof data !== "object") return;
@@ -4778,8 +4790,8 @@ io.on("connection", (sock) => {
     const inv = { id: inviteId, kind: 'rematch', fromRoom: joinedRoom, toRoom: toRoom, fromName: liveRooms[joinedRoom].host, toName: liveRooms[toRoom].host, durationSec: last.durationSec || 300, rematchOf: last.pkId, createdAt: Date.now(), timer: null };
     inv.timer = setTimeout(() => clearPkPending(inviteId, 'expired'), PK_INVITE_TTL);
     pkPending[inviteId] = inv;
-    io.to(liveRooms[toRoom].hostId).emit("pk rematch invite", { inviteId: inviteId, fromRoom: joinedRoom, fromName: liveRooms[joinedRoom].host, durationSec: inv.durationSec, prevPkId: last.pkId, prevScoreA: last.scoreA, prevScoreB: last.scoreB, prevWinnerName: last.winnerName || null });
-    io.to(sock.id).emit("pk rematch sent", { inviteId: inviteId, toRoom: toRoom, toName: liveRooms[toRoom].host });
+    io.to(liveRooms[toRoom].hostId).emit("pk rematch invite", { inviteId: inviteId, fromRoom: joinedRoom, fromName: liveRooms[joinedRoom].host, fromDisplayName: displayNameFor(liveRooms[joinedRoom].host), durationSec: inv.durationSec, prevPkId: last.pkId, prevScoreA: last.scoreA, prevScoreB: last.scoreB, prevWinnerName: last.winnerName || null, prevWinnerDisplayName: last.winnerName ? displayNameFor(last.winnerName) : null }); // V115: display names — server-side resolve
+    io.to(sock.id).emit("pk rematch sent", { inviteId: inviteId, toRoom: toRoom, toName: liveRooms[toRoom].host, toDisplayName: displayNameFor(liveRooms[toRoom].host) }); // V115: toDisplayName — server-side resolve
   });
   sock.on("pk rematch accept", (data) => {
     if (!data || typeof data !== "object") return;
@@ -4914,9 +4926,9 @@ io.on("connection", (sock) => {
     if (live.roomMode === "invitation") {
       live.joinRequests = live.joinRequests || [];
       if (!live.joinRequests.some((r) => r.guestId === sock.id)) {
-        live.joinRequests.push({ guestId: sock.id, name: name, seat: parseInt(data.seat, 10) || 0 });
+        live.joinRequests.push({ guestId: sock.id, name: name, displayName: displayNameFor(name), seat: parseInt(data.seat, 10) || 0 }); // V115: displayName — server-side resolve
       }
-      io.to(live.hostId).emit("guest request", { room: roomId, guestId: sock.id, name: name, seat: parseInt(data.seat, 10) || 0 });
+      io.to(live.hostId).emit("guest request", { room: roomId, guestId: sock.id, name: name, displayName: displayNameFor(name), seat: parseInt(data.seat, 10) || 0 }); // V115: displayName — server-side resolve
       emitGuestRequestsToStaff(roomId); // V114: nayi request — host + admins ko taaza list (admin sirf dekhta hai, approve host-only hai)
       sock.emit("guest request sent", { room: roomId });
       return;
@@ -4930,7 +4942,7 @@ io.on("connection", (sock) => {
       bumpSeatJoins(roomId, name); // V109: guest participation (seat joins count)
       io.to(sock.id).emit("guest approved", { room: roomId, seat: wantSeat, hostId: live.hostId, muted: seatsNow[wantSeat - 1].hostMuted });
       broadcastSeats(roomId);
-      emitChatToRoom(roomId, { room: roomId, name: "System", text: name + " sat on seat " + wantSeat });
+      emitChatToRoom(roomId, { room: roomId, name: "System", text: displayNameFor(name) + " sat on seat " + wantSeat }); // V115: text mein displayName — server-side resolve
       return;
     }
     // v47: Join button (bina seat) — pehli khaali seat par khud-ba-khud beth jayein, host ki approve nahi
@@ -4941,7 +4953,7 @@ io.on("connection", (sock) => {
     bumpSeatJoins(roomId, name); // V109: guest participation (seat joins count)
     io.to(sock.id).emit("guest approved", { room: roomId, seat: firstFree + 1, hostId: live.hostId, muted: seatsNow[firstFree].hostMuted });
     broadcastSeats(roomId);
-    emitChatToRoom(roomId, { room: roomId, name: "System", text: name + " sat on seat " + (firstFree + 1) });
+    emitChatToRoom(roomId, { room: roomId, name: "System", text: displayNameFor(name) + " sat on seat " + (firstFree + 1) }); // V115: text mein displayName — server-side resolve
   });
 
   sock.on("guest approve", (data) => {
@@ -4973,7 +4985,7 @@ io.on("connection", (sock) => {
     if (!isHostOf(sock.id, roomId)) { deny(sock, roomId, "seat invite"); return; }
     if (!toId || socketRoom[toId] !== roomId) return;
     const live = liveRooms[roomId]; if (!live) return;
-    io.to(toId).emit("seat invite", { room: roomId, seat: seat, fromName: live.host, hostId: sock.id });
+    io.to(toId).emit("seat invite", { room: roomId, seat: seat, fromName: live.host, fromDisplayName: displayNameFor(live.host), hostId: sock.id }); // V115: fromDisplayName — server-side resolve
   });
   sock.on("seat invite decline", (data) => {
     if (!data || typeof data !== "object") return;
@@ -4981,7 +4993,7 @@ io.on("connection", (sock) => {
     const hostId = typeof data.toHostId === "string" ? data.toHostId : "";
     if (!roomId || !hostId) return;
     const me = (sock.data && sock.data.userName) || "";
-    io.to(hostId).emit("seat invite declined", { room: roomId, name: me });
+    io.to(hostId).emit("seat invite declined", { room: roomId, name: me, displayName: displayNameFor(me) }); // V115: displayName — server-side resolve
   });
 
   sock.on("guest reject", (data) => {
@@ -5065,7 +5077,7 @@ io.on("connection", (sock) => {
     if (liveRooms[roomId].host.toLowerCase() === target.toLowerCase()) return;
     liveRooms[roomId].admins = liveRooms[roomId].admins || [];
     if (!liveRooms[roomId].admins.some((a) => a.toLowerCase() === target.toLowerCase())) liveRooms[roomId].admins.push(target);
-    io.to(roomId).emit("room admins", { room: roomId, admins: liveRooms[roomId].admins });
+    io.to(roomId).emit("room admins", { room: roomId, admins: liveRooms[roomId].admins, adminDisplayNames: liveRooms[roomId].admins.map(displayNameFor) }); // V115: adminDisplayNames — server-side resolve
     emitGuestRequestsToStaff(roomId); // V114: naya admin bane to pending requests ki list bhi usay mile (warna uske paas khaali list rehti)
   });
   sock.on("remove admin", (data) => {
@@ -5075,7 +5087,7 @@ io.on("connection", (sock) => {
     if (!roomId || !target || !liveRooms[roomId]) return;
     if (!isHostOf(sock.id, roomId)) { deny(sock, roomId, "remove admin"); return; }
     liveRooms[roomId].admins = (liveRooms[roomId].admins || []).filter((a) => a.toLowerCase() !== target.toLowerCase());
-    io.to(roomId).emit("room admins", { room: roomId, admins: liveRooms[roomId].admins });
+    io.to(roomId).emit("room admins", { room: roomId, admins: liveRooms[roomId].admins, adminDisplayNames: liveRooms[roomId].admins.map(displayNameFor) }); // V115: adminDisplayNames — server-side resolve
   });
 
   // v31: Mute system — guest khud ko mute kare; host guest ko mute kare (guest khud unmute nahi kar sakta)
@@ -5164,7 +5176,7 @@ io.on("connection", (sock) => {
       io.to(guestId).emit("guest approved", { room: roomId, seat: idx + 1, hostId: sock.id, muted: seats[idx].hostMuted });
       io.to(guestId).emit("speak accepted", { room: roomId, seat: idx + 1, muted: seats[idx].hostMuted });
       broadcastSeats(roomId);
-      emitChatToRoom(roomId, { room: roomId, name: "System", text: q.name + " sat on seat " + (idx + 1) });
+      emitChatToRoom(roomId, { room: roomId, name: "System", text: displayNameFor(q.name) + " sat on seat " + (idx + 1) }); // V115: text mein displayName — server-side resolve
       roomModLog(roomId, "speak_accept", hostName, q.name, { seat: idx + 1 });
     }
     broadcastSpeakQueue(roomId);
@@ -5200,9 +5212,9 @@ io.on("connection", (sock) => {
     const type = data.type === "truth" || data.type === "dare" ? data.type : (Math.random() < 0.5 ? "truth" : "dare");
     const list = TOD_PROMPTS[type];
     const prompt = list[Math.floor(Math.random() * list.length)];
-    live.games.tod = { id: "tod_" + Date.now().toString(36), playerId: pick.guestId, player: pick.name, type: type, prompt: prompt, status: "active", startedAt: Date.now() };
+    live.games.tod = { id: "tod_" + Date.now().toString(36), playerId: pick.guestId, player: pick.name, playerDisplayName: displayNameFor(pick.name), type: type, prompt: prompt, status: "active", startedAt: Date.now() }; // V115: playerDisplayName — server-side resolve
     io.to(roomId).emit("game tod", { room: roomId, tod: live.games.tod });
-    emitChatToRoom(roomId, { room: roomId, name: "System", text: "🎲 Truth or Dare: " + pick.name + " — " + type + "!" });
+    emitChatToRoom(roomId, { room: roomId, name: "System", text: "🎲 Truth or Dare: " + displayNameFor(pick.name) + " — " + type + "!" }); // V115: text mein displayName — server-side resolve
   });
   sock.on("tod answer", (data) => {
     if (!data || typeof data !== "object") return;
@@ -5212,7 +5224,7 @@ io.on("connection", (sock) => {
     if (tod.status !== "active" || tod.playerId !== sock.id) return; // sirf chuna gaya player jawab de sakta hai
     tod.status = data.answer === "passed" ? "passed" : "answered";
     io.to(roomId).emit("game tod", { room: roomId, tod: tod });
-    emitChatToRoom(roomId, { room: roomId, name: "System", text: tod.player + (tod.status === "passed" ? " passed 🙈" : " answered ✅") });
+    emitChatToRoom(roomId, { room: roomId, name: "System", text: displayNameFor(tod.player) + (tod.status === "passed" ? " passed 🙈" : " answered ✅") }); // V115: text mein displayName — server-side resolve
   });
   sock.on("tod end", (data) => {
     if (!data || typeof data !== "object") return;
@@ -5259,7 +5271,7 @@ io.on("connection", (sock) => {
     Object.keys(quiz.answers).forEach(function(k){ const a = quiz.answers[k]; counts[a.option]++; if (a.option === quiz.correct) scorers.push(a.name); });
     live.games.quizScores = live.games.quizScores || {};
     scorers.forEach(function(n){ live.games.quizScores[n] = (live.games.quizScores[n] || 0) + 10; });
-    io.to(roomId).emit("quiz result", { room: roomId, id: quiz.id, question: quiz.question, options: quiz.options, correct: quiz.correct, counts: counts, scorers: scorers, scores: live.games.quizScores });
+    io.to(roomId).emit("quiz result", { room: roomId, id: quiz.id, question: quiz.question, options: quiz.options, correct: quiz.correct, counts: counts, scorers: scorers, scorerDisplayNames: scorers.map(displayNameFor), scores: live.games.quizScores, scoreList: Object.keys(live.games.quizScores).map(function(k){ return { name: k, displayName: displayNameFor(k), score: live.games.quizScores[k] }; }) }); // V115: display names — server-side resolve
     live.games.quiz = null;
   });
   sock.on("poll create", (data) => {
@@ -5323,7 +5335,7 @@ io.on("connection", (sock) => {
     const roomId = typeof data.room === "string" ? data.room : "";
     if (!liveRooms[roomId]) return;
     if (!isHostOf(sock.id, roomId) && !isRoomAdmin(sock, roomId)) { deny(sock, roomId, "mod history"); return; }
-    sock.emit("mod history", { room: roomId, history: roomModHistory[roomId] || [] });
+    sock.emit("mod history", { room: roomId, history: (roomModHistory[roomId] || []).map(function(e){ return Object.assign({}, e, { byDisplayName: displayNameFor(e.by || ""), targetDisplayName: displayNameFor(e.target || "") }); }) }); // V115: display names — server-side resolve
   });
 
   // ---- v20: Guest media signalling — guest offer karta hai, host answer deta hai ----
@@ -5374,10 +5386,10 @@ io.on("connection", (sock) => {
     // watcher ke naam ke saath Block button dekhega.
     const wname = cleanName(data.name) || (sock.data && sock.data.userName) || "";
     if (wname && !(sock.data && sock.data.userName)) { sock.data.userName = wname; broadcastViewers(roomId); } // v45: bina-naam viewer ka naam watch se le lein — list mein aaye
-    io.to(liveRooms[roomId].hostId).emit("watcher", { watcherId: sock.id, room: roomId, name: wname });
+    io.to(liveRooms[roomId].hostId).emit("watcher", { watcherId: sock.id, room: roomId, name: wname, displayName: displayNameFor(wname) }); // V115: displayName — server-side resolve
     if (wname && sock.data.welcomedRoom !== roomId) { // v32: Bigo jaisa entry welcome — sab ko dikhe
       sock.data.welcomedRoom = roomId;
-      emitChatToRoom(roomId, { room: roomId, name: "System", text: "Welcome, " + wname + "!" });
+      emitChatToRoom(roomId, { room: roomId, name: "System", text: "Welcome, " + displayNameFor(wname) + "!" }); // V115: text mein displayName — server-side resolve
     }
   });
 
@@ -5401,7 +5413,7 @@ io.on("connection", (sock) => {
         s.emit("you were blocked", { room: roomId, message: "The host removed you from this live." });
       }
     }
-    sock.emit("user blocked", { room: roomId, target: target });
+    sock.emit("user blocked", { room: roomId, target: target, targetDisplayName: displayNameFor(target) }); // V115: targetDisplayName — server-side resolve
     broadcastViewers(roomId); // V100: block ke baad baqi viewers ko naya count bhejein
   });
 
