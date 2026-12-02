@@ -3388,6 +3388,7 @@
                     <button type="button" class="v97-subtab" data-v97-sub="features">Feature Management</button>
                     <button type="button" class="v97-subtab" data-v97-sub="legal">Legal &amp; Policies</button>
                     <button type="button" class="v97-subtab" data-v97-sub="support">Support Settings</button>
+                    <button type="button" class="v97-subtab" data-v97-sub="security">Security</button>
                     <button type="button" class="v97-subtab" data-v97-sub="log">Settings Activity Log</button>
                   </div>
                   <div id="v97Sub-general" class="v97-subpane">
@@ -3464,6 +3465,19 @@
                       <div><label>FAQ — one per line, format: Question || Answer</label><textarea id="v97SupFaq" style="min-height:160px" placeholder="How do I go live? || Tap Go Live…"></textarea></div>
                       <div class="admin-form-row v98-btn-row"><button type="button" class="v98-btn v98-btn-primary" data-v97-save="support">Save Support</button><button type="button" class="v98-btn v98-btn-secondary" data-v97-cancel="support">Cancel</button></div>
                       <div class="v97-status" id="v97Status-support"></div>
+                    </div>
+                  </div>
+                  <div id="v97Sub-security" class="v97-subpane" style="display:none">
+                    <div class="v97-form">
+                      <p class="admin-note">Admin Panel security — the Admin Gmail and the Admin Panel password are completely separate from the Owner account password. Changing one never changes the other.</p>
+                      <div><label>Designated Admin Gmail (read-only)</label><input type="email" id="v119AdminEmail" readonly value="Loading…" /></div>
+                      <p class="admin-note">Only the designated Owner can see this email. It cannot be changed here — changing it needs secure verification (ask for it when you need it). No SMTP password, App Password or API secret is ever shown here.</p>
+                      <div><label>Current Admin password</label><input type="password" id="v119AdminCurPass" autocomplete="current-password" /></div>
+                      <div><label>New Admin password (8+, uppercase + number)</label><input type="password" id="v119AdminNewPass" autocomplete="new-password" /></div>
+                      <div><label>Confirm new Admin password</label><input type="password" id="v119AdminConfirmPass" autocomplete="new-password" /></div>
+                      <label class="v97-check"><input type="checkbox" id="v119AdminRevokeOthers" /> <span><b>Log out other admin sessions</b><span>After changing the password, sign out every other admin session. This session stays signed in.</span></span></label>
+                      <div class="admin-form-row v98-btn-row"><button type="button" class="v98-btn v98-btn-primary" id="v119AdminPassSaveBtn">Change Admin password</button></div>
+                      <div class="v97-status" id="v97Status-security"></div>
                     </div>
                   </div>
                   <div id="v97Sub-log" class="v97-subpane" style="display:none">
@@ -3691,7 +3705,44 @@
               <div class="field" style="margin-top:.6rem"><input type="password" id="newPass" placeholder="New password (at least 4 characters)" autocomplete="new-password"></div>
               <button class="btn-primary" id="changePassBtn" type="button" style="margin-top:.8rem">Change password</button>
             </div>
+            <button class="btn-auth-secondary" id="ownerSettingsBtn" type="button" style="display:none;margin-top:.8rem">Owner Settings</button>
             <button class="btn-auth-secondary" id="accountBackBtn" type="button">Back to Settings</button>
+          </div>
+        </section>
+        <!-- ===== V119: Owner Settings — sirf app owner (younus). Normal users ko button dikhta hi nahi; server har step par owner password/ownerToken verify karta hai. ===== -->
+        <section class="screen" id="screen-owner-settings">
+          <div class="profile-wrap">
+            <h2 style="font-size:1.25rem;margin:.2rem 0 .3rem">Owner Settings</h2>
+            <p class="bal" style="font-size:.85rem;opacity:.8">Only the app owner can use this page. Your Owner ID and account data never change here.</p>
+            <div class="wallet" id="ownerUnlockBox">
+              <h3>Verify Owner password</h3>
+              <div class="field"><input type="password" id="ownerVerifyPass" placeholder="Current Owner password" autocomplete="current-password"></div>
+              <button class="btn-primary" id="ownerVerifyBtn" type="button" style="margin-top:.8rem">Verify</button>
+              <p class="bal" id="ownerVerifyMsg" style="font-size:.85rem;margin-top:.6rem"></p>
+            </div>
+            <div id="ownerSettingsBody" style="display:none">
+              <div class="wallet">
+                <h3>Link Owner Gmail</h3>
+                <p class="bal" id="ownerLinkedEmailText" style="font-size:.9rem">No Gmail linked yet.</p>
+                <div class="field"><input type="email" id="ownerLinkEmail" placeholder="Enter your Gmail address" autocomplete="email"></div>
+                <button class="btn-primary" id="ownerLinkSendOtpBtn" type="button" style="margin-top:.8rem">Send OTP</button>
+                <div class="field" style="margin-top:.6rem"><input type="text" id="ownerLinkOtp" inputmode="numeric" maxlength="6" placeholder="6-digit code from your Gmail"></div>
+                <div class="field" id="ownerLinkChangePassWrap" style="margin-top:.6rem;display:none"><input type="password" id="ownerLinkCurrentPass" placeholder="Current Owner password (needed to change Gmail)" autocomplete="current-password"></div>
+                <button class="btn-primary" id="ownerLinkConfirmBtn" type="button" style="margin-top:.8rem">Verify &amp; Link Gmail</button>
+                <p class="bal" id="ownerLinkMsg" style="font-size:.85rem;margin-top:.6rem"></p>
+                <p class="bal" style="font-size:.8rem;opacity:.75">The Gmail is verified with an OTP before it is linked. It never becomes your Admin Panel login — the Admin Panel keeps its own separate password.</p>
+              </div>
+              <div class="wallet">
+                <h3>Change Owner Account Password</h3>
+                <div class="field"><input type="password" id="ownerCurPass" placeholder="Current Owner password" autocomplete="current-password"></div>
+                <div class="field" style="margin-top:.6rem"><input type="password" id="ownerNewPass" placeholder="New Owner password (8+, uppercase + number)" autocomplete="new-password"></div>
+                <div class="field" style="margin-top:.6rem"><input type="password" id="ownerConfirmPass" placeholder="Confirm new Owner password" autocomplete="new-password"></div>
+                <button class="btn-primary" id="ownerChangePassBtn" type="button" style="margin-top:.8rem">Change Owner password</button>
+                <p class="bal" id="ownerPassMsg" style="font-size:.85rem;margin-top:.6rem"></p>
+                <p class="bal" style="font-size:.8rem;opacity:.75">This changes ONLY the Owner account password. The Admin Panel password stays exactly as it is.</p>
+              </div>
+            </div>
+            <button class="btn-auth-secondary" id="ownerSettingsBackBtn" type="button">Back to Account</button>
           </div>
         </section>
       </div>
@@ -4548,7 +4599,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v118"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v119"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -9266,10 +9317,18 @@
       function adminSettingsSwitchSub(sub){
         adminSettingsSub = sub;
         document.querySelectorAll("#v97SubTabs .v97-subtab").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-v97-sub") === sub); });
-        ["general", "maintenance", "version", "features", "legal", "support", "log"].forEach(function(k){ var el = $("v97Sub-" + k); if (el) el.style.display = k === sub ? "" : "none"; });
+        ["general", "maintenance", "version", "features", "legal", "support", "security", "log"].forEach(function(k){ var el = $("v97Sub-" + k); if (el) el.style.display = k === sub ? "" : "none"; });
         if (sub === "legal") loadAdminLegal();
         else if (sub === "log") loadAdminSettingsLog();
+        else if (sub === "security") loadAdminSecurity(); // V119: Admin Gmail (read-only) + Change Admin Panel Password
         else loadAdminSettings();
+      }
+      function loadAdminSecurity(){ // V119: designated Admin Gmail dikhayein (read-only) — kabhi secrets nahi
+        adminFetch("/api/admin/security").then(function(d){
+          if (!d || !d.ok) { $("v119AdminEmail").value = ""; v97SetStatus("security", (d && d.error) || "Could not load security settings.", false); return; }
+          $("v119AdminEmail").value = d.adminEmail || "";
+          v97SetStatus("security", "", true);
+        }).catch(function(){ v97SetStatus("security", "Could not load security settings — check your connection.", false); });
       }
       function v97RenderSettings(){
         if (!adminSettingsData) return;
@@ -9391,6 +9450,20 @@
         }).catch(function(){ $("v97LogList").innerHTML = '<p class="bal-line admin-err">Could not load the log — check your connection.</p>'; });
       }
       document.querySelectorAll("#v97SubTabs .v97-subtab").forEach(function(b){ b.addEventListener("click", function(){ adminSettingsSwitchSub(b.getAttribute("data-v97-sub")); }); });
+      // V119: Change Admin Panel Password — Owner password se bilkul alag (sirf admin.json badalta hai)
+      (function(){
+        var btn = $("v119AdminPassSaveBtn"); if (!btn) return;
+        btn.addEventListener("click", function(){
+          var cur = $("v119AdminCurPass").value, nw = $("v119AdminNewPass").value, cf = $("v119AdminConfirmPass").value;
+          if (!cur || !nw || !cf) { v97SetStatus("security", "Please fill in all three password fields.", false); return; }
+          if (nw !== cf) { v97SetStatus("security", "Passwords do not match.", false); return; }
+          v97SetStatus("security", "Saving…", true);
+          adminFetch("/api/admin/change-password", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ currentPassword: cur, newPassword: nw, confirmPassword: cf, revokeOtherSessions: !!$("v119AdminRevokeOthers").checked }) }).then(function(d){
+            if (d && d.ok) { $("v119AdminCurPass").value = ""; $("v119AdminNewPass").value = ""; $("v119AdminConfirmPass").value = ""; $("v119AdminRevokeOthers").checked = false; v97SetStatus("security", "Admin password changed." + (d.revoked ? " " + d.revoked + " other admin session(s) signed out." : ""), true); }
+            else v97SetStatus("security", (d && d.error) || "Could not change the Admin password.", false);
+          }).catch(function(){ v97SetStatus("security", "Could not change the Admin password — check your connection.", false); });
+        });
+      })();
       document.querySelectorAll("[data-v97-save]").forEach(function(b){ b.addEventListener("click", function(){ v97SaveSection(b.getAttribute("data-v97-save")); }); });
       document.querySelectorAll("[data-v97-cancel]").forEach(function(b){ b.addEventListener("click", function(){ v97RenderSettings(); v97SetStatus(b.getAttribute("data-v97-cancel"), "Changes discarded — showing the last saved values.", true); }); });
       /* V98: legal draft helpers — draft sirf editor mein rehta hai, Publish dabaye baghair kuch live nahi hota. */
@@ -12078,6 +12151,7 @@
           $("accountId").textContent = "ID: " + lastProfile.id;
           $("accountLevel").textContent = "Level " + lastProfile.level + " · " + fmtFull(lastProfile.xp || 0) + " XP";
         }
+        var _osb = $("ownerSettingsBtn"); if (_osb) _osb.style.display = (myName() && myName().toLowerCase() === "younus") ? "" : "none"; // V119: Owner Settings button sirf owner ko dikhe
         showScreen("account");
       });
       $("accountBackBtn").addEventListener("click", function(){ goBack(); }); // v75: wapis previous page
@@ -12090,6 +12164,78 @@
             if (d && d.ok) { $("oldPass").value = ""; $("newPass").value = ""; toast("Password changed."); }
             else toast(d && d.error ? d.error : "Could not change password.");
           }).catch(function(){ toast("Could not change password — check your connection."); });
+      });
+
+      /* ================= V119: Owner Settings — Link Owner Gmail + Change Owner Account Password =================
+         Owner password server par verify hota hai (ownerToken, 10 min, memory only — localStorage mein kabhi nahi).
+         Har mutation mein ownerToken + owner naam bheja jata hai; server har dafa owner hone ki tasdeeq karta hai. */
+      var ownerToken = "";
+      var ownerLinkedEmail = "";
+      function v119OwnerSetLinked(email){
+        ownerLinkedEmail = email || "";
+        var t = $("ownerLinkedEmailText");
+        if (t) t.textContent = ownerLinkedEmail ? ("Linked Gmail: " + ownerLinkedEmail) : "No Gmail linked yet.";
+        var w = $("ownerLinkChangePassWrap"); if (w) w.style.display = ownerLinkedEmail ? "" : "none";
+        var b = $("ownerLinkConfirmBtn"); if (b) b.textContent = ownerLinkedEmail ? "Verify & Change Gmail" : "Verify & Link Gmail";
+      }
+      $("ownerSettingsBtn").addEventListener("click", function(){
+        if (!currentUser) { toast("Log in first."); return; }
+        if (myName().toLowerCase() !== "younus") { toast("Only the app owner can open Owner Settings."); return; } // V119: UI gate (server bhi rokta hai)
+        ownerToken = ""; $("ownerVerifyPass").value = ""; $("ownerVerifyMsg").textContent = "";
+        $("ownerUnlockBox").style.display = ""; $("ownerSettingsBody").style.display = "none";
+        v119OwnerSetLinked("");
+        showScreen("owner-settings");
+      });
+      $("ownerSettingsBackBtn").addEventListener("click", function(){ showScreen("account"); });
+      $("ownerVerifyBtn").addEventListener("click", function(){
+        if (!currentUser) { toast("Log in first."); return; }
+        var pw = $("ownerVerifyPass").value;
+        if (!pw) { $("ownerVerifyMsg").textContent = "Please enter your Owner password."; return; }
+        $("ownerVerifyMsg").textContent = "Verifying…";
+        fetch("/api/owner/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), password: pw }) })
+          .then(function(r){ return r.json(); }).then(function(d){
+            if (d && d.ok) {
+              ownerToken = d.ownerToken || ""; $("ownerVerifyPass").value = "";
+              $("ownerVerifyMsg").textContent = ""; $("ownerUnlockBox").style.display = "none"; $("ownerSettingsBody").style.display = "";
+              v119OwnerSetLinked(d.linkedEmail || "");
+              toast("Owner verified.");
+            } else { $("ownerVerifyMsg").textContent = (d && d.error) || "Could not verify."; }
+          }).catch(function(){ $("ownerVerifyMsg").textContent = "Could not verify — check your connection."; });
+      });
+      $("ownerLinkSendOtpBtn").addEventListener("click", function(){
+        if (!ownerToken) { $("ownerLinkMsg").textContent = "Please verify your Owner password first."; return; }
+        var em = $("ownerLinkEmail").value.trim();
+        if (!em) { $("ownerLinkMsg").textContent = "Please enter your Gmail address."; return; }
+        $("ownerLinkMsg").textContent = "Sending OTP…";
+        fetch("/api/owner/link-gmail/send-otp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), ownerToken: ownerToken, email: em }) })
+          .then(function(r){ return r.json(); }).then(function(d){
+            $("ownerLinkMsg").textContent = (d && d.ok) ? "OTP sent to your Gmail. Enter the 6-digit code below." : ((d && d.error) || "Could not send the OTP.");
+          }).catch(function(){ $("ownerLinkMsg").textContent = "Could not send the OTP — check your connection."; });
+      });
+      $("ownerLinkConfirmBtn").addEventListener("click", function(){
+        if (!ownerToken) { $("ownerLinkMsg").textContent = "Please verify your Owner password first."; return; }
+        var em = $("ownerLinkEmail").value.trim(), code = $("ownerLinkOtp").value.trim();
+        if (!em || !code) { $("ownerLinkMsg").textContent = "Please enter your Gmail and the 6-digit code."; return; }
+        var body = { name: myName(), ownerToken: ownerToken, email: em, code: code };
+        if (ownerLinkedEmail && ownerLinkedEmail.toLowerCase() !== em.toLowerCase()) body.currentPassword = $("ownerLinkCurrentPass").value; // V119: Gmail change — current Owner password lazmi
+        $("ownerLinkMsg").textContent = "Verifying…";
+        fetch("/api/owner/link-gmail/confirm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+          .then(function(r){ return r.json(); }).then(function(d){
+            if (d && d.ok) { $("ownerLinkOtp").value = ""; $("ownerLinkCurrentPass").value = ""; v119OwnerSetLinked(d.linkedEmail || em); $("ownerLinkMsg").textContent = "Gmail linked to your Owner account."; toast("Gmail linked."); }
+            else $("ownerLinkMsg").textContent = (d && d.error) || "Could not link the Gmail.";
+          }).catch(function(){ $("ownerLinkMsg").textContent = "Could not link — check your connection."; });
+      });
+      $("ownerChangePassBtn").addEventListener("click", function(){
+        if (!ownerToken) { $("ownerPassMsg").textContent = "Please verify your Owner password first."; return; }
+        var cur = $("ownerCurPass").value, nw = $("ownerNewPass").value, cf = $("ownerConfirmPass").value;
+        if (!cur || !nw || !cf) { $("ownerPassMsg").textContent = "Please fill in all three password fields."; return; }
+        if (nw !== cf) { $("ownerPassMsg").textContent = "Passwords do not match."; return; }
+        $("ownerPassMsg").textContent = "Saving…";
+        fetch("/api/owner/change-password", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), ownerToken: ownerToken, currentPassword: cur, newPassword: nw, confirmPassword: cf }) })
+          .then(function(r){ return r.json(); }).then(function(d){
+            if (d && d.ok) { $("ownerCurPass").value = ""; $("ownerNewPass").value = ""; $("ownerConfirmPass").value = ""; $("ownerPassMsg").textContent = "Owner password changed. The Admin Panel password is unchanged."; toast("Owner password changed."); }
+            else $("ownerPassMsg").textContent = (d && d.error) || "Could not change the password.";
+          }).catch(function(){ $("ownerPassMsg").textContent = "Could not change the password — check your connection."; });
       });
 
       /* ================= Init ================= */

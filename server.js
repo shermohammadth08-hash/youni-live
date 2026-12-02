@@ -2249,7 +2249,7 @@ function sendOtpEmailViaResendOrSmtp(email, code, purpose) {
 function requestOtp(email, purpose) {
   email = cleanEmail(email);
   if (!isValidEmail(email)) return { ok: false, error: "Please enter a valid email address." };
-  if (purpose !== "signup" && purpose !== "forgot" && purpose !== "link") return { ok: false, error: "Invalid request." };
+  if (purpose !== "signup" && purpose !== "forgot" && purpose !== "link" && purpose !== "link-owner") return { ok: false, error: "Invalid request." }; // V119: link-owner — Owner Gmail link (signup/forgot/link se alag purpose, OTP cross-use nahi)
   const now = Date.now();
   const otps = loadOtps();
   const key = email + "|" + purpose;
@@ -2462,6 +2462,144 @@ function handleAuthLinkEmail(data, res) {
   if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Could not be saved — please try again." });
   consumeVerifyToken(email, "link");
   sendJSON(res, 200, { ok: true, email: email });
+}
+function emailTakenBy(users, email) {
+  email = cleanEmail(email);
+  // V119: email uniqueness — `email` field YA `linkedEmail` field (Owner Gmail link) dono check karein.
+  // Is se koi bhi email do accounts par claim nahi ho sakta (signup / forgot / link / owner-link sab).
+  return Object.keys(users).find((k) => users[k] && ((typeof users[k].email === "string" && users[k].email && users[k].email.toLowerCase() === email) || (typeof users[k].linkedEmail === "string" && users[k].linkedEmail && users[k].linkedEmail.toLowerCase() === email))) || null;
+}
+
+// ================= V119: Owner Account — Gmail Linking + Separate Admin Authentication =================
+// DO SEPARATE credential systems — kabhi mix nahi:
+//   A. Owner account (users.json key "younus", ID 922234535): Owner password (users[key].pass, scrypt)
+//      + linkedEmail (OTP-verified Gmail, sirf isi record par, key/ID kabhi nahi badalta).
+//   B. Admin Panel (admin.json): designated Admin Gmail (OWNER_EMAIL) + SEPARATE admin password hash
+//      (admin.passHash, scrypt). Dono hashes alag stores mein — ek badalne se doosra kabhi nahi badalta.
+// Migration requirement (inspection): Owner record mein aaj koi email field nahi hai (normalizeUser
+// `email: ""` default karta hai) aur `linkedEmail` field aaj maujood nahi — V119 pehli dafa likhta hai.
+// Admin password hash aaj se hi admin.json mein alag hai (handleAdminSetup/Login) — V119 sirf usay
+// badalne ka owner-only tareeqa deta hai. Owner login bilkul waisa hi rehta hai (name + password).
+// D1 NOT fixed: owner verification yahan bhi maujood owner-login/admin-session mechanism par hai.
+const OWNER_VERIFY_MS = 10 * 60 * 1000; // V119: owner verify token 10 min (OTP verifyToken jaisa pattern)
+const ownerVerifyTokens = {}; // token -> { key, expiresAt } (memory only — server restart par khatam)
+function newOwnerToken(key) {
+  const t = crypto.randomBytes(32).toString("hex");
+  ownerVerifyTokens[t] = { key: key, expiresAt: Date.now() + OWNER_VERIFY_MS };
+  return t;
+}
+function checkOwnerToken(token) {
+  if (!token || typeof token !== "string") return null;
+  const rec = ownerVerifyTokens[token];
+  if (!rec) return null;
+  if (Date.now() > (rec.expiresAt || 0)) { delete ownerVerifyTokens[token]; return null; }
+  return rec.key;
+}
+function emailTakenAnywhere(users, email) { return emailTakenBy(users, email); } // V119: email + linkedEmail dono (upar dekhein)
+function handleOwnerVerify(req, data, res) { // V119: Owner Settings unlock — owner password verify (server-side)
+  const name = cleanName(data.name);
+  const password = typeof data.password === "string" ? data.password : "";
+  if (!name || !password) return sendJSON(res, 400, { ok: false, error: "Please enter your Owner password." });
+  if (userLoginBlocked(req, name, res)) return; // V100 pattern: 5 ghalat koshishein → 15 min 429
+  const users = loadUsers();
+  const key = findUserKey(users, name);
+  if (!key || !isOwnerKey(users, key)) { userLoginFail(req, name); return sendJSON(res, 403, { ok: false, error: "Access denied. Only the app owner can open Owner Settings." }); }
+  if (!verifyPassword(password, users[key].pass)) { userLoginFail(req, name); return sendJSON(res, 400, { ok: false, error: "Wrong password." }); }
+  userLoginOk(req, name);
+  const token = newOwnerToken(key);
+  sendJSON(res, 200, { ok: true, ownerToken: token, id: users[key].id, name: key, linkedEmail: (typeof users[key].linkedEmail === "string" ? users[key].linkedEmail : "") });
+}
+function handleOwnerLinkSendOtp(req, data, res) { // V119: Owner Gmail link — OTP bhejein (Brevo, purpose "link-owner")
+  const name = cleanName(data.name);
+  const token = typeof data.ownerToken === "string" ? data.ownerToken : "";
+  const email = cleanEmail(data.email);
+  const key = checkOwnerToken(token);
+  if (!key || key.toLowerCase() !== String(name || "").toLowerCase()) return sendJSON(res, 403, { ok: false, error: "Access denied. Please verify your Owner password first." });
+  if (!isValidEmail(email)) return sendJSON(res, 400, { ok: false, error: "Please enter a valid Gmail address." });
+  const users = loadUsers();
+  if (!isOwnerKey(users, key)) return sendJSON(res, 403, { ok: false, error: "Access denied. Only the app owner can link a Gmail." });
+  const taken = emailTakenAnywhere(users, email);
+  if (taken && taken.toLowerCase() !== key.toLowerCase()) return sendJSON(res, 400, { ok: false, error: "This email is already linked to another account." });
+  if (taken && taken.toLowerCase() === key.toLowerCase()) return sendJSON(res, 400, { ok: false, error: "This email is already linked to your Owner account." });
+  const r = requestOtp(email, "link-owner");
+  if (!r.ok) return sendJSON(res, 400, { ok: false, error: r.error, waitSec: r.waitSec || 0 });
+  sendOtpEmail(email, r.code, "link-owner").then(function(result){
+    if (result.sent) return sendJSON(res, 200, { ok: true, sent: true });
+    if (result.error === "no_provider") return sendJSON(res, 502, { ok: false, error: "Email sending is not set up yet. Please add the Brevo API key in Railway." });
+    return sendJSON(res, 502, { ok: false, error: "Could not send the email. Please check the email address and try again." });
+  }).catch(function(){
+    return sendJSON(res, 502, { ok: false, error: "Could not send the email. Please try again." });
+  });
+}
+function handleOwnerLinkConfirm(req, data, res) { // V119: Owner Gmail link — OTP verify (backend) + link
+  const name = cleanName(data.name);
+  const token = typeof data.ownerToken === "string" ? data.ownerToken : "";
+  const email = cleanEmail(data.email);
+  const code = typeof data.code === "string" ? data.code : String(data.code || "");
+  const currentPassword = typeof data.currentPassword === "string" ? data.currentPassword : "";
+  const key = checkOwnerToken(token);
+  if (!key || key.toLowerCase() !== String(name || "").toLowerCase()) return sendJSON(res, 403, { ok: false, error: "Access denied. Please verify your Owner password first." });
+  if (!isValidEmail(email) || !code) return sendJSON(res, 400, { ok: false, error: "Please enter the 6-digit code." });
+  const r = verifyOtpCode(email, code, "link-owner");
+  if (!r.ok) return sendJSON(res, 400, { ok: false, error: r.error });
+  const users = loadUsers();
+  if (!isOwnerKey(users, key)) return sendJSON(res, 403, { ok: false, error: "Access denied. Only the app owner can link a Gmail." });
+  const existing = (typeof users[key].linkedEmail === "string" ? users[key].linkedEmail : "");
+  if (existing && existing.toLowerCase() !== email) { // V119: Gmail CHANGE — naya OTP + current Owner password dono lazmi
+    if (!verifyPassword(currentPassword, users[key].pass)) return sendJSON(res, 400, { ok: false, error: "Wrong current Owner password." });
+  }
+  const taken = emailTakenAnywhere(users, email);
+  if (taken && taken.toLowerCase() !== key.toLowerCase()) return sendJSON(res, 400, { ok: false, error: "This email is already linked to another account." });
+  users[key].linkedEmail = email; // V119: users.json KEY aur ID kabhi nahi badalte — sirf naya field likhta hai
+  if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Could not be saved — please try again." });
+  consumeVerifyToken(email, "link-owner");
+  sendJSON(res, 200, { ok: true, linkedEmail: email });
+}
+function handleOwnerChangePassword(req, data, res) { // V119: Change Owner Account Password — Admin password ko kabhi nahi chhoota
+  const name = cleanName(data.name);
+  const token = typeof data.ownerToken === "string" ? data.ownerToken : "";
+  const currentPassword = typeof data.currentPassword === "string" ? data.currentPassword : "";
+  const newPassword = typeof data.newPassword === "string" ? data.newPassword : "";
+  const confirm = typeof data.confirmPassword === "string" ? data.confirmPassword : "";
+  const key = checkOwnerToken(token);
+  if (!key || key.toLowerCase() !== String(name || "").toLowerCase()) return sendJSON(res, 403, { ok: false, error: "Access denied. Please verify your Owner password first." });
+  const users = loadUsers();
+  if (!isOwnerKey(users, key)) return sendJSON(res, 403, { ok: false, error: "Access denied. Only the app owner can change the Owner password." });
+  if (!verifyPassword(currentPassword, users[key].pass)) return sendJSON(res, 400, { ok: false, error: "Wrong current Owner password." });
+  const pwErr = isStrongPassword(newPassword); // V77 rules: 8+, uppercase, number
+  if (pwErr) return sendJSON(res, 400, { ok: false, error: pwErr });
+  if (newPassword !== confirm) return sendJSON(res, 400, { ok: false, error: "Passwords do not match." });
+  users[key].pass = hashPassword(newPassword); // V119: SIRF users.json Owner record — admin.json kabhi nahi likhta
+  if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Could not be saved — please try again." });
+  sendJSON(res, 200, { ok: true });
+}
+function handleAdminSecurity(req, res) { // V119: Admin Settings — designated Admin Gmail (read-only display, owner-only)
+  const s = requireAdminToken(req, null, res);
+  if (!s) return;
+  sendJSON(res, 200, { ok: true, adminEmail: OWNER_EMAIL }); // V119: sirf email — kabhi SMTP/App password/API secret nahi
+}
+function handleAdminChangePassword(req, data, res) { // V119: Change Admin Panel Password — Owner password ko kabhi nahi chhoota
+  const s = requireAdminToken(req, data, res);
+  if (!s) return;
+  const currentPassword = typeof data.currentPassword === "string" ? data.currentPassword : "";
+  const newPassword = typeof data.newPassword === "string" ? data.newPassword : "";
+  const confirm = typeof data.confirmPassword === "string" ? data.confirmPassword : "";
+  const revokeOthers = data.revokeOtherSessions === true || data.revokeOtherSessions === "true";
+  const admin = loadAdmin();
+  if (!admin) return sendJSON(res, 400, { ok: false, error: "Admin account is not set up yet." });
+  if (!verifyPassword(currentPassword, admin.passHash)) return sendJSON(res, 400, { ok: false, error: "Wrong current Admin password." });
+  const pwErr = isStrongPassword(newPassword); // V77 rules: 8+, uppercase, number
+  if (pwErr) return sendJSON(res, 400, { ok: false, error: pwErr });
+  if (newPassword !== confirm) return sendJSON(res, 400, { ok: false, error: "Passwords do not match." });
+  admin.passHash = hashPassword(newPassword); // V119: SIRF admin.json — users.json Owner record kabhi nahi likhta
+  if (!saveAdmin(admin)) return sendJSON(res, 500, { ok: false, error: "Could not be saved — please try again." });
+  let revoked = 0;
+  if (revokeOthers) { // V119: current session bachayein, baaki saare admin sessions revoke karein
+    const auth = adminAuthFrom(req, data);
+    Object.keys(adminSessions).forEach(function(k){ if (adminSessions[k] && adminSessions[k].email === OWNER_EMAIL && k !== auth.token) { delete adminSessions[k]; revoked++; } });
+    saveAdminSessions();
+  }
+  sendJSON(res, 200, { ok: true, revoked: revoked });
 }
 // Google ID token verify (Google ke tokeninfo endpoint se — koi extra dependency nahi).
 function verifyGoogleIdToken(idToken) {
@@ -3852,7 +3990,7 @@ function handleRequest(req, res) {
   const url = req.url.split("?")[0];
 
   if (req.method === "POST" && url === "/api/music/upload") { handleMusicUpload(req, res); return; } // V109: raw audio bytes (JSON body cap se bahar — 12MB tak)
-  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/profile" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim" || url === "/api/admin/ban" || url === "/api/admin/report-action" || url === "/api/auth/check-identifier" || url === "/api/auth/send-otp" || url === "/api/auth/verify-otp" || url === "/api/auth/signup" || url === "/api/auth/login" || url === "/api/auth/forgot-send-otp" || url === "/api/auth/reset-password" || url === "/api/auth/google" || url === "/api/auth/google-complete" || url === "/api/auth/link-email" || url === "/api/admin/setup" || url === "/api/admin/login" || url === "/api/admin/logout" || url === "/api/admin/reset-user-password" || url === "/api/admin/add-coins" || url === "/api/admin/deduct-coins" || url === "/api/admin/gift" || url === "/api/admin/vip-plan" || url === "/api/admin/vip-grant" || url === "/api/admin/vip-revoke" || url === "/api/admin/end-live" || url === "/api/admin/kick-participant" || url === "/api/admin/mute-participant" || url === "/api/admin/report-review" || url === "/api/admin/notifications/preview" || url === "/api/admin/notifications" || url === "/api/admin/notifications/cancel" || url === "/api/admin/notifications/retry" || url === "/api/notifications/read" || url === "/api/notifications/read-all" || url === "/api/admin/settings" || url === "/api/admin/legal" || url === "/api/push/register" || url === "/api/push/unregister" || url === "/api/admin/refresh" || url === "/api/admin/revoke-all")) { // V96: notifications; V97: app settings + legal; V99: push register/unregister; V102: admin refresh/revoke-all; V103: /api/admin/migrate hata diya
+  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/profile" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim" || url === "/api/admin/ban" || url === "/api/admin/report-action" || url === "/api/auth/check-identifier" || url === "/api/auth/send-otp" || url === "/api/auth/verify-otp" || url === "/api/auth/signup" || url === "/api/auth/login" || url === "/api/auth/forgot-send-otp" || url === "/api/auth/reset-password" || url === "/api/auth/google" || url === "/api/auth/google-complete" || url === "/api/auth/link-email" || url === "/api/admin/setup" || url === "/api/admin/login" || url === "/api/admin/logout" || url === "/api/admin/reset-user-password" || url === "/api/admin/add-coins" || url === "/api/admin/deduct-coins" || url === "/api/admin/gift" || url === "/api/admin/vip-plan" || url === "/api/admin/vip-grant" || url === "/api/admin/vip-revoke" || url === "/api/admin/end-live" || url === "/api/admin/kick-participant" || url === "/api/admin/mute-participant" || url === "/api/admin/report-review" || url === "/api/admin/notifications/preview" || url === "/api/admin/notifications" || url === "/api/admin/notifications/cancel" || url === "/api/admin/notifications/retry" || url === "/api/notifications/read" || url === "/api/notifications/read-all" || url === "/api/admin/settings" || url === "/api/admin/legal" || url === "/api/push/register" || url === "/api/push/unregister" || url === "/api/admin/refresh" || url === "/api/admin/revoke-all" || url === "/api/owner/verify" || url === "/api/owner/link-gmail/send-otp" || url === "/api/owner/link-gmail/confirm" || url === "/api/owner/change-password" || url === "/api/admin/change-password")) { // V96: notifications; V97: app settings + legal; V99: push register/unregister; V102: admin refresh/revoke-all; V103: /api/admin/migrate hata diya; V119: owner verify/link-gmail/change-password + admin change-password
     readBody(req).then((data) => {
       if (url === "/api/register") handleRegister(data, res);
       else if (url === "/api/login") handleLogin(req, data, res); // V100: req bhi — rate limit ke liye
@@ -3916,6 +4054,11 @@ function handleRequest(req, res) {
       else if (url === "/api/push/unregister") handlePushUnregister(data, res); // V99: device token unregister
       else if (url === "/api/notifications/read-all") handleNotifReadAll(data, res); // V96: mark all read
       else if (url === "/api/admin/settings") handleAdminSettingsSave(req, data, res); // V97: settings save (section-wise)
+      else if (url === "/api/admin/change-password") handleAdminChangePassword(req, data, res); // V119: Change Admin Panel Password (owner-only, admin session)
+      else if (url === "/api/owner/verify") handleOwnerVerify(req, data, res); // V119: Owner Settings unlock (owner password verify)
+      else if (url === "/api/owner/link-gmail/send-otp") handleOwnerLinkSendOtp(req, data, res); // V119: Owner Gmail link — OTP bhejein
+      else if (url === "/api/owner/link-gmail/confirm") handleOwnerLinkConfirm(req, data, res); // V119: Owner Gmail link — OTP verify + link
+      else if (url === "/api/owner/change-password") handleOwnerChangePassword(req, data, res); // V119: Change Owner Account Password (Admin password se alag)
       else if (url === "/api/admin/legal") handleAdminLegalSave(req, data, res); // V97: legal publish (new revision)
       else if (url === "/api/settings") handleSettings(data, res); // v73
       else handleReport(data, res);
@@ -3952,6 +4095,7 @@ function handleRequest(req, res) {
   if (req.method === "GET" && url === "/api/music-library") { sendJSON(res, 200, { ok: true, tracks: MUSIC_LIBRARY, categories: MUSIC_CATEGORIES }); return; } // V109: built-in sample library
   if (req.method === "GET" && url.startsWith("/music-file/")) { handleGetMusicFile(req, res); return; } // V109: host-uploaded track serve
   if (req.method === "GET" && url.startsWith("/api/admin/verify")) { handleAdminVerify(req, res); return; } // V88: admin token verify (panel guard)
+  if (req.method === "GET" && url === "/api/admin/security") { handleAdminSecurity(req, res); return; } // V119: designated Admin Gmail (read-only, owner-only)
   if (req.method === "GET" && url.startsWith("/api/admin/stats")) { handleAdminStats(req, res); return; } // v77: Admin Panel
   if (req.method === "GET" && url.startsWith("/api/admin/users")) { handleAdminUsers(req, res); return; } // v77: Admin Panel
   if (req.method === "GET" && (url === "/api/admin/user" || url.startsWith("/api/admin/user?"))) { handleAdminUser(req, res); return; } // V95: ek user ki poori detail (View button) — "/api/admin/users" se pehle NA rakhein (prefix takraar)
