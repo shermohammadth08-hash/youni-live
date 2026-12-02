@@ -2137,6 +2137,19 @@
         #roomView.audio-mode .bg-shade::before, #roomView.audio-mode .bg-shade::after, #roomView.audio-mode #audioHostCircle .ah-frame::before, #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.empty .seat-chair svg, #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.speaking { animation: none !important; }
       }
 
+      /* ---------- V113 GO LIVE AT-REST FIX — sticky CTA can never stop covering content ---------- */
+      /* V112's 12rem bottom padding only helped AFTER scrolling: at rest (scrollTop=0) the sticky
+         CTA still overlaid the BACKGROUND gallery (bgBottom 820 > ctaTop 707 at 390x844), and on
+         shorter phones (user's Realme, ~700px viewport) even the first gradient row was covered.
+         Padding cannot fix an overlay at rest — it only adds room at the bottom of the scroll.
+         Fix: the CTA joins the normal scroll flow (position static, no z-index, no overlay shadow).
+         It can now never cover ANY content at ANY viewport height or scroll position, at rest or
+         scrolled. The button stays last in the form (title -> mode -> background -> privacy ->
+         note -> steps -> Go Live), full-width, same gradient; user scrolls to it like any form
+         submit button. 1rem trailing padding replaces the 12rem (no overlay left to clear). */
+      #screen-golive .v104-sticky-cta { position: static; z-index: auto; box-shadow: none; }
+      #screen-golive { padding-bottom: 1rem; }
+
     </style>
   </head>
   <body>
@@ -4116,7 +4129,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v112"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v113"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
