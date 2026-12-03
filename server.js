@@ -4225,6 +4225,14 @@ function displayNameFor(name){ // V115: users.json key -> display name (SERVER-S
     return name;
   } catch (e) { return isValidEmail(name) ? "User" : name; }
 }
+function userIdFor(name){ // V126: sender ka NUMERIC id — DOM (data-name) mein kabhi raw key (email) na aaye; profile lookup findUserKey se id bhi match karta hai
+  if (!name) return "";
+  try {
+    const users = loadUsers();
+    const key = findUserKey(users, name);
+    return (key && users[key] && users[key].id !== undefined && users[key].id !== null) ? String(users[key].id) : "";
+  } catch (e) { return ""; }
+}
 function seatCount(roomId){ // V125: per-mode capacity — Multi-Guest room mein 8 seats, Audio mein 18 (V122: har mode mein 18 tha — Multi mein bhi 18 dikhte the). NOTE: V120/V121 mein ye function galti se 8 return karta tha — server sirf 8 seats bitha sakta tha, client 12 tiles dikhata tha; V122 mein GUEST_SEATS se joda.
   if (liveRooms[roomId] && liveRooms[roomId].mode === 'multi') return MULTI_GUEST_SEATS;
   return GUEST_SEATS;
@@ -4718,7 +4726,7 @@ io.on("connection", (sock) => {
       if (_elapsed < _live.slowMode * 1000) { sock.emit("chat slow mode", { room: roomId, waitSec: Math.ceil((_live.slowMode * 1000 - _elapsed) / 1000) }); return; }
       _live.lastChatAt[sock.id] = Date.now();
     }
-    const msg = { room: roomId, name: name, displayName: displayNameFor((sock.data && sock.data.userName) || name), text: text, time: Date.now() }; // V115: displayName server-side resolve (client-sent displayName kabhi trust nahi)
+    const msg = { room: roomId, name: name, displayName: displayNameFor((sock.data && sock.data.userName) || name), userId: userIdFor((sock.data && sock.data.userName) || name), text: text, time: Date.now() }; // V115: displayName server-side resolve (client-sent displayName kabhi trust nahi); V126: userId bhi — client data-name mein yahi id dikhaye, email kabhi DOM mein na aaye
     addRoomExp(roomId, 5); // v55: chat message — Room EXP +5
     if (!roomHistory[roomId]) roomHistory[roomId] = [];
     roomHistory[roomId].push(msg);

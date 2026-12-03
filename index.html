@@ -631,8 +631,8 @@
       #roomView.audio-mode .room-title-bar { order: 2; display: none; } /* v53: title ab room header mein dikhta hai */
       #roomView.audio-mode .viewer-live-badge { order: 3; }
       #roomView.audio-mode .live-timer { order: 4; }
-      #roomView.audio-mode #audioHostCircle { position: static; transform: none; order: 5; margin: .25rem auto 0; }
-      #roomView.audio-mode #guestTiles { position: static; order: 6; margin: .4rem 10px 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+      #roomView.audio-mode #audioHostCircle { position: relative; left: auto; top: auto; z-index: 5; transform: none; order: 5; margin: .25rem auto 0; } /* V126: host circle background (img/theme) se UPAR — base rule ki left:50%/top:96px ko auto se neutral kiya (warna relative hote hi circle 180px right + 96px neeche khisak jata) */
+      #roomView.audio-mode #guestTiles { position: relative; top: auto; z-index: 5; order: 6; margin: .4rem 10px 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } /* V126: seat grid background (img/theme) se UPAR — audio-mode ki position:static base wali z-index:5 ko bekaar kar deti thi, grid background image ke neeche aa jata tha; base rule ki top:228px ko auto se neutral kiya (warna relative hote hi grid 228px neeche khisak jata) */
       #roomView.audio-mode .room-bottom { order: 7; }
       /* v38: audio room ka sahi layout — beech wala hissa (seats) apni jagah scroll ho, neeche wala hissa (panel + chat + buttons) us ke neeche fixed rahe, kuch bhi kisi ke upar na aaye */
       #roomScroll { display: contents; } /* v38: baaki modes mein wrapper ghayab — pehle jaisa hi layout */
@@ -697,8 +697,8 @@
       #roomView.audio-mode .round-btn { background: rgba(12,8,24,.72); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 4px 14px rgba(0,0,0,.35); }
       #roomView.audio-mode .round-btn:active { background: rgba(255,255,255,.22); }
       /* v107 fix: closed bottom-sheet trays are only pushed off-screen with translateY(105%) — when #roomView scrolls (e.g. chat input focus with messages present), the "hidden" tray scrolls into view as a phantom panel. Hide closed trays for real in audio mode; the slide still animates because visibility flips with the same timing (open: at once, close: after the .28s slide-down). Reduced-motion keeps transition:none, so visibility flips instantly there too. */
-      #roomView.audio-mode .gift-tray { visibility: hidden; transition: transform .28s ease, visibility 0s linear .28s; }
-      #roomView.audio-mode .gift-tray.open { visibility: visible; transition: transform .28s ease, visibility 0s linear 0s; }
+      #roomView .gift-tray { visibility: hidden; transition: transform .28s ease, visibility 0s linear .28s; } /* V126: audio-mode wali rule SAB rooms ke liye — band tray multi/video mein bhi visibility:hidden ho (pehle sirf audio mein thi, multi/video mein band tray visible rehti thi) */
+      #roomView .gift-tray.open { visibility: visible; transition: transform .28s ease, visibility 0s linear 0s; }
       /* v107: #sideMenuBtn/#roomPanelBtn use translateY(-50%) for centring — a bare scale(.94) :active would drop it, the button would jump 22px while pressed and the tap would land on #roomBg instead (menu never opened). Keep the translate. */
       #roomView.audio-mode #sideMenuBtn:active, #roomView.audio-mode #roomPanelBtn:active { transform: translateY(-50%) scale(.94); }
       #roomView.audio-mode .round-btn.guest-on { background: #e8334d; border-color: #e8334d; }
@@ -787,7 +787,7 @@
       /* v20: Multi-guest tiles — host + 12 guests (V120) */
       .guest-tiles { position: absolute; top: 74px; left: 10px; right: 10px; display: flex; gap: 6px; z-index: 5; pointer-events: none; }
       .guest-tile { flex: 1; max-width: 112px; aspect-ratio: 3 / 4; border-radius: 12px; overflow: hidden; background: #111; border: 2px solid rgba(255,255,255,.4); position: relative; display: none; }
-      .guest-tile.on { display: block; }
+      .guest-tile.on { display: block; pointer-events: auto; cursor: pointer; } /* V126: occupied seat bhi tap honi chahiye — pehle sirf .empty par pointer-events:auto tha (line 805), is liye asli phone par occupied seat par tap kuch nahi karta tha: na mic popup, na guest profile (synthetic .click() se test pass ho jate the, is liye kabhi pakda nahi gaya) */
       .guest-tile.empty { display: block; background: rgba(255,255,255,.14); border: 2px dashed rgba(255,255,255,.35); } /* v61: halki seat — .08 se kaali dikhti thi */
       .mode-tabs { display: flex; gap: 8px; margin: .2rem 0 .9rem; }
       .mode-tab { flex: 1; padding: .65rem .2rem; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 800; font-size: .78rem; cursor: pointer; }
@@ -1147,7 +1147,7 @@
       /* v66: host panel — Viewers / Guest / Gifts sent (Bigo jaisa bottom sheet, trays se UPAR z-40) */
       #roomPanel { z-index: 40; background: #fff; color: #1a1a1a; min-height: 55dvh; max-height: 72dvh; display: flex; flex-direction: column; }
       .rp-head { display: flex; align-items: center; gap: .35rem; padding: .1rem 0 .5rem; border-bottom: 1px solid #eee; }
-      .rp-tab { border: 0; background: none; font-size: .95rem; font-weight: 600; color: #888; padding: .45rem .35rem; cursor: pointer; position: relative; white-space: nowrap; }
+      .rp-tab { border: 0; background: none; font-size: .95rem; font-weight: 600; color: #888; padding: .45rem .35rem; cursor: pointer; position: relative; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; } /* V126: min-width:0 + ellipsis — 360px par 4 tabs + 2 buttons header se bahar nikal jate the aur Close (✕) viewport se bahar chala jata tha, click nahi hota tha */
       .rp-tab.active { color: #1a1a1a; font-weight: 800; }
       .rp-tab.active::after { content: ""; position: absolute; left: 50%; transform: translateX(-50%); bottom: -1px; width: 1.4rem; height: 3px; border-radius: 3px; background: #1a1a1a; }
       .rp-spacer { flex: 1; }
@@ -2759,6 +2759,32 @@
         #roomView.room-multi #guestTiles > #roomVideo { height: min(44vh, 460px) !important; }
       }
 
+      /* ================= V126: GLOBAL MOBILE MODAL / PANEL SYSTEM ================= */
+      /* ROOT CAUSE (found by inspection): every room panel is a .gift-tray — position:absolute;
+         left:0; right:0; bottom:0 with NO max-height and NO overflow-y in the base rule, and
+         per-tray caps of 72-88dvh plus min-heights of 55-62dvh (#viewersTray 62dvh, #roomPanel
+         55dvh). So panels always occupied 55-88% of the viewport edge-to-edge with no side
+         margin and no backdrop — near-full-screen on mobile. Fix: one shared compact
+         floating-panel rule for ALL room panels (Video, Audio, Multi-Guest). */
+      .gift-tray {
+        left: .6rem; right: .6rem; bottom: calc(.6rem + env(safe-area-inset-bottom, 0px));
+        border-radius: 20px; padding: .9rem;
+        max-height: 80dvh; overflow-y: auto; overscroll-behavior: contain;
+      }
+      .gift-tray.open { box-shadow: 0 0 0 100vmax rgba(0,0,0,.45), 0 -8px 30px rgba(0,0,0,.35); } /* V126: subtle backdrop — room visible around the panel, dimmed behind it */
+      #viewersTray, #roomPanel { min-height: 0; } /* V126: size to content, capped at 80dvh, scroll inside — no forced 55-62dvh tall panel */
+      #roomSettingsTray, #themeTray, #musicTray, #gamesTray, #modSheet, #mixerSheet, #editProfileSheet { max-height: 80dvh; }
+      .pp-card { max-height: 80dvh; } /* V126: safety cap — V124 modes (own/guest 78dvh, host 50dvh) keep winning by specificity */
+      .pp-card #ppClose { position: sticky; bottom: 0; z-index: 2; background: linear-gradient(180deg,#2a1848,#1a0b2e); box-shadow: 0 -6px 14px rgba(0,0,0,.45); } /* V126 fix (probe 3875): Close hamesha nazar aaye — card scroll ho to bhi neeche chipka rahe; pehle card ke bilkul neeche tha (y=700, viewport 720 se bahar), bina scroll kiye nazar nahi aata tha */
+      #roomPanel.open { bottom: calc(9rem + env(safe-area-inset-bottom, 0px)); } /* V126 fix (probe 3885/3886): khula viewers/host panel neeche wale Seats toggle button ko dhak leta tha — viewer row button ke upar aa jati thi, dobara tap par panel band hone ke bajaye guest ki profile khul jati thi (ppName guestv1) aur Games button bhi block ho jata tha; V125 mein panel 464px lamba tha, row upar thi, is liye masla nahi tha. CtrlRow har size par viewport bottom se 89px upar hai (probe 3886), is liye panel 9rem (144px) upar tairta hai taake toggle hamesha clickable rahe */
+      @media (min-width: 768px) { .gift-tray { left: 1rem; right: 1rem; } } /* V126: desktop — appropriately sized centered dialog */
+      /* V126: room panel (seats menu) header — 360px par fit ho, Close hamesha on-screen */
+      @media (max-width: 380px) {
+        .rp-tab { font-size: .82rem; padding: .45rem .18rem; }
+        .rp-icon-btn { width: 1.8rem; height: 1.8rem; font-size: .9rem; }
+        .rp-head { gap: .2rem; }
+      }
+
     </style>
   </head>
   <body>
@@ -4070,7 +4096,7 @@
               <div class="hf" id="roomHostFollowers">0 followers</div>
             </div>
           </div>
-          <button class="follow-btn" id="followBtn" type="button">Follow</button>
+          <button class="follow-btn" id="followBtn" type="button" style="display:none">Follow</button> <!-- V126: kabhi default-visible nahi — sirf syncFollowBtns dikhata hai (guest + follow status known) -->
           <div class="spacer"></div>
           <span class="room-likes" id="hostLikeCount" style="display:none" title="Likes">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.7C6.4 17 3 13.6 3 9.9 3 7.2 5 5 7.6 5c1.7 0 3.4 1 4.4 2.4C13 6 14.7 5 16.4 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7.1-9 10.8z"/></svg>
@@ -4278,7 +4304,7 @@
           <button type="button" class="rit-boost" id="ritBoostBtn">⚡ Boost my room</button>
           <!-- v65: guest ko Follow + Share (Boost sirf host ko) -->
           <div id="ritGuestBtns">
-            <button type="button" class="rit-boost" id="ritFollowBtn">Follow</button>
+            <button type="button" class="rit-boost" id="ritFollowBtn" style="display:none">Follow</button> <!-- V126: kabhi default-visible nahi — sirf syncFollowBtns dikhata hai -->
             <button type="button" class="rit-boost" id="ritShareBtn">Share</button>
           </div>
           <input type="file" id="roomDpFile" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
@@ -4880,11 +4906,12 @@
       var serverOnline = false; // v12: server se coins mile to true (file mode mein demo rehta hai)
       var currentCat = "All";
       var room = null;         // active room session
+      var followStatusKnown = false; // V126: Follow button sirf tab dikhe jab server follow status aa gaya ho — warna host ko bhi flash hota tha
       var timers = [];
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v125"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v126"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -4933,6 +4960,7 @@
             try { v99MaybePrompt(); } catch (e) {} // V99: profile load ke baad push prompt check
             setAvatar($("profileAvatar"), d.avatar || "", myName().charAt(0)); // v24
             myNumericId = d.id;
+            if (room && room.data) { room.isHost = (room.data.host === myName()) || (room.data.hostIdNum && myNumericId && String(room.data.hostIdNum) === String(myNumericId)); syncFollowBtns(); } // V126: profile restore ke baad identity pakki — khula room ho to host pehchan dobara check karein (stale-key window band)
             if (currentUser && d.displayName) currentUser.displayName = d.displayName; // V115: profile se displayName sync (reload ke baad bhi)
             /* v15: Friends = mutual follows; Level badge; Fans Group count. */
             var fl = (d.followersList || []).map(function(n){ return n.toLowerCase(); });
@@ -5029,14 +5057,14 @@
         el.className = featured ? "feat-card" : "room-card";
         if (featured) {
           el.innerHTML =
-            '<img src="' + coverSrc(r.img) + '" alt="' + r.host + '\'s live room" />' +
+            '<img src="' + coverSrc(r.img) + '" alt="Live room" />' +
             '<span class="live-badge">LIVE</span>' +
             '<span class="viewers">' + eyeSVG() + fmt(r.viewers) + '</span>' +
             '<span class="shade"></span>' +
             '<span class="meta"><p class="t">' + r.title + (r.boosted ? '<span class="boost-pill">\u26a1 BOOSTED</span>' : '') + '</p><p class="h">' + pubName(r.host, r.hostDisplayName, r.hostIdNum) + ' · ' + r.cat + (r.mode === 'audio' ? ' · Audio' : r.mode === 'multi' ? ' · Multi-guest' : '') + '</p></span>'; // V115: hostDisplayName — Home card mein email key kabhi na dikhe
         } else {
           el.innerHTML =
-            '<span class="thumb"><img src="' + coverSrc(r.img) + '" alt="' + r.host + '\'s live room" loading="lazy" />' +
+            '<span class="thumb"><img src="' + coverSrc(r.img) + '" alt="Live room" loading="lazy" />' +
             '<span class="live-badge">LIVE</span>' +
             '<span class="viewers">' + eyeSVG() + fmt(r.viewers) + '</span></span>' +
             '<span class="info"><p class="title">' + r.title + '</p>' +
@@ -5128,10 +5156,19 @@
         return "User";
       }
       function esc(s){ return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+      var chatKeyById = {}; // V126: data-name mein numeric id hota hai (email kabhi DOM mein na aaye) — id -> raw key ka map SIRF JS memory mein, profile click ke liye
+      function chatSafeIdForKey(key, displayName){ // V126: sender ki numeric id nikaalein (host / seat se); na mile to safe display name (email kabhi nahi)
+        if (room && room.data && room.data.host === key && room.data.hostIdNum) return String(room.data.hostIdNum);
+        var s = (typeof roomSeats !== "undefined" ? roomSeats : []).filter(function(x){ return x && x.name === key; })[0];
+        if (s && s.userId) return String(s.userId);
+        return pubName(key, displayName);
+      }
       function realChatHTML(m){
         var liveTag = '<span style="background:#22c55e;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;margin-left:5px;vertical-align:middle">LIVE</span>';
         if (m.name === "System") return '<span style="opacity:.85;font-style:italic">' + esc(m.text) + '</span>'; // v34: sirf text — "System" naam na dikhe, tap par kuch na khule
-        return '<span class="who who-click" data-name="' + esc(m.name) + '" data-displayname="' + esc(pubName(m.name, m.displayName)) + '" style="color:' + nameColor(m.name) + '">' + esc(pubName(m.name, m.displayName)) + '</span>' + esc(m.text) + liveTag; // V115: display name dikhe (server-side resolve); V124: pubName — email kabhi na dikhe; data-name = key (actions ke liye)
+        var safeId = (m.userId ? String(m.userId) : chatSafeIdForKey(m.name, m.displayName));
+        chatKeyById[safeId] = m.name; // V126: profile click ke liye key sirf JS memory mein
+        return '<span class="who who-click" data-name="' + esc(safeId) + '" data-displayname="' + esc(pubName(m.name, m.displayName)) + '" style="color:' + nameColor(m.name) + '">' + esc(pubName(m.name, m.displayName)) + '</span>' + esc(m.text) + liveTag; // V126: data-name = numeric id — email kabhi DOM mein na aaye (V124 mein visible text fix hua tha, data-name attribute reh gaya tha); V115: display name dikhe
       }
       function connectSocket(){
         if (socket) return socket;
@@ -5174,7 +5211,8 @@
           GIFT_DEFS.forEach(function(x){ if (x.key === d.gift) g = x; });
           if (!g) return;
           showGiftEffect(d.fromDisplayName || d.from, d.toDisplayName || d.to, g, d.cost); // V109: animated effect — castle/yacht tier full-screen; V115: display names
-          addChat('<span class="who who-click" data-name="' + esc(d.from) + '" data-displayname="' + esc(d.fromDisplayName || d.from) + '" style="color:' + nameColor(d.from) + '">' + esc(d.fromDisplayName || d.from) + '</span> sent ' + g.name + ' to ' + esc(d.toDisplayName || d.to), "gift-msg"); // V115: display names dikhein; data-name = key (actions ke liye)
+          var gSafeId = chatSafeIdForKey(d.from, d.fromDisplayName); chatKeyById[gSafeId] = d.from; // V126: gift sender bhi numeric id se (email kabhi DOM mein na aaye)
+          addChat('<span class="who who-click" data-name="' + esc(gSafeId) + '" data-displayname="' + esc(d.fromDisplayName || d.from) + '" style="color:' + nameColor(d.from) + '">' + esc(d.fromDisplayName || d.from) + '</span> sent ' + g.name + ' to ' + esc(d.toDisplayName || d.to), "gift-msg"); // V115: display names dikhein; V126: data-name = numeric id
           if (d.to === myName() && room) { room.gifts++; room.giftValue += d.cost; setBeans(beans + d.cost); } // v58: gift mile to beans foran barhein aur wallet mein dikhein
           if ($("roomPanel") && $("roomPanel").classList.contains("open") && roomPanelTab === "gifts" && roomPanelGiftPeriod === "live") fetchRoomPanelGifts(); // v66: Live gifts list taaza karein
           flyHeart();
@@ -7283,9 +7321,9 @@
       function openRoom(r){
         if (myLiveRoomId && r.id === myLiveRoomId) return; // apna live room — pehle se live hain
         room = {
-          data: r, isHost: r.host === myName(), viewers: r.viewers, likes: r.likes,
+          data: r, isHost: r.host === myName() || (r.hostIdNum && myNumericId && String(r.hostIdNum) === String(myNumericId)), viewers: r.viewers, likes: r.likes,
           following: false, gifts: 0, giftValue: 0, elapsed: 0
-        }; // V124: apna live room Home se kholein to bhi host hi hain — isHost false rehne se header Follow dikhta tha
+        }; // V124: apna live room Home se kholein to bhi host hi hain — isHost false rehne se header Follow dikhta tha; V126: numeric-ID match bhi (stale key ho to bhi host pehchana jaye)
         roomCamOff = (r.cameraOn === false); // v23: late joiner — camera pehle se off hai to avatar dikhe
         if (r.pk) { // v28: late joiner — PK pehle se chal rahi hai
           pkInfo = { pkId: r.pk.id, roomA: r.pk.roomA, roomB: r.pk.roomB, nameA: r.pk.nameA, nameB: r.pk.nameB, displayNameA: r.pk.displayNameA || r.pk.nameA, displayNameB: r.pk.displayNameB || r.pk.nameB, hostA: "", hostB: "", endsAt: r.pk.endsAt, scoreA: r.pk.scoreA, scoreB: r.pk.scoreB }; // V115: display names (live list se)
@@ -7297,15 +7335,15 @@
         setupRoomUI(r.title, r.host, r.color, r.followers, coverSrc(r.img), r.host + "'s live stream");
         /* v13: asli live mein host ke asli followers + Follow haalat dikhayein. */
         if (r.id && r.id.indexOf("live-") === 0 && currentUser && window.location.protocol !== "file:") {
-          if (!(room && room.isHost)) { var _fb0 = $("followBtn"); if (_fb0) _fb0.style.display = "none"; } // V124: guest — status aane tak Follow chhupayein (ghalat "Follow" phir "Following" flicker na ho)
+          syncFollowBtns(); // V126: status aane tak Follow chhupa (followStatusKnown false hai — display ka faisla sirf syncFollowBtns karta hai)
           fetch("/api/profile?name=" + encodeURIComponent(r.host) + "&viewer=" + encodeURIComponent(myName()))
             .then(function(res){ return res.json(); }).then(function(d){
-              if (!d || !d.ok || !room) { if (!(room && room.isHost)) { var _fb1 = $("followBtn"); if (_fb1) _fb1.style.display = ""; } return; }
+              if (!d || !d.ok || !room) { followStatusKnown = true; syncFollowBtns(); return; } // V126: status na mila to default "Follow" — host ke liye syncFollowBtns phir bhi chhupata hai
               $("roomHostFollowers").textContent = fmtFull(d.followers) + " followers";
               room.following = !!d.isFollowing;
+              followStatusKnown = true; // V126: server status aa gaya — ab guest ko sahi haalat (Follow / Following) dikhayein
               syncFollowBtns(); // v65: header + Room Info Follow button dono taaza karein
-              if (!(room && room.isHost)) { var _fb2 = $("followBtn"); if (_fb2) _fb2.style.display = ""; } // V124: status aa gaya — sahi haalat (Follow / Following) ke saath dikhayein
-            }).catch(function(){ if (!(room && room.isHost)) { var _fb3 = $("followBtn"); if (_fb3) _fb3.style.display = ""; } }); // V124: fetch fail ho to bhi button wapas (default "Follow")
+            }).catch(function(){ followStatusKnown = true; syncFollowBtns(); }); // V126: fetch fail ho to bhi button wapas (default "Follow") — host ke liye chhupa rehta hai
         }
         joinChatRoom(r.id);
         requestWatch(r.id);
@@ -7355,7 +7393,8 @@
         closeModSheet(); // V111: naya room — moderation sheet band + scroll lock wapas
         if (musicOn) stopMusic();
         var fb = $("followBtn");
-        fb.textContent = "Follow"; fb.classList.remove("following"); fb.style.display = (room && (room.isHost || host === myName())) ? "none" : ""; // v65 R6: header Follow sirf guest/viewer ko — host ko Boost (⚡) dikhta hai; V124: host-key match bhi chhupaye (openRoom path)
+        fb.textContent = "Follow"; fb.classList.remove("following"); fb.style.display = "none"; // V126: Follow kabhi default-visible nahi — sirf syncFollowBtns dikhata hai (guest + status known hone par)
+        followStatusKnown = false; // V126: naya room — follow status phir se load hoga
         var _bolt = $("rihBoostBtn"); if (_bolt) _bolt.style.display = (room && room.isHost) ? "" : "none"; // v65: header ⚡ Boost sirf host ko — guest ko Follow button dikhta hai
         // v8: host apne live ke watchers ko Block kar sakta hai
         watchers = {};
@@ -7446,13 +7485,15 @@
         var lm = $("leaveMenu");
         if (lm && lm.classList.contains("open") && ev.target && !lm.contains(ev.target) && !(ev.target.closest && ev.target.closest("#closeRoomBtn"))) lm.classList.remove("open");
       });
-      function syncFollowBtns(){ // v65: header + Room Info Follow button dono ki haalat ek jaisi
-        if (room && room.isHost) { ["followBtn", "ritFollowBtn"].forEach(function(id){ var b = $(id); if (b) b.style.display = "none"; }); return; } // V124: host ko khud ka Follow kabhi nahi
-        var on = !!(room && room.following);
+      function syncFollowBtns(){ // v65: header + Room Info Follow button dono ki haalat ek jaisi; V126: display ka faisla SIRF yahan hota hai — host ko khud ka Follow kabhi nahi (key match, numeric-ID match ya isHost — koi bhi ek kaafi), guest ko sirf jab server follow status known ho (warna button chhupa rehta hai, flicker nahi)
+        var isSelf = !!(room && (room.isHost || (room.data && room.data.host === myName()) || (room.data && room.data.hostIdNum && myNumericId && String(room.data.hostIdNum) === String(myNumericId))));
         ["followBtn", "ritFollowBtn"].forEach(function(id){
           var b = $(id); if (!b) return;
+          if (isSelf || !room || !followStatusKnown) { b.style.display = "none"; return; }
+          var on = !!(room && room.following);
           b.textContent = on ? "Following" : "Follow";
           b.classList.toggle("following", on);
+          b.style.display = "";
         });
       }
       function doFollow(){ // v65: host ko follow/unfollow karein — header aur Room Info dono se chale
@@ -11937,7 +11978,7 @@
       }
       $("chatBox").addEventListener("click", function(e){
         var t = e.target && e.target.closest ? e.target.closest(".who-click") : null;
-        if (t && t.getAttribute("data-name")) openChatProfile(t.getAttribute("data-name"), t.getAttribute("data-displayname")); // V115: displayName bhi pass karein
+        if (t && t.getAttribute("data-name")) { var _k = chatKeyById[t.getAttribute("data-name")] || t.getAttribute("data-name"); openChatProfile(_k, t.getAttribute("data-displayname")); } // V115: displayName bhi pass karein; V126: data-name numeric id ho to key map (JS memory) se lein — email kabhi DOM mein nahi
       });
       $("userBlockBtn").addEventListener("click", function(){
         if (!userMenuTarget) return;
@@ -12199,7 +12240,6 @@
             var viewers = 0; try { viewers = Object.keys(watchers || {}).length; } catch (e) {}
             var dur = ""; try { dur = ($("liveClock") || {}).textContent || ""; } catch (e) {}
             ri.innerHTML = '<h4>Live room</h4>' +
-              '<div class="v114-row"><span>Room ID</span><span>' + esc(currentRoomId || "") + '</span></div>' +
               '<div class="v114-row"><span>Live duration</span><span>' + esc(dur || "—") + '</span></div>' +
               '<div class="v114-row"><span>Current viewers</span><span>' + fmtFull(viewers) + '</span></div>' +
               '<div class="v114-row"><span>Gifts received</span><span id="ppGiftStat">…</span></div>';
