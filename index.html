@@ -735,7 +735,12 @@
       #themeTray .theme-pick.on::after, #themeTray .cover-pick.on::after { content: "✓"; position: absolute; top: 2px; right: 5px; z-index: 1; font-size: .75rem; font-weight: 800; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.9); }
       @keyframes v107Pop { 0% { transform: scale(.92); opacity: .6; } 100% { transform: scale(1); opacity: 1; } }
       #roomView.audio-mode #giftTray.open, #themeTray.open { animation: v107Pop .22s ease both; }
-      #roomView.audio-mode  /* v42: viewers panel chhota — chat bharne par seats kabhi chhupen gi nahi */
+      /* V125: #pkVideo hamesha chhupa (sirf .show par dikhe) — V42 wali line mein dangling selector tha:
+         "#roomView.audio-mode" ke baad ek comment aur phir "#pkVideo display none" likha tha, to CSS
+         parser ne poori line ko EK selector padha (audio-mode ke andar pkVideo) — display none
+         SIRF Audio mein lagta tha. Multi/Video mein pkVideo 360x150 kaala band ban kar flex column
+         ke upar aa jata tha aur header + grid ko 150px neeche dhakel deta tha (probe port 3772/3773).
+         Audio mein pehle bhi chhupa tha, ab bhi chhupa hai — Audio ka behaviour bilkul waisa hi. */
       #pkVideo { display: none; position: absolute; top: 170px; right: 10px; width: calc(50% - 14px); height: 38%; border-radius: 16px; object-fit: cover; background: #000; z-index: 4; }
       #pkVideo.show { display: block; }
       #roomView.pk-mode .room-video.show { top: 170px; left: 10px; right: auto; bottom: auto; width: calc(50% - 14px); height: 38%; border-radius: 16px; }
@@ -2708,6 +2713,52 @@
       .v124-mic-btn { min-height: 38px; padding: .4rem 1.1rem; border-radius: 999px; border: 1px solid rgba(255,215,0,.55); background: linear-gradient(135deg, rgba(246,211,101,.25), rgba(184,134,11,.25)); color: #ffd700; font-size: .88rem; font-weight: 800; cursor: pointer; }
       .v124-mic-btn.off { border-color: rgba(252,165,165,.6); background: linear-gradient(135deg, rgba(220,38,38,.3), rgba(220,38,38,.12)); color: #fca5a5; }
 
+      /* ================= V125: MULTI-GUEST PHASE 1 — PROFESSIONAL FULL-SCREEN MOBILE UI =================
+         Baseline (V124, probe port 3771, 360x720): host video sirf 102x134px ki 2x2 tile, 18 gol 48px
+         seats, aur upar 150px kaala void — root cause: #pkVideo ka dangling selector (line 738) —
+         display:none sirf Audio mein lagta tha; Multi/Video mein pkVideo 360x150 black band ban kar
+         flex column ke upar aa jata tha (probe 3772/3773; rule ab theek hai, upar dekhein).
+         Audio room ko BILKUL nahi chheda — ye block sirf .room-multi ko target karta hai.
+         Layout: full-width host stage (upar) + 8 video tiles (4x2, neeche) + chat + controls. */
+      /* §1 GRID — poori chaudai, stage + 8 tiles. V121/V122 ke 6-col 48px circle rules ko harata hai
+         (ye block file mein sab se baad mein hai — barabar specificity par baad wala jeet-ta hai). */
+      #roomView.room-multi #guestTiles { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; grid-template-rows: auto repeat(2, auto) !important; gap: 8px !important; justify-content: stretch !important; margin: 0 !important; padding: 8px 8px 0 !important; }
+      #roomView.room-multi #guestTiles > #roomVideo { grid-column: 1 / -1 !important; grid-row: 1 !important; width: 100% !important; height: clamp(200px, 34vh, 320px) !important; object-fit: cover !important; border-radius: 14px !important; }
+      /* §2 HOST STAGE OVERLAY — video ke upar wahi cell; live ho to sirf naam chip, warna bara avatar. */
+      #roomView.room-multi #hostStageOverlay { grid-column: 1 / -1 !important; grid-row: 1 !important; position: relative !important; z-index: 2 !important; pointer-events: none !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: .45rem !important; }
+      #roomView.room-multi #hostStageOverlay .hs-av { width: 72px !important; height: 72px !important; border-radius: 50% !important; background-size: cover !important; background-position: center !important; background-color: #7a4fd0 !important; border: 3px solid rgba(255,255,255,.85) !important; box-shadow: 0 4px 18px rgba(0,0,0,.5) !important; display: flex !important; align-items: center !important; justify-content: center !important; font-size: 1.7rem !important; font-weight: 800 !important; color: #fff !important; }
+      #roomView.room-multi #hostStageOverlay .hs-name { display: flex !important; align-items: center !important; gap: .4rem !important; font-size: .95rem !important; font-weight: 800 !important; color: #fff !important; text-shadow: 0 1px 6px rgba(0,0,0,.85) !important; }
+      #roomView.room-multi #hostStageOverlay .hs-badge { background: #b8860b !important; color: #fff !important; font-size: .62rem !important; font-weight: 800 !important; padding: .18rem .5rem !important; border-radius: 999px !important; letter-spacing: .02rem !important; }
+      #roomView.room-multi #hostStageOverlay.live .hs-av { display: none !important; }
+      #roomView.room-multi #hostStageOverlay.live .hs-name { position: absolute !important; left: 10px !important; bottom: 10px !important; }
+      /* §3 GUEST VIDEO TILES — mustateel (4/3), video bhare, naam + mic andar. */
+      #roomView.room-multi #guestTiles .guest-tile { width: auto !important; height: auto !important; aspect-ratio: 4 / 3 !important; border-radius: 12px !important; border: 1.5px solid rgba(255,255,255,.28) !important; background: #111 !important; overflow: hidden !important; }
+      #roomView.room-multi #guestTiles .guest-tile.empty { border-style: dashed !important; background: linear-gradient(160deg, rgba(255,255,255,.08), rgba(255,255,255,.03)) !important; }
+      #roomView.room-multi #guestTiles .guest-tile .gavatar { top: 0 !important; left: 0 !important; transform: none !important; width: 100% !important; height: 100% !important; border-radius: 12px !important; font-size: 1.4rem !important; }
+      #roomView.room-multi #guestTiles .guest-tile .gavatar img { width: 100% !important; height: 100% !important; border-radius: 12px !important; }
+      #roomView.room-multi #guestTiles .guest-tile .gname { left: 0 !important; right: 0 !important; bottom: 0 !important; transform: none !important; width: auto !important; max-width: none !important; text-align: left !important; padding: 3px 6px !important; font-size: .62rem !important; line-height: 1.3 !important; background: linear-gradient(transparent, rgba(0,0,0,.78)) !important; border: none !important; border-radius: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+      #roomView.room-multi #guestTiles .guest-tile .gmute { top: 4px !important; right: 4px !important; width: 22px !important; height: 22px !important; }
+      #roomView.room-multi #guestTiles .guest-tile .gmute svg { width: 12px !important; height: 12px !important; }
+      #roomView.room-multi #guestTiles .guest-tile .geq { bottom: 4px !important; right: 6px !important; }
+      #roomView.room-multi #guestTiles .guest-tile .seat-chair svg { width: 1.5rem !important; height: 1.5rem !important; }
+      #roomView.room-multi #guestTiles .guest-tile .gadmin { top: 4px !important; left: 4px !important; }
+      #roomView.room-multi #guestTiles .guest-tile .g-ring { display: block !important; position: absolute !important; inset: 0 !important; top: 0 !important; left: 0 !important; width: auto !important; height: auto !important; transform: none !important; border-radius: 12px !important; border: 2px solid rgba(255,215,0,.9) !important; opacity: 0 !important; pointer-events: none !important; }
+      /* §4 HEIGHT TIERS — chhoti screen / keyboard-open par stage chhota, tiles chhoti (Audio ke tiers ko nahi chheda). */
+      @media (max-height: 700px) and (min-height: 561px) {
+        #roomView.room-multi #guestTiles > #roomVideo { height: clamp(180px, 32vh, 260px) !important; }
+        #roomView.room-multi #guestTiles .guest-tile { aspect-ratio: 4 / 3 !important; }
+      }
+      @media (max-height: 560px) {
+        #roomView.room-multi #guestTiles { gap: 6px !important; padding: 6px 6px 0 !important; }
+        #roomView.room-multi #guestTiles > #roomVideo { height: clamp(140px, 30vh, 200px) !important; }
+        #roomView.room-multi #guestTiles .guest-tile { aspect-ratio: 16 / 10 !important; }
+        #roomView.room-multi #hostStageOverlay .hs-av { width: 54px !important; height: 54px !important; font-size: 1.3rem !important; }
+      }
+      @media (min-width: 768px) {
+        #roomView.room-multi #guestTiles { gap: 10px !important; padding: 10px 10px 0 !important; }
+        #roomView.room-multi #guestTiles > #roomVideo { height: min(44vh, 460px) !important; }
+      }
+
     </style>
   </head>
   <body>
@@ -3049,7 +3100,7 @@
             <div class="v104-card">
               <p class="v104-card-label">Room mode</p>
               <div class="mode-tabs" id="modeTabs">
-                <button type="button" class="mode-tab on" data-mode="multi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3.2 2.9-4.8 5.5-4.8s4.7 1.6 5.5 4.8"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.6c2.6.3 4.2 1.8 4.9 4.4"/></svg><span class="v104-mode-name">Multi-guest LIVE</span><span class="v104-mode-sub">18 guests · video</span></button>
+                <button type="button" class="mode-tab on" data-mode="multi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3.2 2.9-4.8 5.5-4.8s4.7 1.6 5.5 4.8"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.6c2.6.3 4.2 1.8 4.9 4.4"/></svg><span class="v104-mode-name">Multi-guest LIVE</span><span class="v104-mode-sub">8 guests · video</span></button>
                 <button type="button" class="mode-tab" data-mode="video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10.5l7-3.5v10l-7-3.5" fill="currentColor" stroke="none"/></svg><span class="v104-mode-name">LIVE</span><span class="v104-mode-sub">Camera</span></button>
                 <button type="button" class="mode-tab" data-mode="audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="v104-mode-name">Audio LIVE</span><span class="v104-mode-sub">18 guests · voice</span></button>
               </div>
@@ -3103,7 +3154,7 @@
               <li><span class="n">1</span><span>As soon as your live starts, your room will appear in everyone's Home feed.</span></li>
               <li><span class="n">2</span><span>Viewers will chat and send gifts — gifts grow your earnings (beans).</span></li>
               <li><span class="n">3</span><span>When your live ends, you'll get a full report: how many people came and how many gifts you got.</span></li>
-              <li><span class="n">4</span><span>Multi-guest live: up to 18 guests can join on video — viewers tap "Join as guest" and you approve them.</span></li>
+              <li><span class="n">4</span><span>Multi-guest live: up to 8 guests can join on video — viewers tap "Join as guest" and you approve them.</span></li>
             </ul>
           </div>
           <div class="v104-sticky-cta">
@@ -4833,7 +4884,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v124"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v125"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -5514,6 +5565,7 @@
           v.muted = true; // autoplay ne awaz rok di to pehle muted chalayein
           v.play().catch(function(){});
         });
+        syncHostStage(); // V125: stage overlay taaza (live video aayi — avatar chhupe, naam chip dikhe)
       }
       function playHostAudio(stream){ // v34: host ki awaz — audio room + camera-off mein roomVideo nahi chalta, is liye alag audio element
         var a = $("roomAudio"); if (!a || !stream) return;
@@ -5566,6 +5618,7 @@
         v.classList.add("show"); // v72: video element DIKHTA rahe — backgroundImage (DP) tabhi nazar aayega; pehle yahan "show" hataya jata tha to display:none ho jata tha aur DP chhup jati thi, phir roomBgShow bhi video mode mein background chhupa deta tha — is liye kaali screen aati thi (host + viewers dono ko)
         roomBgShow(); // v26
         playHostAudio(viewerStreams[0]); // v34: camera off ho to bhi host ki awaz aaye
+        syncHostStage(); // V125: multi mein camera-off — overlay avatar dikhe (video ki DP background saaf ho jayegi)
       }
       function renderCamBtn(){
         var b = $("camToggleBtn"); if (!b) return;
@@ -5897,6 +5950,7 @@
         v.style.backgroundImage = ""; // v65: purani avatar photo saaf karein — agli live mein stale na dikhe
         roomBgShow(); // v26
         $("viewerLiveBadge").classList.remove("show");
+        syncHostStage(); // V125: stage overlay taaza (video gaya — no-video state)
       }
 
       /* ================= v20: Multi-guest live — UI + state ================= */
@@ -6039,11 +6093,54 @@
           }
         } catch(e){}
       }
+      var _hostStageOverlay = null; // V125: Multi-Guest host stage overlay — avatar + naam + HOST badge (stage video ke upar, grid ki pehli cell mein)
+      function syncHostStageOverlay(){ // V125: overlay ko grid mein video ke foran baad rakhein (wahi cell — video + overlay dono row 1 mein)
+        try {
+          var wrap = $("guestTiles"); if (!wrap) return;
+          var rv = $("roomView");
+          var isMulti = !!(room && room.data && room.data.mode === 'multi');
+          var inPk = !!(rv && rv.classList.contains("pk-mode"));
+          if (!isMulti || inPk) { if (_hostStageOverlay && _hostStageOverlay.parentNode) _hostStageOverlay.parentNode.removeChild(_hostStageOverlay); return; }
+          var v = $("roomVideo"); if (!v) return;
+          if (!_hostStageOverlay) {
+            _hostStageOverlay = document.createElement("div");
+            _hostStageOverlay.id = "hostStageOverlay";
+            _hostStageOverlay.innerHTML = '<span class="hs-av" id="hostStageAv"></span><span class="hs-name"><span id="hostStageName">Host</span><span class="hs-badge">HOST</span></span>';
+          }
+          if (_hostStageOverlay.parentNode !== wrap) { wrap.insertBefore(_hostStageOverlay, v.nextSibling); }
+          syncHostStage();
+        } catch(e){}
+      }
+      function syncHostStage(){ // V125: overlay ka content/state — live video ho to sirf naam chip, warna bara avatar + naam
+        try {
+          var ov = _hostStageOverlay; if (!ov || !ov.parentNode) return;
+          if (!(room && room.data && room.data.mode === 'multi')) return;
+          var hostName = pubName(room.data.host, room.data.hostDisplayName, room.data.hostIdNum);
+          var nm = $("hostStageName"); if (nm && nm.textContent !== hostName) nm.textContent = hostName;
+          var av = $("hostStageAv");
+          var v = $("roomVideo");
+          var hasVideo = !!(v && v.srcObject && v.srcObject.getVideoTracks && v.srcObject.getVideoTracks().length > 0);
+          if (hasVideo) {
+            ov.classList.add("live"); ov.classList.remove("no-video");
+            if (av) { av.style.backgroundImage = ""; av.textContent = ""; }
+          } else {
+            ov.classList.add("no-video"); ov.classList.remove("live");
+            if (av) {
+              var bg = avatarBgFor(hostName, hostAvatarUrl());
+              if (bg) { av.style.backgroundImage = 'url("' + bg + '")'; av.textContent = ""; }
+              else { av.style.backgroundImage = ""; av.textContent = (hostName || "H").trim().charAt(0).toUpperCase(); }
+            }
+            if (v) v.style.backgroundImage = ""; // V125: multi mein DP overlay se dikhe — video element ki background DP double na dikhe (showHostAvatarView ne lagayi ho to bhi saaf)
+          }
+        } catch(e){}
+      }
       function renderGuestTiles(){
         var wrap = $("guestTiles"); if (!wrap) return;
         syncHostVideoTile(); // v63: Multi-Guest mein host video grid ki pehli tile
+        syncHostStageOverlay(); // V125: Multi-Guest mein host stage overlay (avatar + naam + HOST badge)
         var isAudio = !!(room && room.data && room.data.mode === 'audio'); // V122: audio room = 18 seats
-        var count = 18; // V122: 18 seats — Audio bhi 18, Multi-Guest bhi 18 (pehle 12)
+        var isMulti = !!(room && room.data && room.data.mode === 'multi'); // V125: multi room = 8 guest positions (1 Host + 8 Guests)
+        var count = isMulti ? 8 : 18; // V125: Audio 18, Multi-Guest 8 (V122: dono mein 18 the)
         wrap.classList.toggle("audio-mode", isAudio);
         function tileEls(){ var a=[]; for (var k=0;k<wrap.children.length;k++){ var c=wrap.children[k]; if (c.classList && c.classList.contains('guest-tile')) a.push(c); } return a; } // v63: host video ko gin-ti se bahar rakho
         var tiles = tileEls();
@@ -6251,7 +6348,7 @@
           var nm = document.createElement("span");
           nm.className = "wname"; nm.textContent = pubName(r.name, r.displayName) + (r.seat ? (" · wants seat " + r.seat) : ""); // v35: maangi hui seat dikhe; V115: display name; V124: pubName
           row.appendChild(nm);
-          var count = (roomSeats && roomSeats.length) || 18; // V122: dono rooms mein 18 seats (pehle 12)
+          var count = (roomSeats && roomSeats.length) || (room && room.data && room.data.mode === 'multi' ? 8 : 18); // V125: Multi mein 8 seats, Audio mein 18 (V122: hamesha 18)
           for (var s = 1; s <= count; s++) {
             if (roomSeats.some(function(x){ return x && x.seat === s; })) continue; // bhari seat
             (function(seatNo){
@@ -7575,9 +7672,9 @@
           document.querySelectorAll("#goLiveModeTabs .mode-tab").forEach(function(x){ x.classList.toggle("on", x === b); });
         });
       });
-      function renderGoLiveSeats(){ // V122: preview mein bhi 18 seats (pehle 12)
+      function renderGoLiveSeats(){ // V125: preview mein mode ke hisaab se seats — Multi 8, Audio 18 (V122: hamesha 18)
         var w = $("seatPreview");
-        var n = 18;
+        var n = (liveMode === 'multi') ? 8 : 18;
         w.innerHTML = "";
         for (var i = 0; i < n; i++) { var d = document.createElement("div"); d.className = "seat-ph"; d.innerHTML = "<b>+</b>"; w.appendChild(d); }
         var c = document.createElement("span"); c.className = "v104-seat-count"; c.textContent = n + " seats"; w.appendChild(c);

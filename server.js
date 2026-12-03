@@ -4194,7 +4194,8 @@ const liveRooms = {}; // roomId -> { hostId, title, host, cat, cover }
 
 /* ================= v20: Multi-guest live — 1 host + 18 guest seats (V122: 12 se 18) ================= */
 // Seats sirf memory mein rehti hain (live rooms ki tarah) — server restart par khatam.
-const GUEST_SEATS = 18; // V122: 18 seats — Audio aur Multi-Guest dono mein (pehle 12)
+const GUEST_SEATS = 18; // V122: 18 seats — Audio room (pehle 12)
+const MULTI_GUEST_SEATS = 8; // V125: Multi-Guest room — 1 Host + 8 Guests = 9 participants (Audio se alag capacity)
 const guestSeats = {}; // roomId -> [ {seat, guestId, name, seq} | null x18 ]
 const guestSeq = {};   // roomId -> counter (tiles ki order ke liye)
 function avatarFor(name){ // v24: user ki profile photo ka URL
@@ -4224,7 +4225,8 @@ function displayNameFor(name){ // V115: users.json key -> display name (SERVER-S
     return name;
   } catch (e) { return isValidEmail(name) ? "User" : name; }
 }
-function seatCount(roomId){ // V122: har mode mein 18 seats — Audio bhi 18, Multi-Guest bhi 18 (pehle 12). NOTE: V120/V121 mein ye function galti se 8 return karta tha — server sirf 8 seats bitha sakta tha, client 12 tiles dikhata tha; V122 mein GUEST_SEATS se joda.
+function seatCount(roomId){ // V125: per-mode capacity — Multi-Guest room mein 8 seats, Audio mein 18 (V122: har mode mein 18 tha — Multi mein bhi 18 dikhte the). NOTE: V120/V121 mein ye function galti se 8 return karta tha — server sirf 8 seats bitha sakta tha, client 12 tiles dikhata tha; V122 mein GUEST_SEATS se joda.
+  if (liveRooms[roomId] && liveRooms[roomId].mode === 'multi') return MULTI_GUEST_SEATS;
   return GUEST_SEATS;
 }
 function seatsFor(roomId){
@@ -5265,7 +5267,7 @@ io.on("connection", (sock) => {
     const t = (data.target && typeof data.target === "object") ? data.target : null;
     if (t && t.type === "guest") {
       const tn = parseInt(t.seat, 10) || 0;
-      const occ = (tn >= 1 && tn <= GUEST_SEATS) ? seatsFor(joinedRoom).find((x) => x && x.seat === tn) : null;
+      const occ = (tn >= 1 && tn <= seatCount(joinedRoom)) ? seatsFor(joinedRoom).find((x) => x && x.seat === tn) : null; // V125: target seat validate per-mode capacity se (Multi mein 1-8, Audio mein 1-18)
       if (!occ) return; // khaali/ghalat seat par reaction chup chaap drop
       target = { type: "guest", seat: tn };
       targetDisplayName = displayNameFor(occ.name || "");
