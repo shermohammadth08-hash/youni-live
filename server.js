@@ -5243,7 +5243,7 @@ io.on("connection", (sock) => {
   });
 
   // v31: Mute system — guest khud ko mute kare; host guest ko mute kare (guest khud unmute nahi kar sakta)
-  // ===== V121: Room reactions — floating emoji/stickers/effects (server-side resolve + throttle; client-sent displayName kabhi trust nahi) =====
+  // ===== V123: Room reactions — TARGET-based floating (server-side validate + throttle; client-sent displayName kabhi trust nahi) =====
   const REACT_OK = new Set(["❤️","😂","🔥","👏","🎉","😮","😍","⭐","🌹","🥇","👑","🎤","☕","💋","💖","💘","💝","🎸","🎧","🤩","🫖","🍵","🧋","🍪","🍩","🎆","🎊","💓","🌟","✨","💥"]); // V121: 8 reactions + 17 stickers + 6 animated effects = 31
   sock.on("room reaction", (data) => {
     if (!data || typeof data !== "object") return;
@@ -5257,7 +5257,18 @@ io.on("connection", (sock) => {
     let seat = 0, isHost = false;
     if (isHostOf(sock.id, joinedRoom)) { isHost = true; }
     else { const s = seatsFor(joinedRoom).find((x) => x && x.guestId === sock.id); if (s) seat = s.seat || 0; }
-    io.to(joinedRoom).emit("room reaction", { room: joinedRoom, emoji: emoji, name: name, displayName: displayNameFor(name), seat: seat, isHost: isHost });
+    /* V123: target validation — host hamesha valid; guest target sirf tab jab seat abhi bhari ho (server-side resolve, client ka naam kabhi trust nahi). */
+    let target = { type: "host" };
+    let targetDisplayName = displayNameFor(liveRooms[joinedRoom].host || "");
+    const t = (data.target && typeof data.target === "object") ? data.target : null;
+    if (t && t.type === "guest") {
+      const tn = parseInt(t.seat, 10) || 0;
+      const occ = (tn >= 1 && tn <= GUEST_SEATS) ? seatsFor(joinedRoom).find((x) => x && x.seat === tn) : null;
+      if (!occ) return; // khaali/ghalat seat par reaction chup chaap drop
+      target = { type: "guest", seat: tn };
+      targetDisplayName = displayNameFor(occ.name || "");
+    }
+    io.to(joinedRoom).emit("room reaction", { room: joinedRoom, emoji: emoji, name: name, displayName: displayNameFor(name), seat: seat, isHost: isHost, target: target, targetDisplayName: targetDisplayName });
   });
   sock.on("guest mute self", (data) => {
     if (!data || typeof data !== "object") return;

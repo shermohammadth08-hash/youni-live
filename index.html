@@ -2385,9 +2385,9 @@
       /* V121: floating reactions — HOST profile ke upar, ~5 sec, halki CSS animation, pointer-events none.
          V118 sender-seat anchoring khatam — har reaction host ki profile ke upar tairta hai. */
       @keyframes v121-react-float { 0% { transform: translate(-50%,0) scale(.8); opacity: 0; } 8% { opacity: 1; transform: translate(-50%,-12px) scale(1.15); } 75% { opacity: 1; } 100% { transform: translate(calc(-50% + var(--rx, 0px)),-70px) scale(1); opacity: 0; } }
-      .v121-reaction { position: absolute; z-index: 40; pointer-events: none; font-size: 1.7rem; line-height: 1; text-shadow: 0 2px 10px rgba(0,0,0,.6); animation: v121-react-float 5s ease-out forwards; }
+      .v121-reaction { position: absolute; z-index: 40; pointer-events: none; font-size: 1.7rem; line-height: 1; text-shadow: 0 2px 10px rgba(0,0,0,.6); animation: v121-react-float 10s ease-out forwards; } /* V123: duration 5s -> 10s */
       @keyframes v121-fx-pulse { 0%,100% { transform: translate(-50%,0) scale(1); filter: drop-shadow(0 0 6px rgba(255,215,0,.7)); } 50% { transform: translate(-50%,-6px) scale(1.25); filter: drop-shadow(0 0 18px rgba(255,215,0,.95)); } }
-      .v121-reaction.fx { font-size: 2.6rem; animation: v121-react-float 5s ease-out forwards, v121-fx-pulse 1s ease-in-out infinite; }
+      .v121-reaction.fx { font-size: 2.6rem; animation: v121-react-float 10s ease-out forwards, v121-fx-pulse 1s ease-in-out infinite; } /* V123: duration 5s -> 10s */
       #reactPicker { position: absolute; bottom: calc(100% + 10px); right: 0; z-index: 70; display: none; width: 15.5rem; max-width: 86vw; background: linear-gradient(180deg,#241640,#120a24); border: 1px solid rgba(255,215,0,.45); border-radius: 16px; padding: .6rem; box-shadow: 0 12px 32px rgba(0,0,0,.6); }
       #reactPicker.open { display: block; }
       #reactPicker .v118-rp-title { font-size: .78rem; font-weight: 700; color: #ffd700; margin: 0 0 .45rem .15rem; }
@@ -2612,6 +2612,13 @@
       #reactPicker .v121-rp-pane .v118-rp-grid { max-height: 11rem; overflow-y: auto; }
       #reactPicker .v121-rp-cat { font-size: .7rem; font-weight: 700; color: #c9c3e0; margin: .45rem 0 .3rem .15rem; }
       #reactPicker .v121-rp-cat:first-child { margin-top: 0; }
+      /* V123: reaction target selector — Host + seated guests (avatar/name chips), gold = selected. */
+      #reactPicker .v123-rp-target-label { font-size: .68rem; font-weight: 700; color: #c9c3e0; margin: 0 0 .3rem .15rem; }
+      #reactPicker .v123-rp-targets { display: flex; gap: .35rem; overflow-x: auto; padding-bottom: .45rem; margin-bottom: .45rem; border-bottom: 1px solid rgba(255,255,255,.12); scrollbar-width: none; }
+      #reactPicker .v123-rp-targets::-webkit-scrollbar { display: none; }
+      #reactPicker .v123-rp-target { flex: 0 0 auto; display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .55rem .25rem .3rem; border-radius: 999px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: #e8e4f5; font-size: .7rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+      #reactPicker .v123-rp-target .av { width: 1.3rem; height: 1.3rem; border-radius: 50%; background: linear-gradient(135deg,#7b5cff,#b388ff); display: inline-flex; align-items: center; justify-content: center; font-size: .65rem; color: #fff; flex-shrink: 0; }
+      #reactPicker .v123-rp-target.on { border-color: #ffd700; background: linear-gradient(135deg, rgba(246,211,101,.28), rgba(184,134,11,.28)); color: #ffd700; }
       /* §9 KEYBOARD-OPEN (max-height:560px) — tiles aur chhoti, chat min-height wapas 3rem. */
       @media (max-height: 560px) {
         #roomView.audio-mode #guestTiles { grid-template-columns: repeat(6, minmax(0, 36px)) !important; grid-template-rows: repeat(3, 48px) !important; }
@@ -2636,6 +2643,51 @@
            Buttons ki functionality/design bilkul wahi, sirf spacing. */
       #roomView.audio-mode .chat, #roomView.room-multi .chat { margin-top: 12px !important; }
       #roomView.audio-mode #v111CtrlRow, #roomView.room-multi #v111CtrlRow { margin-bottom: 10px !important; }
+
+      /* ================= V123 §A — SHORT VIEWPORT (561–700px) — HOST INPUT RESTORATION =================
+         REPRO (V122 baseline, port 3671): host 360x640 — input bottom 676.1 > vh 640 (36.1px BELOW the
+         viewport, elementFromPoint = none); scrolling did NOT help (roomScroll overflow:hidden,
+         scrollHeight == clientHeight == 453). Guest at 640 was FINE (input bottom 628.7) — host content
+         is ~47px taller (host-only rows). V122 added the 3rd seat row (+64px) + 12px/10px separations
+         (~+86px) which pushed the input off-screen below ~677px viewport height.
+         Fix: in the 561–700px band ONLY, shrink tiles to the proven 36px keyboard-open size + chat
+         min-height 3rem. Host circle / timer / hostActions stay VISIBLE. Scoped min-height:561px so
+         the ≤560px keyboard-open tier (which hides host circle/timer/hostActions) is untouched. */
+      @media (max-height: 700px) and (min-height: 561px) {
+        #roomView.audio-mode #guestTiles { grid-template-columns: repeat(6, minmax(0, 36px)) !important; grid-template-rows: repeat(3, 48px) !important; }
+        #roomView.room-multi #guestTiles { grid-template-columns: repeat(6, minmax(0, 36px)) !important; grid-template-rows: repeat(4, 48px) !important; }
+        #roomView.audio-mode #guestTiles .guest-tile, #roomView.room-multi #guestTiles .guest-tile { width: 36px !important; height: 36px !important; }
+        #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.audio .gavatar, #roomView.room-multi .guest-tile .gavatar { width: 1.7rem !important; height: 1.7rem !important; font-size: .8rem !important; }
+        #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.audio .g-ring { width: 2rem !important; height: 2rem !important; }
+        #roomView.audio-mode #guestTiles .guest-tile .gname, #roomView.room-multi #guestTiles .guest-tile .gname { bottom: -11px !important; max-width: 42px !important; font-size: .5rem !important; }
+        #roomView.audio-mode .guest-tiles.audio-mode .guest-tile.empty .seat-chair svg, #roomView.room-multi .guest-tile .seat-chair svg { width: .85rem !important; height: .85rem !important; }
+        #roomView.audio-mode .guest-tile.empty .seat-chair b { font-size: .7rem !important; }
+        #roomView.audio-mode .chat, #roomView.room-multi .chat { min-height: 3rem !important; }
+      }
+      /* V123 guest-input fix (screenshot review se mila — suite ne pakda nahi kyunki usne width check nahi ki):
+         #chatForm #viewerActions ki flex row ke ANDAR hai — guest par 5 round buttons (music/guest/sound/
+         gift/like) ke saath ek hi row mein simat kar form sirf 77px aur input sirf 25.6px reh jata tha
+         (probe port 3704, 360x720) — type ho jata tha magar nazar kuch nahi aata tha, placeholder bhi nahi.
+         Host par 5 buttons chhupe hote hain is liye form poori 359px milti thi. Fix: row ko wrap karne do
+         aur form ko apni poori-width wali row par le jao — guest: [5 buttons] upar, [input + Send] neeche;
+         host: sirf form visible hai, wahan layout bilkul waisa hi rehta hai. */
+      #viewerActions { flex-wrap: wrap; }
+      #viewerActions .chat-input { flex: 1 1 100%; }
+      /* V123 guest-chat recovery: the wrapped bottom bar costs the guest ~52px of chat (180px -> 129px,
+         TEST B B15 newest-3-visible broke). Compact the guest's two bottom rows so the chat gets room back:
+         round buttons 44px -> 36px, tighter gaps, shorter input. Host buttons are hidden, so the host
+         layout is untouched by the button size; the host input only loses ~7px of height. */
+      #viewerActions { gap: .25rem; }
+      #viewerActions .round-btn { width: 2.25rem; height: 2.25rem; }
+      #viewerActions .chat-input input { min-height: 2.2rem; padding: .4rem .8rem; }
+      /* V123 guest-chat recovery, part 2 (B15 abhi bhi ~27px short tha): chat ke upar/neeche ki margins
+         tight karo (shared — host chat bhi thoda bada hota hai, input ki jagah nahi badalti; welcome gap
+         28px -> ~18px, TEST L ka >=8px bar barkarar) + GUEST-ONLY (v123-guest-view class, room-open par
+         lagti hai): room-bottom ki 1.35rem padding .6rem + safe-area, toolbar margin 10px -> 4px.
+         Host par in mein se kuch nahi badalta — host input bottom waisa hi rehta hai. */
+      #roomView.audio-mode .chat, #roomView.room-multi .chat { margin-top: 2px !important; margin-bottom: 0 !important; gap: .2rem; }
+      #roomView.v123-guest-view .room-bottom { padding-bottom: calc(.6rem + env(safe-area-inset-bottom)); }
+      #roomView.v123-guest-view #v111CtrlRow { margin-bottom: 4px !important; }
 
     </style>
   </head>
@@ -3995,6 +4047,8 @@
             <button class="round-btn" id="mixerBtn" type="button" aria-label="Audio Mixer" title="Audio Mixer" style="border-color:rgba(255,215,0,.5);color:#ffd700">🎛️</button>
             <button class="round-btn" id="reactBtn" type="button" aria-label="Send a reaction" title="Reactions" style="font-size:1.15rem">😀</button>
             <div id="reactPicker" role="dialog" aria-label="Reactions and stickers">
+              <p class="v123-rp-target-label">Send to:</p>
+              <div class="v123-rp-targets" id="reactTargetRow"></div>
               <div class="v121-rp-tabs" role="tablist">
                 <button type="button" class="on" data-tab="reactions" role="tab">Reactions</button>
                 <button type="button" data-tab="stickers" role="tab">Stickers</button>
@@ -4023,7 +4077,7 @@
                 <div class="v118-rp-grid" id="reactFxGrid">
                   <button type="button" data-emoji="🎆" data-fx="1" title="Fireworks">🎆</button><button type="button" data-emoji="🎊" data-fx="1" title="Confetti">🎊</button><button type="button" data-emoji="💓" data-fx="1" title="Big Heart">💓</button><button type="button" data-emoji="🌟" data-fx="1" title="Star Burst">🌟</button><button type="button" data-emoji="✨" data-fx="1" title="Sparkles">✨</button><button type="button" data-emoji="💥" data-fx="1" title="Burst">💥</button>
                 </div>
-                <p class="v121-rp-cat" style="margin-top:.45rem">Animated effects — float above the Host profile for ~5 seconds.</p>
+                <p class="v121-rp-cat" style="margin-top:.45rem">Animated effects — float above the chosen seat for ~10 seconds.</p>
               </div>
             </div>
             <div id="sideMenu" class="v110-menu">
@@ -4759,7 +4813,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v122"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v123"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -6029,42 +6083,82 @@
         }
         syncGuestAudio(); // v35: audio room mein guest ki awaz
         if ($("roomPanel") && $("roomPanel").classList.contains("open") && roomPanelTab === "guest") renderRoomPanelGuests(); // v66: panel khula ho to guest list bhi taaza (koi bethe/utre to)
+        if ($("reactPicker") && $("reactPicker").classList.contains("open")) renderReactTargets(); // V123: picker khula ho to target row bhi taaza (koi bethe/utre to)
       }
-      /* ================= V121: Floating reactions — HOST profile ke upar, ~5 sec =================
-         V118 sender-seat anchoring khatam — jo bhi bheje (guest ya host), har client par
-         reaction/sticker/effect HOST ki profile ke upar tairta hai, ~5 sec, phir hat jata hai. */
+      /* ================= V123: Floating reactions — TARGET seat ke upar, ~10 sec =================
+         V121 ka hamesha-Host anchoring khatam — reaction us seat ke upar tairta hai jise bheja gaya
+         (Host ya koi seated Guest); target picker se chunta hai, server validate karta hai. */
       var REACT_OK = ["❤️","😂","🔥","👏","🎉","😮","😍","⭐","🌹","🥇","👑","🎤","☕","💋","💖","💘","💝","🎸","🎧","🤩","🫖","🍵","🧋","🍪","🍩","🎆","🎊","💓","🌟","✨","💥"]; // V121: 8 reactions + 17 stickers + 6 animated effects = 31
       var REACT_FX = ["🎆","🎊","💓","🌟","✨","💥"]; // V121: animated effects — bade + pulse/glow style
       var lastReactAt = 0;
+      var reactTarget = { type: "host" }; // V123: reaction target — default Host; guest chip se badalta hai; picker khulte hi Host par reset hota hai
+      function renderReactTargets(){
+        var row = $("reactTargetRow"); if (!row) return;
+        var hostName = (room && room.data && room.data.hostDisplayName) || (room && room.data && room.data.host) || "Host";
+        var hostInitial = (hostName || "H").trim().charAt(0).toUpperCase();
+        var html = '<button type="button" class="v123-rp-target' + (reactTarget.type === "host" ? " on" : "") + '" data-target="host"><span class="av">' + esc(hostInitial) + '</span>' + esc(hostName) + ' · Host</button>';
+        var seated = [];
+        try { seated = seatsSorted(); } catch(e){ seated = []; }
+        seated.forEach(function(s){
+          if (!s || !s.seat) return;
+          var nm = s.displayName || s.name || "Guest";
+          var ini = (nm || "G").trim().charAt(0).toUpperCase();
+          var on = (reactTarget.type === "guest" && reactTarget.seat === s.seat) ? " on" : "";
+          html += '<button type="button" class="v123-rp-target' + on + '" data-target="guest" data-seat="' + s.seat + '"><span class="av">' + esc(ini) + '</span>' + esc(nm) + '</button>';
+        });
+        row.innerHTML = html;
+        Array.prototype.slice.call(row.querySelectorAll(".v123-rp-target")).forEach(function(b){
+          b.addEventListener("click", function(ev){
+            if (ev) ev.stopPropagation(); // V123 fix: chip click rebuilds the row (innerHTML) mid-bubble — without this, the document click-outside handler sees a detached target, thinks the click was outside the picker, and closes it, losing the selection
+            if (b.getAttribute("data-target") === "guest") reactTarget = { type: "guest", seat: parseInt(b.getAttribute("data-seat"), 10) || 0 };
+            else reactTarget = { type: "host" };
+            renderReactTargets();
+          });
+        });
+      }
       function sendReaction(emoji){
         if (REACT_OK.indexOf(emoji) === -1) return;
         var now = Date.now();
         if (now - lastReactAt < 1000) return; // V118: throttle — 1 sec mein 1 reaction
         lastReactAt = now;
-        if (socket && currentRoomId) socket.emit("room reaction", { emoji: emoji });
+        if (socket && currentRoomId) socket.emit("room reaction", { emoji: emoji, target: reactTarget }); // V123: target ke saath — server validate karta hai
         var p = $("reactPicker"); if (p) p.classList.remove("open");
       }
       function showRoomReaction(d){
         if (!d || !d.emoji || REACT_OK.indexOf(d.emoji) === -1) return;
         var roomEl = $("roomView"); if (!roomEl) return;
-        /* V121: hamesha HOST profile — audio mein #audioHostCircle, multi/video mein #roomVideo (host video tile). */
-        var anchor = null;
-        if (room && room.data && room.data.mode === 'audio') anchor = document.querySelector("#audioHostCircle .ah-frame") || $("audioHostCircle");
-        else anchor = $("roomVideo");
-        if (!anchor) anchor = document.querySelector("#audioHostCircle .ah-frame") || $("audioHostCircle") || $("roomVideo");
+        /* V123: TARGET-based anchor — host → host profile; guest → us guest ki seat tile.
+           Koi target na ho (purana client) to default Host. */
+        var anchor = null, anchorKey = "host";
+        var tgt = (d.target && typeof d.target === "object") ? d.target : { type: "host" };
+        if (tgt.type === "guest" && tgt.seat) {
+          anchor = document.querySelector('.guest-tile[data-seat="' + tgt.seat + '"]');
+          if (anchor) anchorKey = "seat" + tgt.seat;
+        }
+        if (!anchor) {
+          if (room && room.data && room.data.mode === 'audio') anchor = document.querySelector("#audioHostCircle .ah-frame") || $("audioHostCircle");
+          else anchor = $("roomVideo");
+          if (!anchor) anchor = document.querySelector("#audioHostCircle .ah-frame") || $("audioHostCircle") || $("roomVideo");
+          anchorKey = "host";
+        }
         if (!anchor) return;
         var all = roomEl.querySelectorAll(".v121-reaction");
         if (all.length >= 20) { try { all[0].remove(); } catch(e){} } // V118: max 20 — sab se purani hatao
+        /* V123: stagger — ek hi target par ek saath aane wale stickers thoda alag x par, kabhi ek hi jagah nahi. */
+        var same = 0;
+        for (var _si = 0; _si < all.length; _si++) { if (all[_si].getAttribute("data-anchor") === anchorKey) same++; }
+        var stagger = ((same % 5) - 2) * 14;
         var r = roomEl.getBoundingClientRect(), a = anchor.getBoundingClientRect();
         var el = document.createElement("span");
         el.className = "v121-reaction" + (REACT_FX.indexOf(d.emoji) !== -1 ? " fx" : "");
         el.textContent = d.emoji;
         el.setAttribute("aria-hidden", "true");
-        el.style.left = ((a.left - r.left) + a.width / 2) + "px";
-        el.style.top = ((a.top - r.top) + 6) + "px";
+        el.setAttribute("data-anchor", anchorKey);
+        el.style.left = ((a.left - r.left) + roomEl.scrollLeft + a.width / 2 + stagger) + "px";
+        el.style.top = ((a.top - r.top) + roomEl.scrollTop + 6) + "px"; // V123 fix: anchor rect viewport-relative hai, magar el #roomView (scrollable) ka absolute child hai — scrollTop/scrollLeft jodein warna scrolled room mein sticker upar chala jata hai
         el.style.setProperty("--rx", (Math.random() * 24 - 12).toFixed(0) + "px");
         roomEl.appendChild(el);
-        setTimeout(function(){ try { el.remove(); } catch(e){} }, 5100); // animation 5s + buffer
+        setTimeout(function(){ try { el.remove(); } catch(e){} }, 10100); // V123: 10s duration + buffer (pehle 5s)
       }
       function renderGuestBtn(){
         var b = $("guestBtn"); if (!b) return;
@@ -7131,6 +7225,7 @@
         
         $("viewerActions").style.display = "flex"; // v45: host bhi wahi chat row use kare jo guest karta hai — ek hi pill, ek hi Send, ek hi jagah
         $("hostActions").style.display = room.isHost ? "flex" : "none";
+        $("roomView").classList.toggle("v123-guest-view", !room.isHost); // V123: guest-only bottom-bar compaction (chat ko jagah) — host par class nahi lagti, host layout bilkul waisa hi
         $("guestBtn").style.display = room.isHost ? "none" : ""; // v45: host ke liye Join-as-guest nahi
         $("giftBtn").style.display = room.isHost ? "none" : ""; // v45: host khud ko gift nahi bhejta
         $("soundBtn").style.display = room.isHost ? "none" : ""; // v45: host ki apni preview ki awaz band hi rehti hai (echo na ho)
@@ -8256,7 +8351,7 @@
       $("mixMusicMute").addEventListener("click", function(){ mixState.musicMuted = !mixState.musicMuted; applyMixerVolumes(); saveMixState(); });
       $("mixGuestsMute").addEventListener("click", function(){ mixState.guestsMuted = !mixState.guestsMuted; applyMixerVolumes(); syncGuestAudio(); saveMixState(); });
       $("mixMasterMute").addEventListener("click", function(){ mixState.masterMuted = !mixState.masterMuted; applyMixerVolumes(); syncGuestAudio(); saveMixState(); });
-      $("reactBtn").addEventListener("click", function(ev){ if (ev) ev.stopPropagation(); var p = $("reactPicker"); if (p) p.classList.toggle("open"); });
+      $("reactBtn").addEventListener("click", function(ev){ if (ev) ev.stopPropagation(); var p = $("reactPicker"); if (p) { var willOpen = !p.classList.contains("open"); p.classList.toggle("open"); if (willOpen) { reactTarget = { type: "host" }; renderReactTargets(); } } }); // V123: picker khulte hi target Host (default) + target row taaza
       /* V121: three-tab sticker system — Reactions / Stickers / Effects (har tab apna content dikhaye). */
       Array.prototype.slice.call(document.querySelectorAll("#reactPicker .v121-rp-tabs button")).forEach(function(btn){ btn.addEventListener("click", function(ev){ if (ev) ev.stopPropagation(); document.querySelectorAll("#reactPicker .v121-rp-tabs button").forEach(function(b){ b.classList.toggle("on", b === btn); }); document.querySelectorAll("#reactPicker .v121-rp-pane").forEach(function(pn){ pn.classList.toggle("on", pn.id === "rpPane-" + btn.getAttribute("data-tab")); }); }); });
       document.addEventListener("click", function(ev){ var p = $("reactPicker"); if (!p || !p.classList.contains("open")) return; var b = $("reactBtn"); if (p.contains(ev.target) || (b && b.contains(ev.target))) return; p.classList.remove("open"); });
