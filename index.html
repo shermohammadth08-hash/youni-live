@@ -1102,11 +1102,12 @@
       .room-head-row { position: relative; z-index: 10; order: 0; display: flex; align-items: center; gap: .5rem; width: 100%; padding: .7rem .7rem 0; box-sizing: border-box; margin-bottom: .35rem; } /* v58: header + eye/X ek hi row mein (upar) */ /* v69: position+z-index — plain LIVE room mein header host ki video ke peeche chhup jata tha (video absolute hai, header static tha); ab header video se upar dikhega, jaise title-bar/badge/timer (z-index 3) dikhte hain */
       .room-head-row .room-info-head { flex: 1 1 auto; min-width: 0; max-width: none; margin-bottom: 0; align-self: auto; } /* v58: header row mein — eye/X ke liye jagah chhode */
       .room-head-row .room-top { flex: 0 0 auto; padding: 0; } /* v58: room-top row mein — padding wrapper se */ /* v54: div (button nahi) + gehra background + z-index — phone par header saaf dikhe */
-      .rih-dp { width: 2.1rem; height: 2.1rem; border-radius: .5rem; overflow: hidden; flex-shrink: 0; background: #7a4fd0; }
+      .rih-dp { width: 2.1rem; height: 2.1rem; border-radius: .5rem; overflow: hidden; flex-shrink: 0; background: #7a4fd0; cursor: pointer; } /* V128: DP par tap se host profile khulti hai */
       .rih-dp img { width: 100%; height: 100%; object-fit: cover; display: block; }
-      .rih-text { display: flex; flex-direction: column; min-width: 0; }
-      .rih-title { font-weight: 700; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 11rem; }
-      .rih-id { font-size: .72rem; opacity: .85; }
+      .rih-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+      .rih-name { font-weight: 800; font-size: .85rem; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 11rem; cursor: pointer; } /* V128: header ki pehli line — host ka display name (email key kabhi na dikhe) */
+      .rih-title { font-weight: 700; font-size: .72rem; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 11rem; }
+      .rih-id { font-size: .62rem; line-height: 1.2; opacity: .85; }
       .rih-tag { display: inline-block; background: rgba(122,79,208,.92); color: #fff; font-size: .66rem; font-weight: 700; border-radius: 999px; padding: .1rem .45rem; margin-top: .15rem; width: fit-content; max-width: 11rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* v56: room tag header mein dikhe */
       .boost-pill { display: inline-block; background: linear-gradient(90deg,#ffb020,#ff7a1a); color: #fff; font-size: .66rem; font-weight: 800; border-radius: 999px; padding: .18rem .5rem; margin-left: .4rem; vertical-align: middle; letter-spacing: .02em; white-space: nowrap; } /* v57: BOOSTED badge (Home card) */
       .rit-boost.boosted { background: linear-gradient(90deg,#22c55e,#16a34a); } /* v57: Boost chal raha hai to button hara */
@@ -4137,6 +4138,7 @@
         <div class="room-info-head" id="roomInfoHead" role="button" tabindex="0" aria-label="Room info">
           <span class="rih-dp"><img id="rihDpImg" alt="Room DP" onerror="this.style.display='none'"></span>
           <span class="rih-text">
+            <span class="rih-name" id="rihHostName">Host</span>
             <span class="rih-title" id="rihTitle">Live</span>
             <span class="rih-id" id="rihId">ID: —</span>
             <span class="rih-tag" id="rihTag" style="display:none"></span>
@@ -5000,7 +5002,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v127"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v128"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -5410,11 +5412,11 @@
       function renderTileMenu(){
         var micSt = $("tileMenuMicState"), camSt = $("tileMenuCamState");
         var micBtn = $("tileMenuMic");
-        var isHostVideo = (tileMenuTarget === "host") && !!(room && room.data && room.data.mode === "video"); // V127: Filters + Flip sirf host + video room
+        var isHostCam = (tileMenuTarget === "host") && isHostCamRoom(); // V128: Filters + Flip — host + Video/Multi (V127 sirf video room)
         var fr = $("tileMenuFilters"), fl = $("tileMenuFlip");
-        if (fr) fr.style.display = isHostVideo ? "" : "none";
-        if (fl) fl.style.display = isHostVideo ? "" : "none";
-        if (isHostVideo) syncCamFilterUI();
+        if (fr) fr.style.display = isHostCam ? "" : "none";
+        if (fl) fl.style.display = isHostCam ? "" : "none";
+        if (isHostCam) syncCamFilterUI();
         if (!micSt || !camSt) return;
         if (tileMenuTarget === "host") {
           var micOn = !hostMicMuted, camOn = hostCamOn;
@@ -5446,7 +5448,7 @@
         else if (tileMenuTarget === "guest") { setMyCam(!myCamOn); }
         renderTileMenu();
       });
-      /* V127: Filters + Flip rows (host + video room only — renderTileMenu dikhata/chhupata hai) */
+      /* V128: Filters + Flip rows (host + Video/Multi — renderTileMenu dikhata/chhupata hai) */
       $("tileMenuFilters").addEventListener("click", function(){ closeTileMenu(); openFilterTray(); });
       $("tileMenuFlip").addEventListener("click", function(){ closeTileMenu(); flipCamera(); });
       /* V127: Speaker rows (host + guest — local control) */
@@ -5800,6 +5802,9 @@
         cinematic: { name: "Cinematic",     css: "contrast(1.15) saturate(0.85) brightness(0.92) sepia(0.18)" },
         bw:        { name: "Black & White", css: "grayscale(1) contrast(1.05)" }
       };
+      function isHostCamRoom(){ // V128: host ki apni camera wale rooms — Video + Multi (Audio mein camera nahi; V127 sirf video tha)
+        return !!(room && room.isHost && room.data && (room.data.mode === "video" || room.data.mode === "multi"));
+      }
       var camFilter = "natural";        // APPLIED filter (outgoing stream par)
       var camFilterPreview = "natural"; // SELECTED chip (preview only — Apply tak outgoing nahi badalta)
       var camFacing = "user";           // "user" = front camera (default) | "environment" = rear camera
@@ -5872,7 +5877,7 @@
         if (st) st.textContent = (id === camFilter) ? ("Current: " + CAM_FILTERS[id].name + (id === "natural" ? " (original camera)." : " — applied, viewers see it.")) : ("Previewing: " + CAM_FILTERS[id].name + " — tap Apply to show viewers.");
       }
       function applyCamFilter(id){ // V127: COMMIT — outgoing track badal jata hai (canvas pipeline ya raw)
-        if (!room || !room.isHost || !(room.data && room.data.mode === "video")) { toast("Only the host can change camera filters."); return false; }
+        if (!isHostCamRoom()) { toast("Only the host can change camera filters."); return false; }
         if (!CAM_FILTERS[id]) id = "natural";
         if (id === "natural") {
           stopFilterPipeline();
@@ -5890,8 +5895,8 @@
         return true;
       }
       function resetCamFilter(){ return applyCamFilter("natural"); }
-      function openFilterTray(){ // V127: HOST + video room only — guest ko panel kabhi nahi khulta (koi socket event nahi)
-        if (!room || !room.isHost || !(room.data && room.data.mode === "video")) { toast("Camera filters are host-only (Video Room)."); return; }
+      function openFilterTray(){ // V128: HOST + Video/Multi — guest ko panel kabhi nahi khulta (koi socket event nahi)
+        if (!isHostCamRoom()) { toast("Camera filters are host-only (Video/Multi Room)."); return; }
         renderFilterGrid();
         var t = $("filterTray"); if (t) t.classList.add("open");
       }
@@ -5903,7 +5908,7 @@
       }
       async function flipCamera(){ // V127 PHASE 3: real facingMode switch + track replacement (CSS flip NAHI) — mic ko chhedein nahi
         if (camFlipping) return false;
-        if (!room || !room.isHost || !(room.data && room.data.mode === "video")) { toast("Only the host can flip the camera."); return false; }
+        if (!isHostCamRoom()) { toast("Only the host can flip the camera."); return false; }
         var want = camFacing === "user" ? "environment" : "user";
         camFlipping = true; syncCamFilterUI();
         var flipBtn = $("tileMenuFlip"); if (flipBtn) flipBtn.classList.add("filter-switching");
@@ -7711,6 +7716,7 @@
         var _ritD = $("ritDpImg"); if (_ritD) _ritD.src = img;
         var _hostDn = pubName(host, (room.data && room.data.hostDisplayName) || (room.isHost ? myDisplayName() : ""), room.data && room.data.hostIdNum); // V115: host ka display name (email key kabhi na dikhe); V124: pubName
         $("roomHostName").textContent = _hostDn;
+        var _rihN = $("rihHostName"); if (_rihN) _rihN.textContent = _hostDn; // V128: header ki pehli line — host ka display name (teeno rooms mein ek jaisa header)
         $("roomHostFollowers").textContent = followers + " followers";
         var av = $("roomHostAvatar");
         av.style.background = color;
@@ -8739,6 +8745,7 @@
         var _tray = $("roomInfoTray"); if (_tray) { _tray.classList.remove("showing-admins"); var _av = $("ritAdminsView"); if (_av) _av.classList.remove("show"); } // v65: sheet khule to main view dikhe
         $("rihTitle").textContent = info.title;
         $("rihId").textContent = "ID: " + (info.idNum || "—"); // V115: numeric ID na mile to "—" — email key kabhi na dikhe
+        var _rihN2 = $("rihHostName"); if (_rihN2) _rihN2.textContent = pubName(info.host, (room.data && room.data.hostDisplayName) || (room.isHost ? myDisplayName() : ""), room.data && room.data.hostIdNum); // V128: header host name taaza (room info khulte waqt bhi)
         $("ritTitle").textContent = info.title;
         var _ritE2 = $("ritEditTitle"); if (_ritE2) _ritE2.style.display = (room && room.isHost) ? "" : "none"; // v67: pencil sirf host ko
         var _ritC2 = $("ritChangeDp"); if (_ritC2) _ritC2.style.display = (room && room.isHost) ? "" : "none"; // v67: Change sirf host ko
@@ -8751,6 +8758,9 @@
       }
       $("roomInfoHead").addEventListener("click", openRoomInfo);
       $("roomInfoHead").addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openRoomInfo(); } });
+      /* V128: header DP + host name par tap — host ki professional profile kholein (baaki header par tap — room info) */
+      var _rihDp = $("rihDpImg"); if (_rihDp) { _rihDp.style.cursor = "pointer"; _rihDp.setAttribute("title", "Host profile"); _rihDp.addEventListener("click", function(ev){ if (ev) ev.stopPropagation(); openHostProfile(); }); }
+      var _rihNm = $("rihHostName"); if (_rihNm) _rihNm.addEventListener("click", function(ev){ if (ev) ev.stopPropagation(); openHostProfile(); });
       $("roomInfoTrayX").addEventListener("click", function(){ $("roomInfoTray").classList.remove("open"); });
       $("ritAdminRow").addEventListener("click", function(){ // v65: Administrator row — poori admin list kholein
         renderRoomAdmins();
@@ -8861,11 +8871,11 @@
           cam.style.display = isAudio ? "none" : "";
           var ct = $("sideMenuCamTxt"); if (ct) ct.textContent = hostCamOn ? "Camera Off" : "Camera On";
         }
-        var isHostVideo = !!(room && room.isHost && room.data && room.data.mode === "video"); // V127: Filters + Flip sirf host + video room
-        var ff = $("sideMenuFilters"); if (ff) ff.style.display = isHostVideo ? "" : "none";
-        var fp = $("sideMenuFlip"); if (fp) fp.style.display = isHostVideo ? "" : "none";
+        var isHostCam = isHostCamRoom(); // V128: Filters + Flip — host + Video/Multi (V127 sirf video room)
+        var ff = $("sideMenuFilters"); if (ff) ff.style.display = isHostCam ? "" : "none";
+        var fp = $("sideMenuFlip"); if (fp) fp.style.display = isHostCam ? "" : "none";
         var spk = $("sideMenuSpeaker"); if (spk) spk.style.display = (room && room.isHost) ? "" : "none"; // V127: Speaker Output — host ko (guest tile menu / long-press se kholta hai)
-        if (isHostVideo) syncCamFilterUI();
+        if (isHostCam) syncCamFilterUI();
         if (pk) { var pt = $("sideMenuPkTxt"); if (pt) pt.textContent = pkInfo ? "End PK" : "PK Battle"; }
       }
       $("sideMenuBtn").addEventListener("click", function(ev){ if (ev) ev.stopPropagation(); syncSideMenu(); var m = $("sideMenu"); if (m) m.classList.toggle("open"); }); // v62: hamburger menu kholo/band karo
