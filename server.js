@@ -4213,14 +4213,16 @@ function levelForUser(name){ // v53: user ka level (XP se) — room info sheet m
   if (!name) return 1;
   try { const users = loadUsers(); const key = findUserKey(users, name); return levelFor(key ? users[key].xp : 0); } catch (e) { return 1; }
 }
-function displayNameFor(name){ // V115: users.json key -> display name (SERVER-SIDE resolve; client-sent displayName kabhi trust nahi — D1). Stored displayName (trimmed, non-empty) warna key hi fallback (legacy accounts jinka displayName khaali hai — unke liye email-key dikh sakta hai; user ko display name set karna chahiye).
+function displayNameFor(name){ // V115: users.json key -> display name (SERVER-SIDE resolve; client-sent displayName kabhi trust nahi — D1). V124: email kabhi wapas nahi — stored displayName khaali ho YA khud email jaisa ho to "User <id>" (legacy accounts jinka displayName khaali hai); key chosen ID ho (email nahi) to key hi theek hai.
   if (!name) return "";
   try {
     const users = loadUsers();
     const key = findUserKey(users, name);
-    if (key && users[key] && typeof users[key].displayName === "string" && users[key].displayName.trim()) return users[key].displayName.trim();
+    const id = (key && users[key] && users[key].id) || "";
+    if (key && users[key] && typeof users[key].displayName === "string" && users[key].displayName.trim() && !isValidEmail(users[key].displayName.trim())) return users[key].displayName.trim();
+    if (isValidEmail(name)) return id ? ("User " + id) : "User";
     return name;
-  } catch (e) { return name; }
+  } catch (e) { return isValidEmail(name) ? "User" : name; }
 }
 function seatCount(roomId){ // V122: har mode mein 18 seats — Audio bhi 18, Multi-Guest bhi 18 (pehle 12). NOTE: V120/V121 mein ye function galti se 8 return karta tha — server sirf 8 seats bitha sakta tha, client 12 tiles dikhata tha; V122 mein GUEST_SEATS se joda.
   return GUEST_SEATS;

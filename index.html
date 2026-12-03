@@ -2689,6 +2689,25 @@
       #roomView.v123-guest-view .room-bottom { padding-bottom: calc(.6rem + env(safe-area-inset-bottom)); }
       #roomView.v123-guest-view #v111CtrlRow { margin-bottom: 4px !important; }
 
+      /* ================= V124: FINAL AUDIO ROOM MOBILE UI & PRIVACY FIX ================= */
+      /* V116 ne har profile card ko bottom sheet bana diya tha (max-height 88dvh, sab widths par) —
+         host ki apni profile (9 primary buttons + room info + stats) poori screen bhar leti thi.
+         Ab role ke hisaab se: (A) host apni profile + (B) host→guest = chhota CENTERED modal
+         (mobile par bhi, max-width 340px); (C) guest→host = bottom sheet, max 50dvh, safe-area ke saath.
+         Specificity (3 classes) V116 ke 1-class rules ko har width par harata hai. */
+      .profile-pop.v124-mode-own, .profile-pop.v124-mode-guest { align-items: center; }
+      .profile-pop.v124-mode-own .pp-card, .profile-pop.v124-mode-guest .pp-card { width: min(92vw, 340px); max-width: 340px; max-height: 78dvh; margin: 0 auto; border-radius: 20px; border-bottom: 1px solid rgba(255,215,0,.45); padding: .9rem .9rem .8rem; animation: v114Pop .22s ease both; }
+      .profile-pop.v124-mode-own .pp-card::before, .profile-pop.v124-mode-guest .pp-card::before { display: none; }
+      .profile-pop.v124-mode-own .pp-av, .profile-pop.v124-mode-guest .pp-av { width: 56px; height: 56px; font-size: 1.5rem; }
+      .profile-pop.v124-mode-host { align-items: flex-end; }
+      .profile-pop.v124-mode-host .pp-card { width: 100%; max-width: 480px; max-height: 50dvh; margin: 0 auto; border-radius: 24px 24px 0 0; border-bottom: 0; padding-bottom: calc(.6rem + env(safe-area-inset-bottom, 0px)); }
+      /* V124 mic: host ki apni profile mein Mic control ab #ppButtons ke absolute overlay mein NAHI
+         (wo top:3rem/right:.7rem par profile info ke upar tairta tha). Dedicated in-flow pill row —
+         avatar/naam ke neeche, kisi cheez ko cover nahi karta; state (On/Off) seedha nazar aata hai. */
+      .v124-mic-row { display: flex; justify-content: center; margin: .45rem 0 .1rem; }
+      .v124-mic-btn { min-height: 38px; padding: .4rem 1.1rem; border-radius: 999px; border: 1px solid rgba(255,215,0,.55); background: linear-gradient(135deg, rgba(246,211,101,.25), rgba(184,134,11,.25)); color: #ffd700; font-size: .88rem; font-weight: 800; cursor: pointer; }
+      .v124-mic-btn.off { border-color: rgba(252,165,165,.6); background: linear-gradient(135deg, rgba(220,38,38,.3), rgba(220,38,38,.12)); color: #fca5a5; }
+
     </style>
   </head>
   <body>
@@ -4496,6 +4515,7 @@
             <div class="pp-name" id="ppName"></div>
             <div class="v114-badges" id="ppBadges"></div>
             <div class="pp-tag" id="ppTag"></div>
+            <div class="v124-mic-row" id="ppMicRow" style="display:none"><button class="v124-mic-btn" id="ppMicBtn" type="button">🎤 Mic On</button></div>
             <div class="pp-info" id="ppInfo"></div>
             <div class="v114-idrow" id="ppIdRow" style="display:none"><span id="ppIdText"></span><button class="v114-copy" id="ppCopyId" type="button">⧉ Copy ID</button></div>
             <div class="v114-stats" id="ppStats" style="display:none"></div>
@@ -4813,7 +4833,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v123"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v124"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -4962,15 +4982,15 @@
             '<span class="live-badge">LIVE</span>' +
             '<span class="viewers">' + eyeSVG() + fmt(r.viewers) + '</span>' +
             '<span class="shade"></span>' +
-            '<span class="meta"><p class="t">' + r.title + (r.boosted ? '<span class="boost-pill">\u26a1 BOOSTED</span>' : '') + '</p><p class="h">' + (r.hostDisplayName || r.host) + ' · ' + r.cat + (r.mode === 'audio' ? ' · Audio' : r.mode === 'multi' ? ' · Multi-guest' : '') + '</p></span>'; // V115: hostDisplayName — Home card mein email key kabhi na dikhe
+            '<span class="meta"><p class="t">' + r.title + (r.boosted ? '<span class="boost-pill">\u26a1 BOOSTED</span>' : '') + '</p><p class="h">' + pubName(r.host, r.hostDisplayName, r.hostIdNum) + ' · ' + r.cat + (r.mode === 'audio' ? ' · Audio' : r.mode === 'multi' ? ' · Multi-guest' : '') + '</p></span>'; // V115: hostDisplayName — Home card mein email key kabhi na dikhe
         } else {
           el.innerHTML =
             '<span class="thumb"><img src="' + coverSrc(r.img) + '" alt="' + r.host + '\'s live room" loading="lazy" />' +
             '<span class="live-badge">LIVE</span>' +
             '<span class="viewers">' + eyeSVG() + fmt(r.viewers) + '</span></span>' +
             '<span class="info"><p class="title">' + r.title + '</p>' +
-            '<span class="host-row"><span class="avatar" style="background:' + r.color + '">' + (r.hostAvatar ? '<img src="' + r.hostAvatar + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%" />' : (r.hostDisplayName || r.host).charAt(0)) + '</span>' +
-            '<span class="name">' + (r.hostDisplayName || r.host) + '</span><span class="cat-tag">' + r.cat + '</span>' + (r.mode === 'audio' ? '<span class="cat-tag">Audio</span>' : r.mode === 'multi' ? '<span class="cat-tag">Multi-guest</span>' : '') + (r.boosted ? '<span class="boost-pill">\u26a1 BOOSTED</span>' : '') + '</span></span>'; // V115: hostDisplayName — Home card mein email key kabhi na dikhe
+            '<span class="host-row"><span class="avatar" style="background:' + r.color + '">' + (r.hostAvatar ? '<img src="' + r.hostAvatar + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%" />' : pubName(r.host, r.hostDisplayName, r.hostIdNum).charAt(0)) + '</span>' +
+            '<span class="name">' + pubName(r.host, r.hostDisplayName, r.hostIdNum) + '</span><span class="cat-tag">' + r.cat + '</span>' + (r.mode === 'audio' ? '<span class="cat-tag">Audio</span>' : r.mode === 'multi' ? '<span class="cat-tag">Multi-guest</span>' : '') + (r.boosted ? '<span class="boost-pill">\u26a1 BOOSTED</span>' : '') + '</span></span>'; // V115: hostDisplayName — Home card mein email key kabhi na dikhe
         }
         el.addEventListener("click", function(){ openRoom(r); });
         return el;
@@ -5050,11 +5070,17 @@
       function myName(){ return currentUser ? currentUser.name : "Guest"; }
       function myDisplayName(){ return (currentUser && currentUser.displayName) ? currentUser.displayName : myName(); } // V115: apna display name (key nahi) — room mein khud ka naam dikhane ke liye
       function isEmailStr(s){ return typeof s === "string" && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s); } // V115: key email hai ya chosen ID — profile card mein email kabhi na dikhe
+      function pubName(key, dn, idNum){ // V124: public label — email KABHI na dikhe. display name > chosen ID (email nahi) > "User <id>".
+        if (typeof dn === "string" && dn.trim() && !isEmailStr(dn.trim())) return dn.trim();
+        if (typeof key === "string" && key.trim() && !isEmailStr(key.trim())) return key.trim();
+        if (idNum) return "User " + idNum;
+        return "User";
+      }
       function esc(s){ return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
       function realChatHTML(m){
         var liveTag = '<span style="background:#22c55e;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;margin-left:5px;vertical-align:middle">LIVE</span>';
         if (m.name === "System") return '<span style="opacity:.85;font-style:italic">' + esc(m.text) + '</span>'; // v34: sirf text — "System" naam na dikhe, tap par kuch na khule
-        return '<span class="who who-click" data-name="' + esc(m.name) + '" data-displayname="' + esc(m.displayName || m.name) + '" style="color:' + nameColor(m.name) + '">' + esc(m.displayName || m.name) + '</span>' + esc(m.text) + liveTag; // V115: display name dikhe (server-side resolve); data-name = key (actions ke liye)
+        return '<span class="who who-click" data-name="' + esc(m.name) + '" data-displayname="' + esc(pubName(m.name, m.displayName)) + '" style="color:' + nameColor(m.name) + '">' + esc(pubName(m.name, m.displayName)) + '</span>' + esc(m.text) + liveTag; // V115: display name dikhe (server-side resolve); V124: pubName — email kabhi na dikhe; data-name = key (actions ke liye)
       }
       function connectSocket(){
         if (socket) return socket;
@@ -5178,6 +5204,7 @@
         hostMicMuted = !hostMicMuted;
         tr.enabled = !hostMicMuted;
         syncHostEq(); syncHostMicBadge(); // v107: mute ho to ring band + mic-off badge dikhe
+        var _mb2 = $("ppMicBtn"); if (_mb2 && $("profilePop") && $("profilePop").classList.contains("open")) { _mb2.textContent = hostMicMuted ? "🔇 Mic Off" : "🎤 Mic On"; _mb2.classList.toggle("off", hostMicMuted); } // V124: profile card khula ho to mic pill ka label bhi taaza
         return hostMicMuted;
       }
       function applyMyMic(){ // v31: guest ki awaz — host-mute ya self-mute, koi ek bhi ho to band
@@ -6066,13 +6093,13 @@
             var seatAvatar = seat.avatar || (seat.seat === myGuestSeat && lastProfile ? lastProfile.avatar : "");
             if (camOff) { // v65: camera off — profile photo poori tile (kaali video nahi)
               if (seatAvatar) { av.innerHTML = '<img src="' + seatAvatar + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%" />'; } // V120: 50% + 100% — tile gol hai, photo avatar box ko poora bhare (64px tile par 3.2rem photo ring se bahar nikalti thi)
-              else { av.innerHTML = ""; av.textContent = (seat.displayName || seat.name || "G").charAt(0); }
+              else { av.innerHTML = ""; av.textContent = pubName(seat.name, seat.displayName, seat.userId).charAt(0); }
             }
             else if (hasVideo) { av.innerHTML = ""; }
             else if (seatAvatar) { av.innerHTML = '<img src="' + seatAvatar + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%" />'; } // V120: 100% — 64px tile par 3.2rem photo avatar box (2.4rem) se bahar nikalti thi
-            else { av.innerHTML = ""; av.textContent = (seat.displayName || seat.name || "G").charAt(0); }
+            else { av.innerHTML = ""; av.textContent = pubName(seat.name, seat.displayName, seat.userId).charAt(0); }
           }
-          nm.textContent = seat.displayName || seat.name || "Guest"; // V115: display name dikhe (server-side resolve)
+          nm.textContent = pubName(seat.name, seat.displayName, seat.userId); // V115: display name dikhe (server-side resolve); V124: pubName — email kabhi na dikhe
           vid.muted = isAudio ? true : (!room.isHost && seat.seat === myGuestSeat); // v35: audio room mein tile video khamosh — awaz guestAudio se aaye
           if (camOff) { if (vid.srcObject) vid.srcObject = null; } // v65: camera off — kaali video hatayein, avatar dikhe
           else if (stream && vid.srcObject !== stream) { vid.srcObject = stream; vid.play().catch(function(){}); }
@@ -6094,14 +6121,15 @@
       var reactTarget = { type: "host" }; // V123: reaction target — default Host; guest chip se badalta hai; picker khulte hi Host par reset hota hai
       function renderReactTargets(){
         var row = $("reactTargetRow"); if (!row) return;
-        var hostName = (room && room.data && room.data.hostDisplayName) || (room && room.data && room.data.host) || "Host";
+        var _feed = (typeof liveFeed !== "undefined" && currentRoomId && liveFeed[currentRoomId]) ? liveFeed[currentRoomId] : null; // V124: host ki apni page par room.data mein hostDisplayName/hostIdNum nahi hote — server ki liveFeed entry (hamesha sahi) se lein
+        var hostName = pubName(room && room.data && room.data.host, (_feed && _feed.hostDisplayName) || (room && room.data && room.data.hostDisplayName), (_feed && _feed.hostIdNum) || (room && room.data && room.data.hostIdNum)); // V124: picker host chip — email kabhi na dikhe (V123 mein raw key fallback tha)
         var hostInitial = (hostName || "H").trim().charAt(0).toUpperCase();
         var html = '<button type="button" class="v123-rp-target' + (reactTarget.type === "host" ? " on" : "") + '" data-target="host"><span class="av">' + esc(hostInitial) + '</span>' + esc(hostName) + ' · Host</button>';
         var seated = [];
         try { seated = seatsSorted(); } catch(e){ seated = []; }
         seated.forEach(function(s){
           if (!s || !s.seat) return;
-          var nm = s.displayName || s.name || "Guest";
+          var nm = pubName(s.name, s.displayName, s.userId); // V124: guest chip — email kabhi na dikhe
           var ini = (nm || "G").trim().charAt(0).toUpperCase();
           var on = (reactTarget.type === "guest" && reactTarget.seat === s.seat) ? " on" : "";
           html += '<button type="button" class="v123-rp-target' + on + '" data-target="guest" data-seat="' + s.seat + '"><span class="av">' + esc(ini) + '</span>' + esc(nm) + '</button>';
@@ -6221,7 +6249,7 @@
           var row = document.createElement("div");
           row.className = "rs-req-row";
           var nm = document.createElement("span");
-          nm.className = "wname"; nm.textContent = (r.displayName || r.name) + (r.seat ? (" · wants seat " + r.seat) : ""); // v35: maangi hui seat dikhe; V115: display name
+          nm.className = "wname"; nm.textContent = pubName(r.name, r.displayName) + (r.seat ? (" · wants seat " + r.seat) : ""); // v35: maangi hui seat dikhe; V115: display name; V124: pubName
           row.appendChild(nm);
           var count = (roomSeats && roomSeats.length) || 18; // V122: dono rooms mein 18 seats (pehle 12)
           for (var s = 1; s <= count; s++) {
@@ -6319,7 +6347,7 @@
         list.innerHTML = "";
         var hostName = (room && room.data && room.data.host) || "";
         var hd = document.createElement("div"); hd.className = "v111-mod-guest";
-        hd.innerHTML = '<span class="v111-mod-gname">' + esc((room && room.data && room.data.hostDisplayName) || (room && room.isHost ? myDisplayName() : hostName) || "Host") + ' <i class="v111-mod-badge">HOST</i></span><div class="v109-now">Room owner — full control.</div>'; // V115: display name
+        hd.innerHTML = '<span class="v111-mod-gname">' + esc(pubName(hostName, (room && room.data && room.data.hostDisplayName) || (room && room.isHost ? myDisplayName() : ""), room && room.data && room.data.hostIdNum)) + ' <i class="v111-mod-badge">HOST</i></span><div class="v109-now">Room owner — full control.</div>'; // V115: display name
         list.appendChild(hd);
         var seats = (typeof seatsSorted === "function") ? seatsSorted() : [];
         if (!seats.length) { var em = document.createElement("div"); em.className = "v109-now"; em.textContent = "No guests seated yet."; list.appendChild(em); return; }
@@ -6328,7 +6356,7 @@
           var isAdmin = isRoomAdminName(seat.name);
           var hm = !!seat.hostMuted;
           var nm = document.createElement("span"); nm.className = "v111-mod-gname";
-          nm.innerHTML = esc(seat.displayName || seat.name || ("Seat " + seat.seat)) + (isAdmin ? ' <i class="v111-mod-badge">Admin</i>' : ""); // V115: display name; V117: Seat/mic status apni row mein (neeche)
+          nm.innerHTML = esc(pubName(seat.name, seat.displayName, seat.userId)) + (isAdmin ? ' <i class="v111-mod-badge">Admin</i>' : ""); // V115: display name; V117: Seat/mic status apni row mein (neeche); V124: pubName
           row.appendChild(nm);
           var st = document.createElement("div"); st.className = "v117-mod-status"; // V117: status/count apni row mein — actions se alag
           st.innerHTML = '<span class="v117-mod-chip">Seat ' + seat.seat + '</span>' + (isAdmin ? '<span class="v117-mod-chip admin">Admin</span>' : '<span class="v117-mod-chip">Guest</span>') + ((hm || (seat && seat.muted)) ? '<span class="v117-mod-chip muted">🔇 Muted</span>' : '<span class="v117-mod-chip">🎤 Mic On</span>');
@@ -6368,7 +6396,7 @@
         if (rl) {
           rl.innerHTML = "";
           var hostName = (room && room.data && room.data.host) || "";
-          var hd = document.createElement("div"); hd.className = "v111-mod-row"; hd.textContent = ((room && room.data && room.data.hostDisplayName) || (room && room.isHost ? myDisplayName() : hostName) || "Host") + " — Host"; rl.appendChild(hd); // V115: display name
+          var hd = document.createElement("div"); hd.className = "v111-mod-row"; hd.textContent = pubName(hostName, (room && room.data && room.data.hostDisplayName) || (room && room.isHost ? myDisplayName() : ""), room && room.data && room.data.hostIdNum) + " — Host"; rl.appendChild(hd); // V115: display name
           var admins2 = (typeof roomAdmins !== "undefined" && roomAdmins) ? roomAdmins : [];
           admins2.forEach(function(a, i){ var d = document.createElement("div"); d.className = "v111-mod-row"; d.textContent = ((roomAdminDisplayNames && roomAdminDisplayNames[i]) || (roomAdminNames && roomAdminNames[i]) || a) + " — Admin"; rl.appendChild(d); }); // V115: display names
           var seats = (typeof seatsSorted === "function") ? seatsSorted() : [];
@@ -6429,7 +6457,7 @@
         var isHost = !!(room && room.isHost);
         speakQueue.forEach(function(q){
           var row = document.createElement("div"); row.className = "v109-queue-row";
-          var nm = document.createElement("span"); nm.textContent = q.displayName || q.name || "Guest"; row.appendChild(nm); // V115: display name
+          var nm = document.createElement("span"); nm.textContent = pubName(q.name, q.displayName); row.appendChild(nm); // V115: display name; V124: pubName
           if (isHost) {
             var ok = document.createElement("button"); ok.className = "btn-cam"; ok.type = "button"; ok.textContent = "Accept";
             ok.addEventListener("click", function(){ var s = connectSocket(); if (s && currentRoomId) s.emit("speak accept", { room: currentRoomId, guestId: q.guestId }); });
@@ -6574,6 +6602,15 @@
       function bindVideoEvents(s){
         if (s._videoBound) return; s._videoBound = true;
 
+        function syncOwnRoomHost(info){ // V124: host ki APNI page par room.data mein hostDisplayName/hostIdNum kabhi nahi aate (go-live par local literal banata hai) — server ki liveFeed entry (displayNameFor + idForUser se bani) se sync karein, warna picker/header mein bare "User" dikhta hai
+          if (!info || !info.room || !room || !room.isHost || info.room !== myLiveRoomId || !room.data) return;
+          var f = liveFeed[info.room]; if (!f) return;
+          if (f.hostDisplayName) room.data.hostDisplayName = f.hostDisplayName;
+          if (f.hostIdNum !== undefined && f.hostIdNum !== "" && f.hostIdNum !== null) room.data.hostIdNum = f.hostIdNum;
+          var hn = document.getElementById("roomHostName"); if (hn && f.hostDisplayName) hn.textContent = f.hostDisplayName;
+          var an = document.getElementById("audioHostName"); if (an && f.hostDisplayName) an.textContent = f.hostDisplayName;
+          var ri = document.getElementById("rihId"); if (ri && f.hostIdNum) ri.textContent = "ID: " + f.hostIdNum;
+        }
         s.on("live list", function(list){
           // v8: list dobara banayein — blocked hosts ke room is list mein nahi hote
           var keep = {};
@@ -6581,12 +6618,13 @@
             if (!info || !info.room) return;
             keep[info.room] = true;
             liveFeed[info.room] = {
-              id: info.room, title: info.title || "Live", host: info.host || "Host", hostDisplayName: info.hostDisplayName || info.host || "Host",
+              id: info.room, title: info.title || "Live", host: info.host || "Host", hostDisplayName: pubName(info.host, info.hostDisplayName, info.hostIdNum),
               cat: info.cat || "Chat", viewers: info.viewers || 0, likes: 0, followers: 0,
               color: "#7a4fd0", img: info.cover || "singer", hostAvatar: info.hostAvatar || "",
               multiGuest: info.multiGuest !== false, mode: info.mode || 'video', pk: !!info.pk,
               theme: info.theme || "", cover: info.cover || "singer", hostIdNum: info.hostIdNum || "", hostLevel: info.hostLevel || 1, tag: info.tag || "", roomLevel: info.roomLevel || 1, roomExp: info.roomExp || 0, boosted: info.boosted || false, boostedUntil: info.boostedUntil || 0, roomMode: info.roomMode || "open", speakFree: info.speakFree !== false // v55: Room Level + EXP // v53: room header + info sheet; v57: Boost; v67: Settings (roomMode/speakFree); V115: hostDisplayName
             };
+            syncOwnRoomHost(info); // V124: apne room ki host identity feed se sync
           });
           Object.keys(liveFeed).forEach(function(k){ if (!keep[k]) delete liveFeed[k]; });
           renderHome();
@@ -6595,13 +6633,14 @@
         s.on("live started", function(info){
           if (!info || !info.room) return;
           liveFeed[info.room] = {
-            id: info.room, title: info.title || "Live", host: info.host || "Host", hostDisplayName: info.hostDisplayName || info.host || "Host", hostIdNum: info.hostIdNum || "",
+            id: info.room, title: info.title || "Live", host: info.host || "Host", hostDisplayName: pubName(info.host, info.hostDisplayName, info.hostIdNum), hostIdNum: info.hostIdNum || "",
             cat: info.cat || "Chat", viewers: info.viewers || 0, likes: 0, followers: 0,
             color: "#7a4fd0", img: info.cover || "singer", hostAvatar: info.hostAvatar || "",
             multiGuest: info.multiGuest !== false, mode: info.mode || 'video', pk: !!info.pk,
             theme: info.theme || "", cover: info.cover || "singer", roomLevel: info.roomLevel || 1, roomExp: info.roomExp || 0, boosted: info.boosted || false, boostedUntil: info.boostedUntil || 0, roomMode: info.roomMode || "open", speakFree: info.speakFree !== false // v37: host ka background guest ko bhi dikhe; v55: Room Level + EXP; v57: Boost; v67: Settings (roomMode/speakFree); V115: hostDisplayName, hostIdNum
           };
           renderHome();
+          syncOwnRoomHost(info); // V124: apne room ki host identity feed se sync
           if (room && room.isHost && info.room === myLiveRoomId && !liveConfirmed) { liveConfirmed = true; if (liveConfirmTimer) { clearTimeout(liveConfirmTimer); liveConfirmTimer = null; } toast("Congrats! You're live"); }
           if (room && !room.isHost && currentRoomId === info.room) requestWatch(info.room);
           if (room && currentRoomId === info.room) syncRaiseHandBtn(); // V109: room khula — raise-hand button
@@ -7147,9 +7186,9 @@
       function openRoom(r){
         if (myLiveRoomId && r.id === myLiveRoomId) return; // apna live room — pehle se live hain
         room = {
-          data: r, isHost: false, viewers: r.viewers, likes: r.likes,
+          data: r, isHost: r.host === myName(), viewers: r.viewers, likes: r.likes,
           following: false, gifts: 0, giftValue: 0, elapsed: 0
-        };
+        }; // V124: apna live room Home se kholein to bhi host hi hain — isHost false rehne se header Follow dikhta tha
         roomCamOff = (r.cameraOn === false); // v23: late joiner — camera pehle se off hai to avatar dikhe
         if (r.pk) { // v28: late joiner — PK pehle se chal rahi hai
           pkInfo = { pkId: r.pk.id, roomA: r.pk.roomA, roomB: r.pk.roomB, nameA: r.pk.nameA, nameB: r.pk.nameB, displayNameA: r.pk.displayNameA || r.pk.nameA, displayNameB: r.pk.displayNameB || r.pk.nameB, hostA: "", hostB: "", endsAt: r.pk.endsAt, scoreA: r.pk.scoreA, scoreB: r.pk.scoreB }; // V115: display names (live list se)
@@ -7161,13 +7200,15 @@
         setupRoomUI(r.title, r.host, r.color, r.followers, coverSrc(r.img), r.host + "'s live stream");
         /* v13: asli live mein host ke asli followers + Follow haalat dikhayein. */
         if (r.id && r.id.indexOf("live-") === 0 && currentUser && window.location.protocol !== "file:") {
+          if (!(room && room.isHost)) { var _fb0 = $("followBtn"); if (_fb0) _fb0.style.display = "none"; } // V124: guest — status aane tak Follow chhupayein (ghalat "Follow" phir "Following" flicker na ho)
           fetch("/api/profile?name=" + encodeURIComponent(r.host) + "&viewer=" + encodeURIComponent(myName()))
             .then(function(res){ return res.json(); }).then(function(d){
-              if (!d || !d.ok || !room) return;
+              if (!d || !d.ok || !room) { if (!(room && room.isHost)) { var _fb1 = $("followBtn"); if (_fb1) _fb1.style.display = ""; } return; }
               $("roomHostFollowers").textContent = fmtFull(d.followers) + " followers";
               room.following = !!d.isFollowing;
               syncFollowBtns(); // v65: header + Room Info Follow button dono taaza karein
-            }).catch(function(){});
+              if (!(room && room.isHost)) { var _fb2 = $("followBtn"); if (_fb2) _fb2.style.display = ""; } // V124: status aa gaya — sahi haalat (Follow / Following) ke saath dikhayein
+            }).catch(function(){ if (!(room && room.isHost)) { var _fb3 = $("followBtn"); if (_fb3) _fb3.style.display = ""; } }); // V124: fetch fail ho to bhi button wapas (default "Follow")
         }
         joinChatRoom(r.id);
         requestWatch(r.id);
@@ -7187,7 +7228,7 @@
         setRoomTag((room.data && room.data.tag) || ""); // v56: header mein tag
         var _rihI = $("rihId"); if (_rihI) _rihI.textContent = "ID: " + ((room.isHost && lastProfile && lastProfile.id) ? lastProfile.id : ((room.data && room.data.hostIdNum) || "—")); // V115: numeric ID na mile to "—" — email key kabhi ID row mein na dikhe
         var _ritD = $("ritDpImg"); if (_ritD) _ritD.src = img;
-        var _hostDn = (room.data && room.data.hostDisplayName) || (room.isHost ? myDisplayName() : host); // V115: host ka display name (email key kabhi na dikhe)
+        var _hostDn = pubName(host, (room.data && room.data.hostDisplayName) || (room.isHost ? myDisplayName() : ""), room.data && room.data.hostIdNum); // V115: host ka display name (email key kabhi na dikhe); V124: pubName
         $("roomHostName").textContent = _hostDn;
         $("roomHostFollowers").textContent = followers + " followers";
         var av = $("roomHostAvatar");
@@ -7217,7 +7258,7 @@
         closeModSheet(); // V111: naya room — moderation sheet band + scroll lock wapas
         if (musicOn) stopMusic();
         var fb = $("followBtn");
-        fb.textContent = "Follow"; fb.classList.remove("following"); fb.style.display = (room && room.isHost) ? "none" : ""; // v65 R6: header Follow sirf guest/viewer ko — host ko Boost (⚡) dikhta hai (startLiveBtn bhi chhupata hai, yeh ek hi jagah rule hai)
+        fb.textContent = "Follow"; fb.classList.remove("following"); fb.style.display = (room && (room.isHost || host === myName())) ? "none" : ""; // v65 R6: header Follow sirf guest/viewer ko — host ko Boost (⚡) dikhta hai; V124: host-key match bhi chhupaye (openRoom path)
         var _bolt = $("rihBoostBtn"); if (_bolt) _bolt.style.display = (room && room.isHost) ? "" : "none"; // v65: header ⚡ Boost sirf host ko — guest ko Follow button dikhta hai
         // v8: host apne live ke watchers ko Block kar sakta hai
         watchers = {};
@@ -7309,6 +7350,7 @@
         if (lm && lm.classList.contains("open") && ev.target && !lm.contains(ev.target) && !(ev.target.closest && ev.target.closest("#closeRoomBtn"))) lm.classList.remove("open");
       });
       function syncFollowBtns(){ // v65: header + Room Info Follow button dono ki haalat ek jaisi
+        if (room && room.isHost) { ["followBtn", "ritFollowBtn"].forEach(function(id){ var b = $(id); if (b) b.style.display = "none"; }); return; } // V124: host ko khud ka Follow kabhi nahi
         var on = !!(room && room.following);
         ["followBtn", "ritFollowBtn"].forEach(function(id){
           var b = $(id); if (!b) return;
@@ -7329,7 +7371,7 @@
               room.following = wantFollow;
               syncFollowBtns();
               $("roomHostFollowers").textContent = fmtFull(d.followers) + " followers";
-              toast(wantFollow ? "You're now following " + host : "Unfollowed");
+              toast(wantFollow ? "You're now following " + pubName(host, room.data && room.data.hostDisplayName, room.data && room.data.hostIdNum) : "Unfollowed"); // V124: pubName
               refreshProfile();
             } else toast(d && d.error ? d.error : "Couldn't follow.");
           }).catch(function(){ toast("Couldn't follow — check your connection."); });
@@ -7430,7 +7472,7 @@
             return;
           }
           setCoins(coins - g.cost);
-          showGiftEffect("You", (room.data && room.data.hostDisplayName) || room.data.host, g, g.cost); // V109: demo mode mein bhi wahi effect; V115: display name
+          showGiftEffect("You", pubName(room.data.host, room.data.hostDisplayName, room.data.hostIdNum), g, g.cost); // V109: demo mode mein bhi wahi effect; V115: display name; V124: pubName
           addChat('<span class="who" style="color:#ffd166">You</span> sent ' + g.name, "gift-msg");
           flyHeart(); flyHeart(); flyHeart();
           $("giftTray").classList.remove("open");
@@ -7963,14 +8005,14 @@
           row.className = "watcher-row";
           var av = document.createElement("span");
           av.className = "avatar";
-          setAvatar(av, w.avatar || "", (w.displayName || name || "?").charAt(0)); // V115: display name initial
+          setAvatar(av, w.avatar || "", pubName(name, w.displayName).charAt(0)); // V115: display name initial; V124: pubName
           row.appendChild(av);
           var info = document.createElement("div");
           info.className = "winfo";
           var nr = document.createElement("div");
           nr.className = "wname-row";
           var nm = document.createElement("span");
-          nm.className = "wname"; nm.textContent = w.displayName || name; // V115: display name
+          nm.className = "wname"; nm.textContent = pubName(name, w.displayName); // V115: display name; V124: pubName
           nr.appendChild(nm);
           if (w.level) { var lv = document.createElement("span"); lv.className = "wlevel"; lv.textContent = "Lv. " + w.level; nr.appendChild(lv); }
           var tag = (seat ? " · Guest" : "") + (isRoomAdminName(name) ? " · Admin" : "");
@@ -8011,11 +8053,11 @@
           var row = document.createElement("div");
           row.className = "watcher-row";
           var av = document.createElement("span"); av.className = "avatar";
-          setAvatar(av, seat.avatar || "", (seat.displayName || seat.name || "?").charAt(0)); // V115: display name initial
+          setAvatar(av, seat.avatar || "", pubName(seat.name, seat.displayName, seat.userId).charAt(0)); // V115: display name initial; V124: pubName
           row.appendChild(av);
           var info = document.createElement("div"); info.className = "winfo";
           var nr = document.createElement("div"); nr.className = "wname-row";
-          var nm = document.createElement("span"); nm.className = "wname"; nm.textContent = seat.displayName || seat.name || ""; // V115: display name
+          var nm = document.createElement("span"); nm.className = "wname"; nm.textContent = pubName(seat.name, seat.displayName, seat.userId); // V115: display name; V124: pubName
           nr.appendChild(nm);
           var tg = document.createElement("span"); tg.className = "wtag"; tg.textContent = "Seat " + seat.seat;
           nr.appendChild(tg);
@@ -8118,7 +8160,7 @@
           row.appendChild(av);
           var info = document.createElement("div"); info.className = "winfo";
           var nr = document.createElement("div"); nr.className = "wname-row";
-          var nm = document.createElement("span"); nm.className = "wname"; nm.textContent = (i + 1) + ". " + (g.displayName || g.name || ""); // V115: display name
+          var nm = document.createElement("span"); nm.className = "wname"; nm.textContent = (i + 1) + ". " + pubName(g.name, g.displayName); // V115: display name; V124: pubName
           nr.appendChild(nm);
           var tg = document.createElement("span"); tg.className = "wtag"; tg.textContent = (g.count || 0) + ((g.count || 0) === 1 ? " gift" : " gifts");
           nr.appendChild(tg);
@@ -8143,7 +8185,7 @@
         var s = connectSocket();
         if (!s) return;
         s.emit("seat invite", { room: currentRoomId, toId: watcherId, seat: idx + 1, fromName: myName() });
-        toast("Invite sent to " + (displayName || name) + " (seat " + (idx + 1) + ")."); // V115: display name
+        toast("Invite sent to " + pubName(name, displayName) + " (seat " + (idx + 1) + ")."); // V115: display name; V124: pubName
       }
       /* ============ Room info header + sheet (v53: Bigo jaisa room DP + title + ID) ============ */
       function roomInfoData(){
@@ -8180,8 +8222,8 @@
       }
       function shareRoom(){ // v65: is live ko share karein — Web Share ho to woh, warna link copy karein
         if (!room || !room.data) return;
-        var title = (room.data.title || "Live") + " — " + (room.data.host || "Host");
-        var text = "Watch " + (room.data.host || "Host") + " live on Chai Live: " + title;
+        var title = (room.data.title || "Live") + " — " + pubName(room.data.host, room.data.hostDisplayName, room.data.hostIdNum); // V124: share text mein email kabhi na dikhe
+        var text = "Watch " + pubName(room.data.host, room.data.hostDisplayName, room.data.hostIdNum) + " live on Chai Live: " + title; // V124: pubName
         var url = window.location.href;
         if (navigator.share) {
           navigator.share({ title: "Chai Live — " + title, text: text, url: url }).catch(function(){});
@@ -8471,7 +8513,7 @@
             names.forEach(function(n){
               var row = document.createElement("div");
               row.className = "follow-row";
-              row.textContent = dnMap[n.toLowerCase()] || n; // V115: display name
+              row.textContent = pubName(n, dnMap[n.toLowerCase()]); // V115: display name; V124: pubName
               row.addEventListener("click", function(){ $("followSheet").classList.remove("open"); openUserMenu(n, dnMap[n.toLowerCase()] || n); });
               list.appendChild(row);
             });
@@ -11758,8 +11800,8 @@
         if (!currentUser) { toast("Log in first to block or report."); return; }
         if (name === myName()) { toast("This is you."); return; }
         userMenuTarget = name;
-        $("userMenuName").textContent = displayName || name; // V115: display name
-        $("userReportName").textContent = displayName || name; // V115: display name
+        $("userMenuName").textContent = pubName(name, displayName); // V115: display name; V124: pubName
+        $("userReportName").textContent = pubName(name, displayName); // V115: display name; V124: pubName
         $("reportText").value = "";
         $("userMenuView").style.display = "";
         $("userReportView").style.display = "none";
@@ -11818,7 +11860,7 @@
             if (d && d.ok) {
               userMenuFollowing = wantFollow;
               $("userFollowBtn").textContent = wantFollow ? "Following" : "Follow";
-              toast(wantFollow ? "You're now following " + t : "Unfollowed");
+              toast(wantFollow ? "You're now following " + pubName(t, ($("userMenuName") || {}).textContent || "") : "Unfollowed"); // V124: pubName
               refreshProfile();
             } else toast(d && d.error ? d.error : "Couldn't follow.");
           }).catch(function(){ toast("Couldn't follow — check your connection."); });
@@ -11907,14 +11949,14 @@
           row.className = "watcher-row";
           var av = document.createElement("span");
           av.className = "avatar";
-          setAvatar(av, w.avatar || "", (w.displayName || name || "?").charAt(0)); // V115: display name initial
+          setAvatar(av, w.avatar || "", pubName(name, w.displayName).charAt(0)); // V115: display name initial; V124: pubName
           row.appendChild(av);
           var info = document.createElement("div");
           info.className = "winfo";
           var nr = document.createElement("div");
           nr.className = "wname-row";
           var nm = document.createElement("span");
-          nm.className = "wname"; nm.textContent = w.displayName || name; // V115: display name
+          nm.className = "wname"; nm.textContent = pubName(name, w.displayName); // V115: display name; V124: pubName
           nr.appendChild(nm);
           if (w.level) { var lv = document.createElement("span"); lv.className = "wlevel"; lv.textContent = "Lv. " + w.level; nr.appendChild(lv); }
           var tag = (seat ? " · Guest" : "") + (isRoomAdminName(name) ? " · Admin" : "");
@@ -11995,12 +12037,15 @@
         var viewerIsAdmin = isRoomAdminName(myName());
         var targetIsHost = !!t.isHost;
         var targetIsAdmin = !!t.isAdmin;
+        var _pp = $("profilePop"); // V124: role ke hisaab se card ki shakal — own/guest = centered compact modal; guest→host = bottom sheet (50dvh)
+        if (_pp) { _pp.classList.remove("v124-mode-own", "v124-mode-guest", "v124-mode-host"); _pp.classList.add((targetIsHost && !viewerIsHost) ? "v124-mode-host" : (t.isSelf ? "v124-mode-own" : "v124-mode-guest")); }
+        var _mr0 = $("ppMicRow"); if (_mr0) _mr0.style.display = "none"; // V124: mic row sirf host ki apni profile mein dikhe
         var seatObj = (t.seat && roomSeats) ? (roomSeats.filter(function(x){ return x && x.seat === t.seat; })[0] || null) : null;
         var av = $("ppAvatar");
         if (t.avatar) av.innerHTML = '<img src="' + t.avatar + '" alt="" />';
-        else { av.innerHTML = ""; av.textContent = (t.displayName || t.name || "?").charAt(0); } // V115: display name initial
+        else { av.innerHTML = ""; av.textContent = pubName(t.name, t.displayName).charAt(0); } // V115: display name initial; V124: pubName
         av.classList.remove("v114-vip");
-        $("ppName").textContent = t.displayName || t.name || ""; // V115: display name (email key kabhi na dikhe)
+        $("ppName").textContent = pubName(t.name, t.displayName); // V115: display name (email key kabhi na dikhe); V124: pubName
         $("ppBadges").innerHTML = "";
         $("ppTag").textContent = t.isSelf ? "You" : (t.isHost ? "Host" : (t.isAdmin ? "Admin" : (t.seat ? "Guest · Seat " + t.seat : "Viewer")));
         $("ppInfo").textContent = "ID: —";
@@ -12113,7 +12158,7 @@
             var wantFollow = !(profileData && profileData.isFollowing);
             fetch(wantFollow ? "/api/follow" : "/api/unfollow", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), to: t.name }) })
               .then(function(r){ return r.json(); }).then(function(dd){
-                if (dd && dd.ok) { toast(wantFollow ? ("Following " + t.name) : ("Unfollowed " + t.name)); if (profileData) profileData.isFollowing = wantFollow; v114RenderCard(); }
+                if (dd && dd.ok) { toast(wantFollow ? ("Following " + pubName(t.name, t.displayName)) : ("Unfollowed " + pubName(t.name, t.displayName))); if (profileData) profileData.isFollowing = wantFollow; v114RenderCard(); }
                 else toast(dd && dd.error ? dd.error : "Couldn't update follow.");
               }).catch(function(){ toast("Couldn't update follow — check connection."); });
           });
@@ -12142,15 +12187,18 @@
           box.appendChild(b);
         }
         var hasActions = false;
-        if (t.isSelf && room && room.isHost) { // host apni profile — mic on/off seedha dikhe
-          hasActions = true;
-          box.style.display = "";
+        if (t.isSelf && room && room.isHost) { // V124: host apni profile — mic control in-flow pill row (ppMicRow) mein; #ppButtons ka absolute overlay (top:3rem) profile info ke upar tairta tha
+          var _mr = $("ppMicRow");
+          if (_mr) {
+            _mr.style.display = "";
+            var _mb = $("ppMicBtn");
+            if (_mb) {
+              var _syncMicBtn = function(){ _mb.textContent = hostMicMuted ? "🔇 Mic Off" : "🎤 Mic On"; _mb.classList.toggle("off", hostMicMuted); };
+              _syncMicBtn();
+              _mb.onclick = function(){ toggleHostMic(); _syncMicBtn(); toast(hostMicMuted ? "Your mic is off." : "Your mic is on."); }; // V124: card khula rehta hai — state seedha dikhe
+            }
+          }
           manageBtn.style.display = "none";
-          addBtn(hostMicMuted ? "Mic On" : "Mic Off", "", function(){
-            toggleHostMic();
-            closeUserProfile();
-            toast(hostMicMuted ? "Your mic is off." : "Your mic is on.");
-          });
         } else if (t.isSelf) { // apni profile (viewer) — koi action nahi
           manageBtn.style.display = "none";
         } else if (room && (room.isHost || isRoomAdminName(myName()))) { // host ya admin — manage kare (v108: admin mute bhi kar sakta hai; admin doosre admin par kuch nahi)
@@ -12175,7 +12223,7 @@
           addBtn("Kick Out", "", function(){ // V116: brief ka naam "Kick Out" (pehle "Kick") — wahi emit, wahi kaam
             if (t.guestId && socket && currentRoomId) socket.emit("guest kick", { room: currentRoomId, guestId: t.guestId });
             else if (socket && currentRoomId) socket.emit("kick viewer", { room: currentRoomId, target: t.name });
-            closeUserProfile(); toast("Kicked " + t.name);
+            closeUserProfile(); toast("Kicked " + pubName(t.name, t.displayName)); // V124: pubName
           });
           if (room.isHost) { // Block + Admin + Invite sirf host kar sakta hai (server bhi deny karta hai)
             if (!t.seat && t.watcherId) { // V114: khaali seat ki daawat — viewer tray se (seat par baithe guest ko daawat nahi)
@@ -12186,7 +12234,7 @@
             }
             addBtn("Block", "danger", function(){
               if (socket && myLiveRoomId) socket.emit("block user", { room: myLiveRoomId, target: t.name });
-              closeUserProfile(); toast("Blocked " + t.name);
+              closeUserProfile(); toast("Blocked " + pubName(t.name, t.displayName)); // V124: pubName
             });
             addBtn(t.isAdmin ? "Remove Admin" : "Make Admin", "gold", function(){
               if (socket && myLiveRoomId) socket.emit(t.isAdmin ? "remove admin" : "make admin", { room: myLiveRoomId, target: t.name });
@@ -12210,7 +12258,7 @@
         }
         $("profilePop").classList.add("open");
       }
-      function closeUserProfile(){ $("profilePop").classList.remove("open"); ppTarget = null; }
+      function closeUserProfile(){ var _pp2 = $("profilePop"); if (_pp2) { _pp2.classList.remove("open"); _pp2.classList.remove("v124-mode-own", "v124-mode-guest", "v124-mode-host"); } ppTarget = null; } // V124: mode classes bhi saaf
       // Blocked users screen
       function openBlocked(){
         var list = $("blockedList");
@@ -12251,7 +12299,7 @@
             var row = document.createElement("div");
             row.className = "list-row";
             var when = rep.time ? new Date(rep.time).toLocaleString("en-GB") : "";
-            var txt = esc(rep.by) + " → " + esc(rep.target) + " · " + esc(rep.reason);
+            var txt = esc(pubName(rep.by, rep.byDisplayName)) + " → " + esc(pubName(rep.target, rep.targetDisplayName)) + " · " + esc(rep.reason); // V124: pubName — report list mein email kabhi na dikhe
             if (rep.text) txt += "<br><small>" + esc(rep.text) + "</small>";
             if (rep.room) txt += "<br><small>Room: " + esc(rep.room) + "</small>";
             txt += "<br><small>" + esc(when) + "</small>";
