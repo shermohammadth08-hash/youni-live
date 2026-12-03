@@ -269,6 +269,15 @@ function normalizeUser(u, users) {
   if (typeof u.soundOn !== "boolean") { u.soundOn = true; changed = true; } // v73: sound setting
   return changed ? u : null;
 }
+// V127 PROPOSED progression economics — Owner approval ke liye; final numbers abhi tay nahi.
+// Pehle se tay shuda: User Level 100 XP = 1 level (v14), Room Level 100 EXP = 1 level (v55) — yahi numbers yahan darj hain, naye nahi.
+// Gift XP rate (sender ko): floor(cost / 10), kam se kam 1 — pehle yahi rate RECEIVER ko milta tha (galat attribution); V127 mein sirf lene wala badla hai, rate nahi.
+var PROGRESSION_CONFIG = {
+  version: "v127-proposed",
+  userLevel: { xpPerLevel: 100, giftXpPerCoins: 10, giftXpMin: 1, maxLevel: 100 },
+  roomLevel: { expPerLevel: 100, joinExp: 10, chatExp: 5, likeExp: 1, perMinuteExp: 2 } // pehle jaisa (v55)
+};
+function giftSenderXp(cost){ return Math.max(PROGRESSION_CONFIG.userLevel.giftXpMin, Math.floor((cost || 0) / PROGRESSION_CONFIG.userLevel.giftXpPerCoins)); }
 // v14: Level — har 100 XP par ek level, Level 1 se shuru, zyada se zyada 100.
 function levelFor(xp) { return Math.min(100, Math.floor((xp || 0) / 100) + 1); }
 function findUserKey(users, name) {
@@ -380,19 +389,36 @@ function logModeration(action, by, target, targetType, reason, details){
 // VIP plans vip-plans.json mein; membership user record mein u.vip = {planId, planName, since, expiresAt, grantedBy}.
 // VIP SIRF admin grant karta hai — koi real-money purchase / payment gateway nahi hai (user ke paas bank card nahi).
 const VIP_PLANS_FILE = path.join(DATA_DIR, "vip-plans.json");
+// V127: VIP 1-5 + SVIP 1-3 (PROPOSED tiers — Owner approval ke liye; price/duration/benefits final nahi).
+// Legacy Silver/Gold (V94) waise ke waise rehte hain — maujooda VIP members ka record nahi badalta.
+// Naye tiers: enabled:false + proposed:true — grant tab tak NAHI ho sakta jab tak Owner activate na kare
+// (handleAdminVipGrant plan.enabled check karta hai + VIP_ACTIVATION_ENABLED gate). Koi purchase flow nahi.
+var VIP_ACTIVATION_ENABLED = false; // V127: VIP/SVIP tiers GATED OFF — Owner approval ke baad hi enable hoga
 function seedVipPlans(){ return [
-  { id: "vip-silver", name: "VIP Silver", priceCoins: 5000, durationDays: 30, benefits: ["Silver VIP badge", "Priority in live rooms", "Exclusive profile frame"], badge: "🥈", enabled: true },
-  { id: "vip-gold", name: "VIP Gold", priceCoins: 15000, durationDays: 90, benefits: ["Gold VIP badge", "Priority in live rooms", "Exclusive profile frame", "Double daily reward", "Special gift effects"], badge: "👑", enabled: true }
+  { id: "vip-silver", name: "VIP Silver", priceCoins: 5000, durationDays: 30, benefits: ["Silver VIP badge", "Priority in live rooms", "Exclusive profile frame"], badge: "🥈", badgeClass: "vip-legacy", kind: "vip", tier: 0, enabled: true },
+  { id: "vip-gold", name: "VIP Gold", priceCoins: 15000, durationDays: 90, benefits: ["Gold VIP badge", "Priority in live rooms", "Exclusive profile frame", "Double daily reward", "Special gift effects"], badge: "👑", badgeClass: "vip-legacy", kind: "vip", tier: 0, enabled: true },
+  { id: "vip-1", name: "VIP 1", priceCoins: 2000, durationDays: 30, benefits: ["Bronze VIP badge", "Priority in live rooms"], badge: "🥉", badgeClass: "vip-1", kind: "vip", tier: 1, enabled: false, proposed: true },
+  { id: "vip-2", name: "VIP 2", priceCoins: 5000, durationDays: 30, benefits: ["Silver VIP badge", "Priority in live rooms", "Exclusive profile frame"], badge: "🥈", badgeClass: "vip-2", kind: "vip", tier: 2, enabled: false, proposed: true },
+  { id: "vip-3", name: "VIP 3", priceCoins: 10000, durationDays: 60, benefits: ["Gold VIP badge", "Priority in live rooms", "Exclusive profile frame", "Double daily reward"], badge: "🥇", badgeClass: "vip-3", kind: "vip", tier: 3, enabled: false, proposed: true },
+  { id: "vip-4", name: "VIP 4", priceCoins: 20000, durationDays: 90, benefits: ["Diamond VIP badge", "Priority in live rooms", "Exclusive profile frame", "Double daily reward", "Special gift effects"], badge: "💎", badgeClass: "vip-4", kind: "vip", tier: 4, enabled: false, proposed: true },
+  { id: "vip-5", name: "VIP 5", priceCoins: 50000, durationDays: 180, benefits: ["Crown VIP badge", "Top priority in live rooms", "Exclusive profile frame", "Double daily reward", "Special gift effects", "VIP-only gifts"], badge: "👑", badgeClass: "vip-5", kind: "vip", tier: 5, enabled: false, proposed: true },
+  { id: "svip-1", name: "SVIP 1", priceCoins: 80000, durationDays: 180, benefits: ["SVIP star badge", "Top priority in live rooms", "Exclusive SVIP frame", "Double daily reward", "Special gift effects", "VIP-only gifts"], badge: "🌟", badgeClass: "svip-1", kind: "svip", tier: 1, enabled: false, proposed: true },
+  { id: "svip-2", name: "SVIP 2", priceCoins: 150000, durationDays: 365, benefits: ["SVIP trident badge", "Top priority in live rooms", "Exclusive SVIP frame", "Triple daily reward", "Special gift effects", "VIP-only gifts", "SVIP entry effect"], badge: "🔱", badgeClass: "svip-2", kind: "svip", tier: 2, enabled: false, proposed: true },
+  { id: "svip-3", name: "SVIP 3", priceCoins: 300000, durationDays: 365, benefits: ["SVIP dragon badge", "Top priority in live rooms", "Exclusive SVIP frame", "Triple daily reward", "Special gift effects", "VIP-only gifts", "SVIP entry effect", "Host spotlight"], badge: "🐉", badgeClass: "svip-3", kind: "svip", tier: 3, enabled: false, proposed: true }
 ]; }
 function loadVipPlans(){ try { const p = JSON.parse(fs.readFileSync(VIP_PLANS_FILE, "utf8")); if (Array.isArray(p)) return p; } catch (e) {} return seedVipPlans(); }
 function saveVipPlans(list){ try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(VIP_PLANS_FILE, JSON.stringify(list, null, 2)); return true; } catch (e) { console.error("vip-plans.json save nahi hua:", e.message); return false; } }
 let vipPlansCache = loadVipPlans();
 if (!fs.existsSync(VIP_PLANS_FILE)) saveVipPlans(vipPlansCache); // pehli dafa file bana dein taake backup mein aaye
+// V127 migration: purani vip-plans.json (sirf Silver/Gold) mein naye tiers shamil karein — maujooda plans ko chhedein nahi.
+(function mergeVipTiers(){ var changed = false; seedVipPlans().forEach(function(sp){ var has = vipPlansCache.some(function(p){ return p && String(p.id) === String(sp.id); }); if (!has) { vipPlansCache.push(sp); changed = true; } }); if (changed) saveVipPlans(vipPlansCache); })();
 function vipStatus(u){ // V94: active = expiresAt future mein; expired = record rehta hai (history), koi benefit nahi
   if (!u || !u.vip || typeof u.vip !== "object") return { status: "none", planId: "", planName: "", since: "", expiresAt: "" };
   const exp = new Date(u.vip.expiresAt || "").getTime();
   const active = Number.isFinite(exp) && Date.now() < exp;
-  return { status: active ? "active" : "expired", planId: u.vip.planId || "", planName: u.vip.planName || "", since: u.vip.since || "", expiresAt: u.vip.expiresAt || "" };
+  const plan = (typeof vipPlansCache !== "undefined" && Array.isArray(vipPlansCache)) ? vipPlansCache.find(function(p){ return p && String(p.id) === String(u.vip.planId || ""); }) : null; // V127: tier badge info
+  return { status: active ? "active" : "expired", planId: u.vip.planId || "", planName: u.vip.planName || "", since: u.vip.since || "", expiresAt: u.vip.expiresAt || "",
+    badge: plan ? (plan.badge || "👑") : "👑", badgeClass: plan ? (plan.badgeClass || "vip") : "vip", kind: plan ? (plan.kind || "vip") : "vip", tier: plan ? (plan.tier || 0) : 0 };
 }
 
 
@@ -3252,6 +3278,7 @@ function handleAdminVipGrant(req, data, res){
   const plan = vipPlansCache.find(function(p){ return p && String(p.id).toLowerCase() === planId; });
   if (!plan) return sendJSON(res, 400, { ok: false, error: "VIP plan not found." });
   if (!plan.enabled) return sendJSON(res, 400, { ok: false, error: "This VIP plan is disabled." });
+  if (plan.proposed && !VIP_ACTIVATION_ENABLED) return sendJSON(res, 403, { ok: false, error: "This VIP/SVIP tier is not activated yet — Owner approval is required first." }); // V127: naye tiers GATED OFF
   const users = loadUsers();
   const key = findUserByEmailOrName(users, target);
   if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name or email." });
@@ -3731,7 +3758,7 @@ function handleGift(data, res) {
   const idemKey = typeof data.idempotencyKey === "string" ? data.idempotencyKey.trim().slice(0, 80) : "";
   if (idemKey) {
     const dup = txCache.find(function(t){ return t && t.key === idemKey && t.type === "gift_sent" && t.user && t.user.toLowerCase() === fromKey.toLowerCase() && t.to === toKey && t.gift === gift; });
-    if (dup) return sendJSON(res, 200, { ok: true, coins: users[fromKey].coins, gift: gift, cost: cost, deduped: true });
+    if (dup) return sendJSON(res, 200, { ok: true, coins: users[fromKey].coins, gift: gift, cost: cost, deduped: true, xp: users[fromKey].xp || 0, level: levelFor(users[fromKey].xp || 0), levelUp: null });
   }
   if (users[fromKey].coins < cost) {
     return sendJSON(res, 400, { ok: false, error: "Not enough coins — get 500 free coins daily from Profile.", coins: users[fromKey].coins });
@@ -3742,8 +3769,13 @@ function handleGift(data, res) {
   users[fromKey].coins -= cost;
   users[toKey].beans += cost;
   users[toKey].giftsReceived += 1;
-  users[toKey].xp = (users[toKey].xp || 0) + Math.max(1, Math.floor(cost / 10)); // v14: gift milna = XP
-  users[fromKey].xp = (users[fromKey].xp || 0) + 1; // v14: gift bhejna = +1 XP
+  // V127: SENDER ki personal level progress — gift bhejne wale ko gift value ke hisaab se XP;
+  // receiver ki PERSONAL level gift se nahi badhti (us ka faida beans + giftsReceived hai).
+  const senderXpBefore = users[fromKey].xp || 0;
+  const senderLevelBefore = levelFor(senderXpBefore);
+  users[fromKey].xp = senderXpBefore + giftSenderXp(cost);
+  const senderLevelAfter = levelFor(users[fromKey].xp);
+  const senderLevelUp = senderLevelAfter > senderLevelBefore ? { from: senderLevelBefore, to: senderLevelAfter } : null;
   if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Gift could not be saved — please try again." });
   logTx(fromKey, "gift_sent", -cost, "Gift " + gift + " to " + toKey, { prevBalance: prevGiftFrom, newBalance: users[fromKey].coins, key: idemKey, to: toKey, gift: gift }); // v73: wallet activity; V94: prev/new; V103: idempotency key + to/gift
   logTx(toKey, "gift_received", cost, "Gift " + gift + " from " + fromKey + " (+" + cost + " beans)", { prevBalance: prevGiftTo, newBalance: users[toKey].coins, prevBeans: prevBeansTo, newBeans: users[toKey].beans }); // V100: receiver ke coins nahi badalte — beans badalte hain, wahi log hon
@@ -3752,7 +3784,7 @@ function handleGift(data, res) {
   giftLogCache.push({ from: from, to: to, gift: gift, cost: cost, time: Date.now() }); // v66: gift history — Gifts sent tab
   if (giftLogCache.length > 5000) giftLogCache.splice(0, giftLogCache.length - 5000);
   saveGiftLog(giftLogCache);
-  sendJSON(res, 200, { ok: true, coins: users[fromKey].coins, gift: gift, cost: cost });
+  sendJSON(res, 200, { ok: true, coins: users[fromKey].coins, gift: gift, cost: cost, xp: users[fromKey].xp, level: senderLevelAfter, xpToNext: senderLevelAfter >= 100 ? 0 : 100 - (users[fromKey].xp % 100), levelUp: senderLevelUp }); // V127: sender XP/level + level-up flag
 }
 
 // v13: Profile — number ID, asli followers/following, location (sirf jab on ho).

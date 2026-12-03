@@ -779,6 +779,7 @@
       .pk-fill { height: 100%; background: #ec4899; border-radius: 99px; width: 50%; transition: width .5s; }
       #pkInvite, #pkResult, #seatInvite { display: none; position: absolute; left: 50%; top: 38%; transform: translate(-50%,-50%); z-index: 50; background: rgba(10,10,16,.94); border: 1px solid rgba(255,255,255,.2); border-radius: 16px; padding: 1.2rem; text-align: center; width: 78%; }
       #pkInvite.show, #pkResult.show, #seatInvite.show { display: block; }
+      #pkResult { z-index: 15; } /* V127: result dialog neeche — 9-item side menu (Speaker) ne PK row ko upar dhakel diya (y=272) jahan z-50 dialog usay dhak leta tha aur host PK tray/history nahi khol sakta tha (probe 3934: atSideMenuPk=pkResult; V126 mein PK row y=332 dialog se neeche thi). Dialog sirf 15s ka informational banner hai (Rematch/Close buttons); z-15 room content se upar lekin bottom controls (z-20), trays (z-30) aur menu (z-60) se neeche rehta hai — menu khulte hi PK row dikhti + clickable hoti hai. Invite dialogs (#pkInvite/#seatInvite) z-50 par hi rehte hain. */
       .pk-row-item { display: flex; align-items: center; gap: .6rem; padding: .5rem 0; border-bottom: 1px solid rgba(255,255,255,.1); }
       .pk-row-item .avatar { width: 34px; height: 34px; font-size: .9rem; }
       .room-view .room-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: none; background: #000; } /* v72: contain — camera ka poora frame dikhe, zoom/crop na ho (cover se 9:16 video 9:20 screen par 2.5x zoom ho jata tha, sar poori screen bhar jata tha); simple camera jaisa */
@@ -2784,6 +2785,60 @@
         .rp-icon-btn { width: 1.8rem; height: 1.8rem; font-size: .9rem; }
         .rp-head { gap: .2rem; }
       }
+      /* ================= V127 PHASE 1: MIC & CAMERA PANEL FIT ================= */
+      /* ROOT CAUSE (probe 3891, V126): .tm-card bottom sheet viewport ke bilkul neeche chipka hota tha
+         (card bottom = vh, Camera row sirf 16px upar) — mobile browser ki bottom navigation bar us
+         aakhri ~16-48px ko dhak leti hai, is liye Camera row nazar nahi aati thi; card par na
+         max-height thi, na internal scroll, na safe-area. Fix: card ko neeche se uthayein (24px +
+         safe-area), 80dvh cap + andar scroll, poori radius (ab flush nahi hai). */
+      .tile-menu .tm-card { max-height: 80dvh; overflow-y: auto; overscroll-behavior: contain; border-radius: 20px; margin: 0 .6rem calc(1.5rem + env(safe-area-inset-bottom, 0px)); padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+      /* ================= V127 PHASE 2/3: CAMERA FILTERS + FLIP ================= */
+      /* Filter panel — .gift-tray (V126 compact system) ke andar; chips mein chhota preview swatch. */
+      .filter-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; margin: .6rem 0; }
+      .filter-chip { border: 1.5px solid #ffffff22; background: #17142a; border-radius: 12px; padding: .45rem .2rem .35rem; color: #fff; font-size: .72rem; text-align: center; cursor: pointer; }
+      .filter-chip .fsw { display: block; height: 34px; border-radius: 8px; margin-bottom: .3rem; }
+      .filter-chip.sel { border-color: #f5b301; box-shadow: 0 0 0 1px #f5b30166; background: #2a2144; }
+      .filter-chip .fsw.natural { background: linear-gradient(135deg, #7a4fd0, #1c1a2e); }
+      .filter-chip .fsw.warm { background: linear-gradient(135deg, #ffb347, #d35400); }
+      .filter-chip .fsw.cool { background: linear-gradient(135deg, #6ec6ff, #1a237e); }
+      .filter-chip .fsw.soft { background: linear-gradient(135deg, #ffd6e0, #b39ddb); }
+      .filter-chip .fsw.bright { background: linear-gradient(135deg, #fff9c4, #ffeb3b); }
+      .filter-chip .fsw.classic { background: linear-gradient(135deg, #d7ccc8, #8d6e63); }
+      .filter-chip .fsw.cinematic { background: linear-gradient(135deg, #263238, #b71c1c); }
+      .filter-chip .fsw.bw { background: linear-gradient(135deg, #eeeeee, #424242); }
+      .filter-actions { display: flex; gap: .6rem; margin-top: .5rem; }
+      .filter-actions .v98-btn { flex: 1; }
+      .filter-note { font-size: .78rem; color: #b8b3d6; margin: .4rem 0 0; }
+      .filter-switching { opacity: .55; pointer-events: none; }
+
+      /* ================= V127 PHASE 4: LOCAL SPEAKER ================= */
+      /* Speaker sheet — .gift-tray (V126 compact system); device rows radio-style. */
+      .spk-row { display: flex; align-items: center; gap: .6rem; width: 100%; text-align: left; background: #17142a; border: 1.5px solid #ffffff22; color: #fff; border-radius: 12px; padding: .6rem .7rem; margin-top: .45rem; font-size: .85rem; cursor: pointer; }
+      .spk-row.sel { border-color: #f5b301; background: #2a2144; }
+      .spk-row .dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #b8b3d6; flex-shrink: 0; }
+      .spk-row.sel .dot { border-color: #f5b301; background: #f5b301; }
+
+      /* ================= V127 PHASE 6: VIP/SVIP TIER BADGES ================= */
+      /* VIP 1-5: bronze -> silver -> gold -> diamond -> crown (progressively premium).
+         SVIP 1-3: alag pehchan — violet/magenta exclusive gradients + border (gold se mukhtalif). */
+      .v114-badge.vip-1 { background: linear-gradient(90deg,#8d5a2b,#cd7f32); color: #fff; }
+      .v114-badge.vip-2 { background: linear-gradient(90deg,#9e9e9e,#e0e0e0); color: #222; }
+      .v114-badge.vip-3 { background: linear-gradient(90deg,#b8860b,#ffd700); color: #241a00; }
+      .v114-badge.vip-4 { background: linear-gradient(90deg,#4fc3f7,#e1f5fe); color: #083344; }
+      .v114-badge.vip-5 { background: linear-gradient(90deg,#7a5c00,#ffd700,#fff176); color: #241a00; box-shadow: 0 0 8px #ffd70088; }
+      .v114-badge.svip-1 { background: linear-gradient(90deg,#7c5cff,#b388ff); color: #fff; border: 1px solid #d1c4ff; }
+      .v114-badge.svip-2 { background: linear-gradient(90deg,#6a1b9a,#ab47bc,#e1bee7); color: #fff; border: 1px solid #e1bee7; }
+      .v114-badge.svip-3 { background: linear-gradient(90deg,#4a148c,#7b1fa2,#ff4081); color: #fff; border: 1px solid #ff80ab; box-shadow: 0 0 10px #ff408188; }
+      .v114-badge.vip-legacy { background: linear-gradient(90deg,#ffd700,#ffb700); color: #241a00; }
+      .pf-vip-badge.vip-1 { background: linear-gradient(90deg,#8d5a2b,#cd7f32); }
+      .pf-vip-badge.vip-2 { background: linear-gradient(90deg,#9e9e9e,#e0e0e0); color: #222; }
+      .pf-vip-badge.vip-3 { background: linear-gradient(90deg,#b8860b,#ffd700); color: #241a00; }
+      .pf-vip-badge.vip-4 { background: linear-gradient(90deg,#4fc3f7,#e1f5fe); color: #083344; }
+      .pf-vip-badge.vip-5 { background: linear-gradient(90deg,#7a5c00,#ffd700,#fff176); color: #241a00; }
+      .pf-vip-badge.svip-1 { background: linear-gradient(90deg,#7c5cff,#b388ff); }
+      .pf-vip-badge.svip-2 { background: linear-gradient(90deg,#6a1b9a,#ab47bc); }
+      .pf-vip-badge.svip-3 { background: linear-gradient(90deg,#4a148c,#7b1fa2,#ff4081); }
+      .pf-vip-badge.vip-legacy { background: linear-gradient(90deg,#ffd700,#ffb700); color: #241a00; }
 
     </style>
   </head>
@@ -4187,6 +4242,9 @@
           <button type="button" id="sideMenuGuests"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">👥</span><span>Guest Management</span></button>
           <button type="button" id="sideMenuMod"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">🛡️</span><span>Room Moderation</span></button>
           <button type="button" id="sideMenuCam"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">📷</span><span id="sideMenuCamTxt">Camera Off</span></button>
+          <button type="button" id="sideMenuFilters" style="display:none"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">🎨</span><span>Camera Filters</span></button>
+          <button type="button" id="sideMenuFlip" style="display:none"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">🔄</span><span id="sideMenuFlipTxt">Flip Camera</span></button>
+          <button type="button" id="sideMenuSpeaker" style="display:none"><span style="width:1.3rem;text-align:center;font-size:1.15rem;flex-shrink:0">🔊</span><span>Speaker Output</span></button>
           </div>
           </div>
           <div class="room-actions" id="viewerActions">
@@ -4477,6 +4535,33 @@
           </div>
         </div>
 
+        <!-- V127: Camera Filters (HOST ONLY, Video Room) — chip tap = local preview, Apply = outgoing stream -->
+        <div class="gift-tray" id="filterTray">
+          <button class="tray-x" id="filterTrayX" type="button" aria-label="Close">✕</button>
+          <h3>🎨 Camera Filters</h3>
+          <p class="bal-line">Tap a filter to preview it on your camera, then Apply — viewers will see the applied filter. Profile picture never changes.</p>
+          <div class="v111-tray-body">
+            <div class="filter-grid" id="filterGrid"></div>
+            <div class="filter-actions">
+              <button class="v98-btn" id="filterApplyBtn" type="button">Apply Filter</button>
+              <button class="v98-btn" id="filterResetBtn" type="button">Reset / Original</button>
+            </div>
+            <p class="filter-note" id="filterStatus">Current: Natural (original camera).</p>
+          </div>
+        </div>
+
+        <!-- V127: Local Speaker — sirf APNI device (host/guest dono), kabhi room-wide nahi -->
+        <div class="gift-tray" id="speakerSheet">
+          <button class="tray-x" id="speakerSheetX" type="button" aria-label="Close">✕</button>
+          <h3>🔊 Speaker</h3>
+          <p class="bal-line">Only YOUR device — other people in the room are not affected.</p>
+          <div class="v111-tray-body">
+            <button class="v98-btn" id="speakerToggleBtn" type="button" style="width:100%">Speaker: On</button>
+            <div id="speakerSinkList"></div>
+            <p class="filter-note" id="speakerSinkNote"></p>
+          </div>
+        </div>
+
         <!-- V118: Chai Live Audio Mixer — apni premium pehchan (gold/purple); har slider asli source se wired -->
         <div class="gift-tray" id="mixerSheet">
           <button class="tray-x" id="mixerSheetX" type="button" aria-label="Close">✕</button>
@@ -4613,6 +4698,10 @@
             <div class="tm-head"><span id="tileMenuTitle">My Mic &amp; Camera</span><button id="tileMenuClose" type="button" aria-label="Close">✕</button></div>
             <button id="tileMenuMic" type="button" class="tm-row"><span aria-hidden="true">🎤</span><span class="tm-label">Mic</span><span class="tm-state" id="tileMenuMicState">On</span></button>
             <button id="tileMenuCam" type="button" class="tm-row"><span aria-hidden="true">📷</span><span class="tm-label">Camera</span><span class="tm-state" id="tileMenuCamState">On</span></button>
+            <button id="tileMenuFilters" type="button" class="tm-row" style="display:none"><span aria-hidden="true">🎨</span><span class="tm-label">Filters</span><span class="tm-state" id="tileMenuFilterState">Natural</span></button>
+            <button id="tileMenuFlip" type="button" class="tm-row" style="display:none"><span aria-hidden="true">🔄</span><span class="tm-label">Flip Camera</span><span class="tm-state" id="tileMenuFlipState">Front</span></button>
+            <button id="tileMenuSpeaker" type="button" class="tm-row"><span aria-hidden="true">🔊</span><span class="tm-label">Speaker</span><span class="tm-state" id="tileMenuSpeakerState">On</span></button>
+            <button id="tileMenuSpeakerOut" type="button" class="tm-row"><span aria-hidden="true">🎧</span><span class="tm-label">Speaker Output</span><span class="tm-state" id="tileMenuSpeakerOutState">Default</span></button>
           </div>
         </div>
 
@@ -4911,7 +5000,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v126"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v127"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -4972,7 +5061,7 @@
             var _vipOff = !!(window.__v97Config && window.__v97Config.features && window.__v97Config.features.vip === false);
             var _vipShow = _vipActive && !_vipOff;
             document.querySelectorAll(".pf-crown, .pf-mini-crown").forEach(function(el){ el.style.display = _vipShow ? "" : "none"; });
-            var _vb = $("vipBadgeBtn"); if (_vb) _vb.style.display = _vipShow ? "" : "none";
+            var _vb = $("vipBadgeBtn"); if (_vb) { _vb.style.display = _vipShow ? "" : "none"; if (_vipShow) { _vb.className = "pf-vip-badge " + (d.vip.badgeClass || "vip"); _vb.innerHTML = "<span style=\"font-size:1rem;line-height:1\">" + (d.vip.badge || "👑") + "</span> " + (d.vip.planName || "VIP"); } } // V127: tier badge (server-verified)
             $("hostBadge").style.display = (d.livesHosted || 0) > 0 ? "" : "none";
             $("fansGroupVal").textContent = fmtFull(d.followers) + " fans";
             setFollowers(d.followers); setFollowing(d.following); setBeans(d.beans || 0);
@@ -5321,6 +5410,11 @@
       function renderTileMenu(){
         var micSt = $("tileMenuMicState"), camSt = $("tileMenuCamState");
         var micBtn = $("tileMenuMic");
+        var isHostVideo = (tileMenuTarget === "host") && !!(room && room.data && room.data.mode === "video"); // V127: Filters + Flip sirf host + video room
+        var fr = $("tileMenuFilters"), fl = $("tileMenuFlip");
+        if (fr) fr.style.display = isHostVideo ? "" : "none";
+        if (fl) fl.style.display = isHostVideo ? "" : "none";
+        if (isHostVideo) syncCamFilterUI();
         if (!micSt || !camSt) return;
         if (tileMenuTarget === "host") {
           var micOn = !hostMicMuted, camOn = hostCamOn;
@@ -5333,6 +5427,7 @@
           camSt.textContent = gCamOn ? "On" : "Off"; camSt.classList.toggle("off", !gCamOn);
           if (micBtn) micBtn.disabled = !!hostMutedMe; // host ne mute kiya ho to guest khud unmute nahi kar sakta
         }
+        if (typeof applyLocalSpeaker === "function") applyLocalSpeaker(); // V127: speaker row states taaza (On/Off + output name)
       }
       function openTileMenu(kind){
         tileMenuTarget = kind;
@@ -5351,6 +5446,19 @@
         else if (tileMenuTarget === "guest") { setMyCam(!myCamOn); }
         renderTileMenu();
       });
+      /* V127: Filters + Flip rows (host + video room only — renderTileMenu dikhata/chhupata hai) */
+      $("tileMenuFilters").addEventListener("click", function(){ closeTileMenu(); openFilterTray(); });
+      $("tileMenuFlip").addEventListener("click", function(){ closeTileMenu(); flipCamera(); });
+      /* V127: Speaker rows (host + guest — local control) */
+      $("tileMenuSpeaker").addEventListener("click", function(){ setLocalSpeaker(!speakerOn); renderTileMenu(); });
+      $("tileMenuSpeakerOut").addEventListener("click", function(){ closeTileMenu(); openSpeakerSheet(); });
+      $("speakerSheetX").addEventListener("click", function(){ closeSpeakerSheet(); });
+      $("speakerSheet").addEventListener("click", function(ev){ if (ev.target === this) closeSpeakerSheet(); });
+      $("speakerToggleBtn").addEventListener("click", function(){ setLocalSpeaker(!speakerOn); renderSpeakerSheet(); });
+      $("filterTrayX").addEventListener("click", function(){ closeFilterTray(); });
+      $("filterTray").addEventListener("click", function(ev){ if (ev.target === this) closeFilterTray(); });
+      $("filterApplyBtn").addEventListener("click", function(){ if (applyCamFilter(camFilterPreview)) toast("Filter applied — viewers see " + (CAM_FILTERS[camFilter] ? CAM_FILTERS[camFilter].name : "Natural") + "."); });
+      $("filterResetBtn").addEventListener("click", function(){ resetCamFilter(); toast("Filter reset to Original."); });
       $("tileMenuClose").addEventListener("click", function(){ closeTileMenu(); });
       $("tileMenu").addEventListener("click", function(ev){ if (ev.target === this) closeTileMenu(); }); // backdrop par tap — band karein
       var guestRequested = false; // viewer side: request bhej di, approve ka intezar
@@ -5392,6 +5500,7 @@
         return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); // V118: AGC wapas ON (v40 note upar dekhein)
       }
       function stopCamera(){
+        stopFilterPipeline(); camFilter = "natural"; camFilterPreview = "natural"; camFacing = "user"; // V127: live khatam — filter pipeline band + state reset
         if (localStream) { localStream.getTracks().forEach(function(t){ t.stop(); }); localStream = null; }
       }
       function closePCFor(id){
@@ -5406,7 +5515,7 @@
         closePCFor(watcherId);
         var pc = new RTCPeerConnection(RTC_CONF);
         hostPCs[watcherId] = pc;
-        localStream.getTracks().forEach(function(t){ if (t.kind === 'video') pc.addTrack(t, localStream); });
+        var _vt = currentVideoTrack(); if (_vt) pc.addTrack(_vt, filterStream || localStream); // V127: filter on ho to canvas track, warna raw camera
         var at = currentAudioTrack(); if (at) pc.addTrack(at, localStream); // v24: music on ho to mixed awaz
         if (pkInfo && pkOpponentStream) sendPkToViewer(watcherId); // v28: PK mein naya viewer — opponent ki video bhi
         seatsSorted().forEach(function(seat){ // v20: maujooda guests ki video bhi naye viewer ko (apni khud ki nahi)
@@ -5499,7 +5608,7 @@
       }
       function showPkVideo(stream){
         var v = $("pkVideo");
-        v.srcObject = stream; v.classList.add("show"); v.muted = false;
+        v.srcObject = stream; v.classList.add("show"); v.muted = !speakerOn; // V127: speaker gate (local)
         v.play().catch(function(){ v.muted = true; v.play().catch(function(){}); });
       }
       function closePkPC(){ if (pkPC) { try { pkPC.close(); } catch(e){} pkPC = null; } }
@@ -5522,7 +5631,7 @@
         var pc = new RTCPeerConnection(RTC_CONF);
         pkPC = pc;
         if (localStream) {
-          localStream.getTracks().forEach(function(t){ if (t.kind === 'video') pc.addTrack(t, localStream); });
+          var _vt2 = currentVideoTrack(); if (_vt2) pc.addTrack(_vt2, filterStream || localStream); // V127: filter on ho to canvas track, warna raw camera
           var at = currentAudioTrack(); if (at) pc.addTrack(at, localStream);
         }
         pc.ontrack = function(e){
@@ -5590,7 +5699,7 @@
       function showRoomVideo(stream, muted){
         stopHostAudio(); // v34: video mein awaz roomVideo se aati hai — double na ho
         var v = $("roomVideo");
-        v.muted = !!muted;
+        v.muted = !!muted || !speakerOn; // V127: speaker off ho to remote video bhi muted (local preview pehle se muted)
         v.volume = (stream === localStream) ? 0.6 : 0.6 * (mixState.guestsMuted ? 0 : (mixState.guests / 100)) * (mixState.masterMuted ? 0 : (mixState.master / 100)); // v40: awaz itni tez na ho (speaker jaisi); V118: remote awaz Mixer Guests + Master se
         v.srcObject = stream;
         v.style.backgroundImage = ""; // v72: camera wapas on — DP background saaf karein (warna video ke peeche DP reh jati)
@@ -5610,7 +5719,7 @@
         if (stream.getAudioTracks().length === 0) return;
         if (a.srcObject !== stream) a.srcObject = stream;
         a.volume = 0.6 * (mixState.guestsMuted ? 0 : (mixState.guests / 100)) * (mixState.masterMuted ? 0 : (mixState.master / 100)); // v40: awaz itni tez na ho (speaker jaisi); V118: Mixer Guests + Master
-        a.muted = !!(mixState.guestsMuted || mixState.masterMuted); // V118: Mixer mute
+        a.muted = !speakerOn || !!(mixState.guestsMuted || mixState.masterMuted); // V118: Mixer mute; V127: speaker gate bhi (local)
         if (a.paused) a.play().catch(function(){}); // v40: pehli play fail ho to dobara — kabhi awaz na aane ki wajah
       }
       document.addEventListener("pointerdown", function(){ // v40: screen par tap ho to ruki hui awaz dobara chalu karein
@@ -5667,6 +5776,9 @@
       function setHostCam(on){
         hostCamOn = on;
         if (localStream) localStream.getVideoTracks().forEach(function(t){ t.enabled = on; });
+        if (filterStream) { var _ft = filterStream.getVideoTracks()[0]; if (_ft) _ft.enabled = on; } // V127: filter canvas track bhi camera on/off ke saath
+        if (on && camFilter !== "natural" && !filterRaf && filterCtx) filterRaf = requestAnimationFrame(filterLoop); // V127: camera wapas on — filter loop dobara
+        if (!on && filterRaf) { cancelAnimationFrame(filterRaf); filterRaf = 0; } // V127: camera off — loop rokein (battery)
         if (room && room.isHost) {
           if (on) { if (localStream) showRoomVideo(localStream, true); }
           else showHostAvatarView();
@@ -5674,6 +5786,237 @@
         renderCamBtn();
         if (socket && myLiveRoomId) socket.emit("camera state", { room: myLiveRoomId, on: on });
       }
+      /* ================= V127 PHASE 2/3: CAMERA FILTERS + FRONT/BACK FLIP (HOST ONLY, VIDEO ROOM) ================= */
+      /* Filter sirf HOST ki OUTGOING video par lagta hai — canvas pipeline: camera frame -> canvas (ctx.filter)
+         -> captureStream() -> peer connection mein video track replace. CSS filter sirf LOCAL preview par hai
+         (preview ke liye); viewers ko canvas track jata hai. Profile picture kabhi nahi badalti. */
+      var CAM_FILTERS = {
+        natural:   { name: "Natural",       css: "none" },
+        warm:      { name: "Warm",          css: "sepia(0.35) saturate(1.3) hue-rotate(-8deg)" },
+        cool:      { name: "Cool",          css: "saturate(1.15) hue-rotate(12deg) brightness(1.05)" },
+        soft:      { name: "Soft",          css: "brightness(1.08) contrast(0.92) saturate(0.9)" },
+        bright:    { name: "Bright",        css: "brightness(1.25) contrast(1.05) saturate(1.1)" },
+        classic:   { name: "Classic",       css: "sepia(0.55) contrast(1.05) brightness(1.02)" },
+        cinematic: { name: "Cinematic",     css: "contrast(1.15) saturate(0.85) brightness(0.92) sepia(0.18)" },
+        bw:        { name: "Black & White", css: "grayscale(1) contrast(1.05)" }
+      };
+      var camFilter = "natural";        // APPLIED filter (outgoing stream par)
+      var camFilterPreview = "natural"; // SELECTED chip (preview only — Apply tak outgoing nahi badalta)
+      var camFacing = "user";           // "user" = front camera (default) | "environment" = rear camera
+      var camFlipping = false;
+      var filterCanvas = null, filterCtx = null, filterSrcVideo = null, filterStream = null, filterRaf = 0;
+      function rawVideoTrack(){ return (localStream && localStream.getVideoTracks()[0]) || null; }
+      function currentVideoTrack(){ // V127: viewers ko jaane wala video track — filter on ho to canvas track, warna raw camera
+        if (filterStream) { var t = filterStream.getVideoTracks()[0]; if (t) return t; }
+        return rawVideoTrack();
+      }
+      function swapHostVideoTrack(track){ // V127: host ke sab watchers + PK PC mein video sender replace — audio ko chhedein nahi
+        if (!track) return;
+        function swapOn(pc){ if (!pc) return; try { var ss = pc.getSenders ? pc.getSenders() : []; ss.forEach(function(s){ if (s && s.track && s.track.kind === "video") { try { s.replaceTrack(track); } catch(e){} } }); } catch(e){} }
+        Object.keys(hostPCs || {}).forEach(function(id){ swapOn(hostPCs[id]); });
+        swapOn(pkPC);
+      }
+      function filterLoop(){ // V127: camera frame -> canvas (ctx.filter) — band hone par loop bhi band
+        if (!filterCtx || !filterSrcVideo) return;
+        try {
+          var v = filterSrcVideo;
+          if (v.videoWidth) {
+            var W = Math.min(v.videoWidth, 720), H = Math.round(W * v.videoHeight / v.videoWidth);
+            if (filterCanvas.width !== W || filterCanvas.height !== H) { filterCanvas.width = W; filterCanvas.height = H; }
+            filterCtx.filter = CAM_FILTERS[camFilter] ? CAM_FILTERS[camFilter].css : "none";
+            filterCtx.drawImage(v, 0, 0, W, H);
+          }
+        } catch(e){}
+        filterRaf = requestAnimationFrame(filterLoop);
+      }
+      function startFilterPipeline(){ // V127: canvas pipeline shuru — raw camera -> canvas -> naya outgoing track
+        var raw = rawVideoTrack(); if (!raw) return false;
+        try {
+          if (!filterCanvas) { filterCanvas = document.createElement("canvas"); filterCtx = filterCanvas.getContext("2d"); }
+          if (!filterSrcVideo) { filterSrcVideo = document.createElement("video"); filterSrcVideo.muted = true; filterSrcVideo.playsInline = true; }
+          filterSrcVideo.srcObject = new MediaStream([raw]);
+          filterSrcVideo.play().catch(function(){});
+          if (!filterStream) { try { filterStream = filterCanvas.captureStream(30); } catch(e){ return false; } }
+          if (!filterRaf) filterRaf = requestAnimationFrame(filterLoop);
+          if (filterStream) { var ft = filterStream.getVideoTracks()[0]; if (ft) ft.enabled = hostCamOn; }
+          return true;
+        } catch(e){ return false; }
+      }
+      function stopFilterPipeline(){ // V127: canvas loop + stream band — raw track wapas
+        if (filterRaf) { cancelAnimationFrame(filterRaf); filterRaf = 0; }
+        if (filterStream) { try { filterStream.getTracks().forEach(function(t){ t.stop(); }); } catch(e){} filterStream = null; }
+        if (filterSrcVideo) { try { filterSrcVideo.srcObject = null; } catch(e){} }
+        var v = $("roomVideo"); if (v) v.style.filter = "none";
+      }
+      function renderFilterGrid(){ // V127: 8 filter chips + Reset chip — sel = preview wala
+        var g = $("filterGrid"); if (!g) return;
+        if (g.childElementCount) {
+          Array.prototype.forEach.call(g.querySelectorAll(".filter-chip"), function(c){ c.classList.toggle("sel", c.getAttribute("data-filter") === camFilterPreview); });
+          return;
+        }
+        Object.keys(CAM_FILTERS).forEach(function(id){
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "filter-chip" + (id === camFilterPreview ? " sel" : ""); b.setAttribute("data-filter", id);
+          var sw = document.createElement("span"); sw.className = "fsw " + id; b.appendChild(sw);
+          b.appendChild(document.createTextNode(CAM_FILTERS[id].name));
+          b.addEventListener("click", function(){ previewCamFilter(id); });
+          g.appendChild(b);
+        });
+      }
+      function previewCamFilter(id){ // V127: sirf LOCAL preview (CSS) — outgoing stream nahi badalta
+        if (!CAM_FILTERS[id]) id = "natural";
+        camFilterPreview = id;
+        var v = $("roomVideo"); if (v) v.style.filter = CAM_FILTERS[id].css === "none" ? "none" : CAM_FILTERS[id].css;
+        renderFilterGrid();
+        var st = $("filterStatus");
+        if (st) st.textContent = (id === camFilter) ? ("Current: " + CAM_FILTERS[id].name + (id === "natural" ? " (original camera)." : " — applied, viewers see it.")) : ("Previewing: " + CAM_FILTERS[id].name + " — tap Apply to show viewers.");
+      }
+      function applyCamFilter(id){ // V127: COMMIT — outgoing track badal jata hai (canvas pipeline ya raw)
+        if (!room || !room.isHost || !(room.data && room.data.mode === "video")) { toast("Only the host can change camera filters."); return false; }
+        if (!CAM_FILTERS[id]) id = "natural";
+        if (id === "natural") {
+          stopFilterPipeline();
+          camFilter = "natural"; camFilterPreview = "natural";
+          var raw = rawVideoTrack(); if (raw) swapHostVideoTrack(raw);
+          var v = $("roomVideo"); if (v) v.style.filter = "none";
+        } else {
+          camFilter = id; camFilterPreview = id;
+          if (!startFilterPipeline()) { toast("Filters are not supported on this device — showing the original camera."); camFilter = "natural"; camFilterPreview = "natural"; syncCamFilterUI(); return false; }
+          var ft = currentVideoTrack(); if (ft) swapHostVideoTrack(ft);
+          var v2 = $("roomVideo"); if (v2) v2.style.filter = CAM_FILTERS[id].css; // local preview = wahi look
+        }
+        syncCamFilterUI();
+        var st2 = $("filterStatus"); if (st2) st2.textContent = "Current: " + CAM_FILTERS[camFilter].name + (camFilter === "natural" ? " (original camera)." : " — applied, viewers see it.");
+        return true;
+      }
+      function resetCamFilter(){ return applyCamFilter("natural"); }
+      function openFilterTray(){ // V127: HOST + video room only — guest ko panel kabhi nahi khulta (koi socket event nahi)
+        if (!room || !room.isHost || !(room.data && room.data.mode === "video")) { toast("Camera filters are host-only (Video Room)."); return; }
+        renderFilterGrid();
+        var t = $("filterTray"); if (t) t.classList.add("open");
+      }
+      function closeFilterTray(){ var t = $("filterTray"); if (t) t.classList.remove("open"); if (camFilterPreview !== camFilter) previewCamFilter(camFilter); }
+      function syncCamFilterUI(){ // V127: tile menu + side menu labels
+        var fs = $("tileMenuFilterState"); if (fs) fs.textContent = CAM_FILTERS[camFilter] ? CAM_FILTERS[camFilter].name : "Natural";
+        var fl = $("tileMenuFlipState"); if (fl) fl.textContent = camFlipping ? "Switching…" : (camFacing === "user" ? "Front" : "Rear");
+        var st = $("sideMenuFlipTxt"); if (st) st.textContent = camFlipping ? "Switching…" : "Flip Camera";
+      }
+      async function flipCamera(){ // V127 PHASE 3: real facingMode switch + track replacement (CSS flip NAHI) — mic ko chhedein nahi
+        if (camFlipping) return false;
+        if (!room || !room.isHost || !(room.data && room.data.mode === "video")) { toast("Only the host can flip the camera."); return false; }
+        var want = camFacing === "user" ? "environment" : "user";
+        camFlipping = true; syncCamFilterUI();
+        var flipBtn = $("tileMenuFlip"); if (flipBtn) flipBtn.classList.add("filter-switching");
+        try {
+          var stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: want, width: { ideal: 720 }, height: { ideal: 1280 } }, audio: false });
+          var newTrack = stream.getVideoTracks()[0];
+          if (!newTrack) throw new Error("no-track");
+          var oldTrack = rawVideoTrack();
+          if (localStream) { if (oldTrack) { try { localStream.removeTrack(oldTrack); } catch(e){} } localStream.addTrack(newTrack); }
+          if (oldTrack) { try { oldTrack.stop(); } catch(e){} }
+          camFacing = want;
+          if (filterSrcVideo && filterStream) { try { filterSrcVideo.srcObject = new MediaStream([newTrack]); } catch(e){} } // filter pipeline nayi camera se chalti rahe
+          var vt = currentVideoTrack(); if (vt) swapHostVideoTrack(vt);
+          if (room && room.isHost && hostCamOn && localStream) showRoomVideo(localStream, true); // local preview taaza
+          toast(camFacing === "environment" ? "Rear camera on." : "Front camera on.");
+          return true;
+        } catch(e) {
+          var nm = (e && e.name) || "";
+          if (nm === "OverconstrainedError" || nm === "NotFoundError" || nm === "DevicesNotFoundError") toast("This device has no rear camera — staying on the front camera.");
+          else if (nm === "NotAllowedError" || nm === "SecurityError") toast("Camera permission was denied — check your browser permission and try again.");
+          else toast("Camera switch failed — staying on the current camera.");
+          return false;
+        } finally {
+          camFlipping = false; syncCamFilterUI();
+          var fb = $("tileMenuFlip"); if (fb) fb.classList.remove("filter-switching");
+        }
+      }
+      /* ================= V127 PHASE 4: LOCAL SPEAKER — sirf APNI device, kabhi room-wide nahi ================= */
+      /* ROOT CAUSE (probe 3895, V126): soundBtn sirf roomVideo + pkVideo ko mute karta tha (local DOM state,
+         koi socket emit nahi — guest toggle se host page par KUCH nahi badalta, probe se sabit); roomAudio
+         (host ki awaz), music, guest audios mute nahi hote the; host ke paas button hi nahi tha (display:none).
+         Fix: ek master local gate (speakerOn) jo SAB local playback elements par lagta hai + setSinkId output
+         selection (jahan supported ho) + per-account saved state. Kabhi socket emit nahi — cross-user effect
+         mumkin hi nahi. Mic mute se is ka koi taaluq nahi. */
+      var speakerOn = true;      // local master gate (default On)
+      var speakerSinkId = "";    // chosen output deviceId ("" = system default)
+      var speakerSinkName = "Default";
+      function speakerStoreKey(){ var n = ""; try { n = (typeof myName === "function") ? (myName() || "") : ""; } catch(e){} return "chai_speaker_v127:" + (n || "anon"); }
+      function loadSpeakerState(){ // V127: saved speaker state (per account) — room khulte waqt
+        try {
+          var raw = localStorage.getItem(speakerStoreKey());
+          if (raw) { var s = JSON.parse(raw); if (typeof s.on === "boolean") speakerOn = s.on; if (typeof s.sinkId === "string") speakerSinkId = s.sinkId; if (typeof s.sinkName === "string") speakerSinkName = s.sinkName; }
+        } catch(e){}
+      }
+      function saveSpeakerState(){ try { localStorage.setItem(speakerStoreKey(), JSON.stringify({ on: speakerOn, sinkId: speakerSinkId, sinkName: speakerSinkName })); } catch(e){} }
+      function speakerSinkSupported(){ try { return !!(window.HTMLMediaElement && HTMLMediaElement.prototype.setSinkId); } catch(e){ return false; } } // iOS Safari + kuch browsers mein nahi
+      function speakerEls(){ // V127: sab LOCAL playback elements (is page ki awaz)
+        var els = [];
+        ["roomVideo", "pkVideo", "roomAudio"].forEach(function(id){ var e = $(id); if (e) els.push(e); });
+        if (typeof musicEl !== "undefined" && musicEl) els.push(musicEl);
+        if (typeof guestMusicEl !== "undefined" && guestMusicEl) els.push(guestMusicEl);
+        var gw = $("guestAudioWrap"); if (gw) Array.prototype.forEach.call(gw.querySelectorAll("audio"), function(a){ els.push(a); });
+        return els;
+      }
+      function applyLocalSpeaker(){ // V127: master gate lagayein — koi socket emit nahi, koi room state nahi
+        var list = speakerEls();
+        list.forEach(function(el){
+          try {
+            var isLocalPreview = (el.id === "roomVideo") && (typeof localStream !== "undefined") && localStream && el.srcObject === localStream;
+            el.muted = !speakerOn || isLocalPreview; // host ki APNI preview hamesha muted (echo na ho) — v45
+          } catch(e){}
+        });
+        var ra = $("roomAudio"); if (ra) { try { ra.muted = !speakerOn || !!(typeof mixState !== "undefined" && mixState && (mixState.guestsMuted || mixState.masterMuted)); } catch(e){} } // mixer mute bhi qaim
+        if (speakerSinkId) { list.forEach(function(el){ try { if (el.setSinkId) el.setSinkId(speakerSinkId).catch(function(){}); } catch(e){} }); }
+        var b = $("soundBtn"); if (b) b.classList.toggle("off", !speakerOn);
+        var ts = $("tileMenuSpeakerState"); if (ts) { ts.textContent = speakerOn ? "On" : "Off"; ts.classList.toggle("off", !speakerOn); }
+        var to = $("tileMenuSpeakerOutState"); if (to) to.textContent = speakerSinkName;
+        var tb = $("speakerToggleBtn"); if (tb) tb.textContent = "Speaker: " + (speakerOn ? "On" : "Off");
+      }
+      function setLocalSpeaker(on){ // V127: toggle — sirf is device par
+        speakerOn = !!on; saveSpeakerState(); applyLocalSpeaker();
+        toast(speakerOn ? "Sound on (your device only)." : "Sound off (your device only).");
+      }
+      function setSpeakerSink(deviceId, label){ // V127: output device badlein (setSinkId) — local only
+        if (!speakerSinkSupported()) { toast("Output selection is not supported on this device."); return; }
+        speakerSinkId = deviceId || ""; speakerSinkName = label || "Default"; saveSpeakerState(); applyLocalSpeaker();
+        renderSpeakerSheet();
+        toast(speakerSinkId ? ("Speaker output: " + speakerSinkName + ".") : "Speaker output: system default.");
+      }
+      function renderSpeakerSheet(){ // V127: output devices ki list (audiooutput) — labels ke liye permission chahiye ho sakti hai
+        var list = $("speakerSinkList"), note = $("speakerSinkNote");
+        if (!list) return;
+        list.innerHTML = "";
+        var tb = $("speakerToggleBtn"); if (tb) tb.textContent = "Speaker: " + (speakerOn ? "On" : "Off");
+        if (!speakerSinkSupported()) {
+          if (note) note.textContent = "Output selection is not supported on this device (e.g. iPhone Safari) — the Speaker on/off switch above still works.";
+          return;
+        }
+        if (note) note.textContent = "Choose where room sound plays on YOUR device. Others are not affected.";
+        function row(id, label){
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "spk-row" + ((speakerSinkId || "") === (id || "") ? " sel" : "");
+          var d = document.createElement("span"); d.className = "dot"; b.appendChild(d);
+          b.appendChild(document.createTextNode(label));
+          b.addEventListener("click", function(){ setSpeakerSink(id, label); });
+          list.appendChild(b);
+        }
+        row("", "Default (system speaker)");
+        try {
+          if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+            navigator.mediaDevices.enumerateDevices().then(function(devs){
+              var i = 0;
+              devs.forEach(function(d){
+                if (d.kind !== "audiooutput" || !d.deviceId || d.deviceId === "default") return;
+                i++;
+                row(d.deviceId, d.label || ("Speaker " + i));
+              });
+            }).catch(function(){});
+          }
+        } catch(e){}
+      }
+      function openSpeakerSheet(){ loadSpeakerState(); renderSpeakerSheet(); var t = $("speakerSheet"); if (t) t.classList.add("open"); }
+      function closeSpeakerSheet(){ var t = $("speakerSheet"); if (t) t.classList.remove("open"); }
       var MUSIC_SONGS = [ // v24: sample gaane (host ke live mein chalte hain); V109: SoundHelix sample library — 9 tracks, categories ke saath (demo/testing ke liye)
         { id: "sh1", name: "SoundHelix Song 1", artist: "SoundHelix", category: "Chill", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3", source: "library" },
         { id: "sh2", name: "SoundHelix Song 2", artist: "SoundHelix", category: "Beat", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3", source: "library" },
@@ -5801,7 +6144,7 @@
         if (musicGain) { try { musicGain.gain.value = mv; } catch(e){} }
         if (guestMusicEl) { try { guestMusicEl.volume = mv; } catch(e){} } // guest ka local player bhi
         var gv = (mixState.guestsMuted ? 0 : (mixState.guests / 100)) * mf;
-        var ra = $("roomAudio"); if (ra) { try { ra.volume = 0.6 * gv; ra.muted = !!(mixState.guestsMuted || mixState.masterMuted); } catch(e){} }
+        var ra = $("roomAudio"); if (ra) { try { ra.volume = 0.6 * gv; ra.muted = !speakerOn || !!(mixState.guestsMuted || mixState.masterMuted); } catch(e){} } // V127: speaker gate bhi (local)
         var rv = $("roomVideo"); if (rv && rv.srcObject && rv.srcObject !== localStream) { try { rv.volume = 0.6 * gv; } catch(e){} }
         var gw = $("guestAudioWrap"); if (gw) { Array.prototype.slice.call(gw.querySelectorAll("audio")).forEach(function(el){ try { el.volume = 0.6 * gv; } catch(e){} }); } // seat audio — mute syncGuestAudio mein (seat rules ke saath)
         var mv2 = $("musicVol"); if (mv2) mv2.value = mixState.music; // Music tray ke saath sync
@@ -6016,6 +6359,7 @@
           if (!el) { el = document.createElement("audio"); el.setAttribute("data-gid", seat.guestId); el.autoplay = true; el.playsInline = true; wrap.appendChild(el); }
           if (el.srcObject !== stream) el.srcObject = stream;
           el.volume = 0.6 * (mixState.guestsMuted ? 0 : (mixState.guests / 100)) * (mixState.masterMuted ? 0 : (mixState.master / 100)); // v40: guest ki awaz bhi halki; V118: Mixer Guests + Master
+          el.muted = !speakerOn; // V127: speaker gate (local) — guest ki awaz bhi speaker off par band
           el.muted = !!(seat.muted) || (!room.isHost && seat.seat === myGuestSeat) || mixState.guestsMuted || mixState.masterMuted; // apni seat / muted guest — khamosh; V118: Mixer mute bhi
           el.play().catch(function(){});
         }
@@ -7262,8 +7606,10 @@
         });
         s.on("room level", function(d){ // v55: Room level up hua — sheet mein level update karein
           if (!d || !room || d.roomLevel === undefined) return;
+          var _prevRl = (room.data && room.data.roomLevel) || 1;
           if (room.data) { room.data.roomLevel = d.roomLevel; room.data.roomExp = d.roomExp || 0; }
           var _rl = $("ritLevel"); if (_rl) _rl.textContent = "Lv." + d.roomLevel;
+          if (d.roomLevel > _prevRl) toast("🎉 Room level up! Now Lv." + d.roomLevel); // V127: room level-up toast (system chat bhi aata hai)
         });
         s.on("you were kicked", function(d){
           toast(d && d.message ? d.message : "The host removed you from this live.");
@@ -7405,7 +7751,7 @@
         $("roomView").classList.toggle("v123-guest-view", !room.isHost); // V123: guest-only bottom-bar compaction (chat ko jagah) — host par class nahi lagti, host layout bilkul waisa hi
         $("guestBtn").style.display = room.isHost ? "none" : ""; // v45: host ke liye Join-as-guest nahi
         $("giftBtn").style.display = room.isHost ? "none" : ""; // v45: host khud ko gift nahi bhejta
-        $("soundBtn").style.display = room.isHost ? "none" : ""; // v45: host ki apni preview ki awaz band hi rehti hai (echo na ho)
+        $("soundBtn").style.display = ""; // V127: host ko bhi speaker control — sirf APNI device ki awaz (guest ki awaz/music/PK); local preview pehle se muted rehti hai
         $("musicIconBtn").style.display = "none"; // v69: music icon ab ☰ menu mein hai (Music) — chat row wala alag icon hata diya, teeno rooms mein
         $("liveTimer").classList.toggle("show", room.isHost);
         var _smb = $("sideMenuBtn"); if (_smb) _smb.style.display = (room.isHost) ? "grid" : "none"; // v71: "grid" likhna ZAROORI hai — v69 mein "" likha tha, to video mode mein CSS display:none lag jata tha (video ke liye koi grid rule nahi), is liye ☰ LIVE mein dikhta hi nahi tha; ab teeno rooms mein host ko dikhega
@@ -7420,7 +7766,7 @@
         viewerStreams = []; roomSeats = []; guestRequests = []; // v20: naye room ke liye saaf
         renderGuestBtn(); renderGuestRequests(); renderGuestTiles(); // v20
         if (room.isHost) { hostCamOn = true; } renderCamBtn(); // v23
-        $("soundBtn").classList.remove("off"); // v24
+        loadSpeakerState(); applyLocalSpeaker(); // V127: saved speaker state lagayein (per account, local only)
         if (pkInfo) cleanupPk(); // v28: naya room — purani PK reset
         updatePkBtn(); // v28
       }
@@ -7639,6 +7985,8 @@
             var s = connectSocket();
             if (s) s.emit("gift", { room: currentRoomId, from: myName(), to: host, gift: g.key });
             toast("Gift sent!");
+            if (d.levelUp) { toast("🎉 Level up! You are now Level " + d.levelUp.to + "!"); addChat("🎉 Level up! You are now Level " + d.levelUp.to, "join-msg"); } // V127: personal level-up notification (sender)
+            if (typeof refreshProfile === "function") { try { refreshProfile(); } catch(e){} } // V127: profile progress taaza
           } else {
             toast(d && d.error ? d.error : "Gift could not be sent.");
             if (d && d.coins != null) setCoins(d.coins);
@@ -7646,13 +7994,13 @@
           $("giftTray").classList.remove("open");
         }).catch(function(){ toast("Gift could not be sent — check your connection."); $("giftTray").classList.remove("open"); });
       }
-      $("soundBtn").addEventListener("click", function(){ // v24: host ki awaz on/off
-        var v = $("roomVideo");
-        v.muted = !v.muted;
-        var pv = $("pkVideo"); if (pv) pv.muted = v.muted; // v28
-        this.classList.toggle("off", v.muted);
-        toast(v.muted ? "Sound off." : "Sound on.");
+      $("soundBtn").addEventListener("click", function(){ // V127: local speaker toggle — sirf APNI device (koi socket emit nahi)
+        if (_spkLpFired) { _spkLpFired = false; return; } // long-press se sheet khuli — toggle na karein
+        setLocalSpeaker(!speakerOn);
       });
+      var _spkLpTimer = 0, _spkLpFired = false; // V127: soundBtn long-press (500ms) = Speaker Output sheet
+      $("soundBtn").addEventListener("pointerdown", function(){ _spkLpFired = false; if (_spkLpTimer) clearTimeout(_spkLpTimer); _spkLpTimer = setTimeout(function(){ _spkLpFired = true; openSpeakerSheet(); }, 500); });
+      ["pointerup", "pointerleave", "pointercancel"].forEach(function(ev){ $("soundBtn").addEventListener(ev, function(){ if (_spkLpTimer) { clearTimeout(_spkLpTimer); _spkLpTimer = 0; } }); });
       $("giftBtn").addEventListener("click", function(){
         if (window.__v97Config && window.__v97Config.features && window.__v97Config.features.gifts === false) { toast("Gifts are turned off by the admin."); return; } // V97
         loadLiveGifts(); // V94: tray kholte waqt taaza prices lein
@@ -8513,6 +8861,11 @@
           cam.style.display = isAudio ? "none" : "";
           var ct = $("sideMenuCamTxt"); if (ct) ct.textContent = hostCamOn ? "Camera Off" : "Camera On";
         }
+        var isHostVideo = !!(room && room.isHost && room.data && room.data.mode === "video"); // V127: Filters + Flip sirf host + video room
+        var ff = $("sideMenuFilters"); if (ff) ff.style.display = isHostVideo ? "" : "none";
+        var fp = $("sideMenuFlip"); if (fp) fp.style.display = isHostVideo ? "" : "none";
+        var spk = $("sideMenuSpeaker"); if (spk) spk.style.display = (room && room.isHost) ? "" : "none"; // V127: Speaker Output — host ko (guest tile menu / long-press se kholta hai)
+        if (isHostVideo) syncCamFilterUI();
         if (pk) { var pt = $("sideMenuPkTxt"); if (pt) pt.textContent = pkInfo ? "End PK" : "PK Battle"; }
       }
       $("sideMenuBtn").addEventListener("click", function(ev){ if (ev) ev.stopPropagation(); syncSideMenu(); var m = $("sideMenu"); if (m) m.classList.toggle("open"); }); // v62: hamburger menu kholo/band karo
@@ -8544,6 +8897,10 @@
       $("modViewGuestsBtn").addEventListener("click", function(){ closeModSheet(); openViewersTray(); }); // V111: sheet se full guest list
       $("modInviteBtn").addEventListener("click", function(){ closeModSheet(); openRoomSettings(); }); // V111: invitation mode — Room Settings mein badlein
       $("sideMenuCam").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); if (!room || !room.isHost) { toast("Only the host can change the camera."); return; } setHostCam(!hostCamOn); toast(hostCamOn ? "Camera on." : "Camera off."); syncSideMenu(); }); // v69: menu se host ka camera on/off
+      /* V127: side menu se Filters + Flip (host + video room only — syncSideMenu dikhata/chhupata hai) */
+      $("sideMenuFilters").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); openFilterTray(); });
+      $("sideMenuFlip").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); flipCamera(); });
+      $("sideMenuSpeaker").addEventListener("click", function(){ var m = $("sideMenu"); if (m) m.classList.remove("open"); openSpeakerSheet(); });
       document.addEventListener("click", function(ev){ var m = $("sideMenu"); if (!m || !m.classList.contains("open")) return; var b = $("sideMenuBtn"); if (m.contains(ev.target) || (b && b.contains(ev.target))) return; m.classList.remove("open"); }); // v62: bahar tap karo to menu band
       $("stopMusicBtn").addEventListener("click", function(){ if (!musicOn) { toast("No music playing."); return; } stopMusic(); $("musicTray").classList.remove("open"); }); // V116: Stop transport row mein — baj na raha ho to toast, tray band na ho
       $("galleryMusicBtn").addEventListener("click", function(){ $("galleryMusicFile").click(); }); // v29: apni gallery se gaana
@@ -12201,7 +12558,7 @@
           function badge(txt, cls){ var s = document.createElement("span"); s.className = "v114-badge " + cls; s.textContent = txt; badges.appendChild(s); }
           if (targetIsHost) badge("HOST", "host");
           if (targetIsAdmin) badge("ADMIN", "admin");
-          if (d && d.vip && d.vip.status === "active") { badge("👑 VIP", "vip"); av.classList.add("v114-vip"); }
+          if (d && d.vip && d.vip.status === "active") { badge((d.vip.badge || "👑") + " " + (d.vip.planName || "VIP"), d.vip.badgeClass || "vip"); av.classList.add("v114-vip"); } // V127: tier badge (server-verified)
           if (targetIsHost && room) badge("● LIVE", "live");
           if (d && d.online === true) badge("● Online", "online");
           if (d) {
