@@ -1631,6 +1631,30 @@
       #screen-admin .admin-owner-chip { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); border-radius: 999px; padding: .3rem .8rem .3rem .35rem; color: #fff; }
       #screen-admin .admin-owner-av { box-shadow: 0 0 0 2px rgba(251,191,36,.5); }
       #screen-admin .admin-owner-badge { font-size: .6rem; letter-spacing: .08em; background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #111; padding: .14rem .42rem; border-radius: 99px; font-weight: 900; }
+      /* ============ V131: Premium Owner dropdown (Admin Panel topbar) — dark purple/black, gold OWNER badge, purple/pink gradient accents. ============ */
+      #screen-admin .admin-owner-wrap { position: relative; flex: 0 0 auto; }
+      #screen-admin .admin-owner-chip { cursor: pointer; font: inherit; transition: background .18s ease, border-color .18s ease, box-shadow .18s ease; }
+      #screen-admin .admin-owner-chip:hover { background: rgba(255,255,255,.09); border-color: rgba(212,160,23,.45); }
+      #screen-admin .admin-owner-chip:focus-visible { outline: 2px solid #d4a017; outline-offset: 2px; }
+      #screen-admin .admin-owner-chip[aria-expanded="true"] { background: rgba(124,58,237,.22); border-color: rgba(219,39,119,.55); box-shadow: 0 0 0 3px rgba(219,39,119,.14); }
+      #screen-admin .admin-owner-chev { font-size: .7rem; color: #a5a3c0; transition: transform .2s ease; margin-left: .1rem; }
+      #screen-admin .admin-owner-chip[aria-expanded="true"] .admin-owner-chev { transform: rotate(180deg); color: #fbbf24; }
+      #screen-admin #adminOwnerMenu { position: absolute; top: calc(100% + .6rem); right: 0; width: 300px; max-width: calc(100vw - 2rem); max-height: calc(100vh - 5.5rem); overflow-y: auto; background: linear-gradient(180deg, #17102b, #0d0919 60%); border: 1px solid rgba(255,255,255,.12); border-radius: 16px; box-shadow: 0 18px 44px rgba(0,0,0,.55), 0 0 0 1px rgba(124,58,237,.12); padding: .55rem; z-index: 500; opacity: 0; visibility: hidden; transform: translateY(-6px) scale(.98); transform-origin: top right; transition: opacity .18s ease, transform .18s ease, visibility .18s ease; }
+      #screen-admin #adminOwnerMenu.open { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
+      #screen-admin .aom-head { display: flex; align-items: center; gap: .7rem; padding: .65rem .6rem .75rem; }
+      #screen-admin .aom-head-av { width: 42px; height: 42px; flex: 0 0 42px; border-radius: 50%; background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #111; display: grid; place-items: center; font-weight: 900; font-size: 1.05rem; box-shadow: 0 0 0 2px rgba(251,191,36,.5); }
+      #screen-admin .aom-head-name { font-weight: 900; color: #fff; font-size: .98rem; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #screen-admin .aom-head-role { font-size: .78rem; color: #a5a3c0; margin-top: .15rem; display: flex; align-items: center; gap: .4rem; }
+      #screen-admin .aom-head-role .admin-owner-badge { font-size: .58rem; }
+      #screen-admin .aom-label { font-size: .68rem; font-weight: 900; letter-spacing: .09em; text-transform: uppercase; color: #8a87a8; padding: .55rem .6rem .3rem; }
+      #screen-admin .aom-sep { height: 1px; background: rgba(255,255,255,.08); margin: .45rem .3rem; }
+      #screen-admin .aom-item { display: flex; align-items: center; gap: .65rem; width: 100%; text-align: left; padding: .6rem .65rem; font: inherit; font-size: .9rem; font-weight: 700; color: #e6e4f2; background: transparent; border: 1px solid transparent; border-radius: 11px; cursor: pointer; transition: background .15s ease, color .15s ease, border-color .15s ease; }
+      #screen-admin .aom-item:hover { background: rgba(124,58,237,.18); color: #fff; border-color: rgba(219,39,119,.3); }
+      #screen-admin .aom-item:active { transform: scale(.99); }
+      #screen-admin .aom-item:focus-visible { outline: 2px solid #d4a017; outline-offset: 1px; }
+      #screen-admin .aom-item .aom-ico { flex: 0 0 auto; opacity: .85; display: flex; }
+      #screen-admin .aom-item.aom-danger { color: #fca5a5; }
+      #screen-admin .aom-item.aom-danger:hover { background: rgba(220,38,38,.16); border-color: rgba(220,38,38,.4); color: #fecaca; }
       #screen-admin .admin-content { padding: 1.3rem 1.5rem 2rem; }
       #screen-admin .admin-stats { gap: .85rem; margin-bottom: 1rem; }
       #screen-admin .admin-stat { position: relative; overflow: hidden; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09); border-radius: 16px; padding: 1rem 1rem .95rem; display: flex; flex-direction: column; gap: .3rem; transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
@@ -3623,7 +3647,31 @@
                   <input id="adminUserSearch" type="text" maxlength="30" placeholder="Search users by name, display name or ID…" />
                 </div>
                 <button type="button" class="admin-bell" id="adminBellBtn" aria-label="Reports">🔔 <span id="adminBellCount"></span></button>
-                <div class="admin-owner-chip"><span class="admin-owner-av">Y</span><span>Owner</span><span class="admin-owner-badge">OWNER</span></div>
+                <div class="admin-owner-wrap" id="adminOwnerWrap">
+                  <button type="button" class="admin-owner-chip" id="adminOwnerMenuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="adminOwnerMenu" title="Owner menu"><span class="admin-owner-av" id="adminOwnerMenuAv">Y</span><span id="adminOwnerMenuName">Owner</span><span class="admin-owner-badge">OWNER</span><span class="admin-owner-chev" aria-hidden="true">▾</span></button>
+                  <div id="adminOwnerMenu" role="menu" aria-label="Owner menu">
+                    <div class="aom-head"><span class="aom-head-av" id="aomAv">Y</span><div style="min-width:0"><div class="aom-head-name" id="aomName">Owner</div><div class="aom-head-role">Owner <span class="admin-owner-badge">OWNER</span></div></div></div>
+                    <div class="aom-sep"></div>
+                    <div class="aom-label">Owner Account</div>
+                    <button type="button" class="aom-item" role="menuitem" data-aom-screen="profile"><span class="aom-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span>Owner Profile</span></button>
+                    <button type="button" class="aom-item" role="menuitem" data-aom-screen="account"><span class="aom-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></span><span>Account Settings</span></button>
+                    <button type="button" class="aom-item" role="menuitem" data-aom-screen="security"><span class="aom-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></span><span>Security &amp; Login Sessions</span></button>
+                    <button type="button" class="aom-item" role="menuitem" data-aom-screen="owner-settings"><span class="aom-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="M11.5 11.5 21 2"/><path d="M15 5l3 3"/></svg></span><span>Owner Settings</span></button>
+                    <div class="aom-sep"></div>
+                    <div class="aom-label">Admin Panel Settings</div>
+                    <button type="button" class="aom-item" role="menuitem" data-aom-tab="notifications"><span class="aom-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span><span>Admin Notifications</span></button>
+                    <button type="button" class="aom-item" role="menuitem" data-aom-tab="app-settings" data-aom-sub="security"><span class="aom-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span><span>Admin Security</span></button>
+                    <button type="button" class="aom-item" role="menuitem" data-aom-tab="app-settings" data-aom-sub="security"><span class="aom-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></span><span>Session Management</span></button>
+                    <button type="button" class="aom-item" role="menuitem" data-aom-tab="moderation"><span class="aom-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span><span>Admin Activity Log</span></button>
+                    <button type="button" class="aom-item" role="menuitem" data-aom-tab="app-settings" data-aom-sub="general"><span class="aom-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></span><span>Admin Preferences</span></button>
+                    <button type="button" class="aom-item" role="menuitem" data-aom-tab="app-settings" data-aom-sub="general"><span class="aom-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg></span><span>Admin Appearance</span></button>
+                    <div class="aom-sep"></div>
+                    <div class="aom-label">Chai Live App Configuration</div>
+                    <button type="button" class="aom-item" role="menuitem" data-aom-tab="app-settings" data-aom-sub="general"><span class="aom-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span>App Settings / Control Center</span></button>
+                    <div class="aom-sep"></div>
+                    <button type="button" class="aom-item aom-danger" role="menuitem" data-aom="logout"><span class="aom-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span><span>Log Out</span></button>
+                  </div>
+                </div>
               </header>
               <div class="admin-content">
                 <div id="adminDashPane">
@@ -5006,7 +5054,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v130"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v131"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -5994,32 +6042,94 @@
         var fl = $("tileMenuFlipState"); if (fl) fl.textContent = camFlipping ? "Switching…" : (camFacing === "user" ? "Front" : "Rear");
         var st = $("sideMenuFlipTxt"); if (st) st.textContent = camFlipping ? "Switching…" : "Flip Camera";
       }
-      async function flipCamera(){ // V127 PHASE 3: real facingMode switch + track replacement (CSS flip NAHI) — mic ko chhedein nahi
+      async function flipCameraByDeviceId(want){ // V131: enumerateDevices se us facing wala camera dhoond kar deviceId se kholein — exact facingMode na chale to fallback
+        var devs = [];
+        try { devs = await navigator.mediaDevices.enumerateDevices(); } catch(e){ devs = []; }
+        var found = "";
+        for (var i = 0; i < devs.length; i++) {
+          var d = devs[i];
+          if (!d || d.kind !== "videoinput" || !d.deviceId) continue;
+          var label = (d.label || "").toLowerCase();
+          var fm = "";
+          try { if (d.getCapabilities) { var caps = d.getCapabilities(); if (caps) fm = caps.facingMode || ""; } } catch(e){}
+          if (Array.isArray(fm)) fm = fm.join(",");
+          var isEnv = (fm.indexOf("environment") !== -1) || label.indexOf("back") !== -1 || label.indexOf("rear") !== -1 || label.indexOf("environment") !== -1;
+          var isUsr = (fm.indexOf("user") !== -1) || label.indexOf("front") !== -1 || label.indexOf("user") !== -1 || label.indexOf("selfie") !== -1;
+          if (want === "environment" && isEnv) { found = d.deviceId; break; }
+          if (want === "user" && isUsr) { found = d.deviceId; break; }
+        }
+        if (!found) { var ne = new Error("no-such-camera"); ne.name = "NotFoundError"; throw ne; }
+        return navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: found }, width: { ideal: 720 } }, audio: false });
+      }
+      async function flipCamera(){ // V131 REWRITE — (1) purana track PEHLE stop + release: Android par doosri camera tab nahi khulti jab pehli live ho (NotReadableError / device busy — user ki generic-error wali shikayat, dono rooms); (2) exact facingMode + deviceId fallback (ideal facingMode kabhi throw nahi karta — rear na hone par bhi front de kar "Rear on" kehta tha); (3) preview/framing switch se ALAG — preview fail kabhi switch fail nahi; (4) fail ho to purani camera wapas restore karein
         if (camFlipping) return false;
         if (!isHostCamRoom()) { toast("Only the host can flip the camera."); return false; }
         var want = camFacing === "user" ? "environment" : "user";
+        var prevFacing = camFacing;
         camFlipping = true; syncCamFilterUI();
         var flipBtn = $("tileMenuFlip"); if (flipBtn) flipBtn.classList.add("filter-switching");
+        var oldTrack = rawVideoTrack();
+        var newStream = null, newTrack = null;
         try {
-          var sa = screenAspect(); // V129 S3: flip ke baad bhi capture screen aspect par rahe (pehle 720x1280 fixed tha — 9:16, screen se mismatch)
-          var stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: want, width: { ideal: 720 }, height: { ideal: Math.round(720 / sa) }, aspectRatio: { ideal: sa } }, audio: false });
-          var newTrack = stream.getVideoTracks()[0];
+          if (oldTrack) {
+            try { if (localStream) localStream.removeTrack(oldTrack); } catch(e){}
+            try { oldTrack.stop(); } catch(e){}
+          }
+          if (filterSrcVideo) { try { filterSrcVideo.srcObject = null; } catch(e){} }
+          await new Promise(function(res){ setTimeout(res, 120); });
+          try {
+            newStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: want }, width: { ideal: 720 } }, audio: false });
+          } catch (e1) {
+            var n1 = (e1 && e1.name) || "";
+            if (n1 === "OverconstrainedError" || n1 === "NotFoundError" || n1 === "DevicesNotFoundError") newStream = await flipCameraByDeviceId(want);
+            else throw e1;
+          }
+          newTrack = (newStream && newStream.getVideoTracks) ? newStream.getVideoTracks()[0] : null;
           if (!newTrack) throw new Error("no-track");
-          var oldTrack = rawVideoTrack();
-          if (localStream) { if (oldTrack) { try { localStream.removeTrack(oldTrack); } catch(e){} } localStream.addTrack(newTrack); }
-          if (oldTrack) { try { oldTrack.stop(); } catch(e){} }
+          if (localStream) { try { localStream.addTrack(newTrack); } catch(e){} }
           camFacing = want;
-          if (filterSrcVideo && filterStream) { try { filterSrcVideo.srcObject = new MediaStream([newTrack]); } catch(e){} } // filter pipeline nayi camera se chalti rahe
+          if (filterSrcVideo && filterStream) { try { filterSrcVideo.srcObject = new MediaStream([newTrack]); } catch(e){} }
           var vt = currentVideoTrack(); if (vt) swapHostVideoTrack(vt);
-          if (room && room.isHost && hostCamOn && localStream) showRoomVideo(localStream, true); // local preview taaza
-          ensureCamFraming(); // V130: flip ke baad bhi framing theek rahe (nayi camera ka aspect alag ho sakta hai)
           toast(camFacing === "environment" ? "Rear camera on." : "Front camera on.");
+          try { if (room && room.isHost && hostCamOn && localStream) showRoomVideo(localStream, true); } catch(e){}
+          try { var ef = ensureCamFraming(); if (ef && ef.catch) ef.catch(function(){}); } catch(e){}
           return true;
         } catch(e) {
+          if (newTrack && camFacing !== want) { try { newTrack.stop(); } catch(e4){} }
           var nm = (e && e.name) || "";
-          if (nm === "OverconstrainedError" || nm === "NotFoundError" || nm === "DevicesNotFoundError") toast("This device has no rear camera — staying on the front camera.");
-          else if (nm === "NotAllowedError" || nm === "SecurityError") toast("Camera permission was denied — check your browser permission and try again.");
-          else toast("Camera switch failed — staying on the current camera.");
+          var reason = "";
+          if (nm === "OverconstrainedError" || nm === "NotFoundError" || nm === "DevicesNotFoundError") reason = "This device has no rear camera — staying on the front camera.";
+          else if (nm === "NotAllowedError" || nm === "SecurityError") reason = "Camera permission was denied — check your browser permission and try again.";
+          else if (nm === "NotReadableError" || nm === "AbortError" || nm === "TrackStartError") reason = "Camera is busy — please wait a moment and try flipping again.";
+          else reason = "Camera switch failed — staying on the current camera.";
+          var restored = false;
+          // V131 FIX (probe-fakedev 2026-12-04 — PROVE kiya): exact facingMode us device par
+          // OverconstrainedError deta hai jis ki capability mein facingMode hi nahi hota (Chrome
+          // fake device, kuch webcams/WebView — exact "user" bhi throw karta hai jabke camera
+          // FRONT hi hai). Purani camera abhi zinda thi, is liye restore LENIENT hai: exact,
+          // phir bare (ideal), phir plain — teeno fail hon to hi "could not be restarted".
+          // Flip ki direction STRICT rehti hai (exact + deviceId, koi ideal fallback nahi —
+          // ideal wahan galat camera de kar "Rear on" ka jhoot bolta tha, V130 bug).
+          var restoreReqs = [
+            { video: { facingMode: { exact: prevFacing } }, audio: false },
+            { video: { facingMode: prevFacing }, audio: false },
+            { video: true, audio: false }
+          ];
+          for (var ri = 0; ri < restoreReqs.length && !restored; ri++) {
+            try {
+              var rs = await navigator.mediaDevices.getUserMedia(restoreReqs[ri]);
+              var rt = (rs && rs.getVideoTracks) ? rs.getVideoTracks()[0] : null;
+              if (rt) {
+                if (localStream) { try { localStream.addTrack(rt); } catch(e2){} }
+                if (filterSrcVideo && filterStream) { try { filterSrcVideo.srcObject = new MediaStream([rt]); } catch(e2){} }
+                var rvt = currentVideoTrack(); if (rvt) swapHostVideoTrack(rvt);
+                try { if (room && room.isHost && hostCamOn && localStream) showRoomVideo(localStream, true); } catch(e2){}
+                restored = true;
+              }
+            } catch(e3){}
+          }
+          if (restored) toast(reason);
+          else toast(reason + " The camera could not be restarted — please leave and rejoin the live.");
           return false;
         } finally {
           camFlipping = false; syncCamFilterUI();
@@ -10434,6 +10544,7 @@
       function loadAdminPanel(){
         if (window.innerWidth < 1100) $("adminDesktop").classList.add("sidebar-hidden"); // V91: chhoti screen par sidebar pehle se band (☰ se khulta hai)
         else $("adminDesktop").classList.remove("sidebar-hidden");
+        adminOwnerMenuSync(); adminOwnerMenuClose(); // V131: Owner chip/dropdown naam + band haalat
         loadAdminStats(); loadAdminUsers(); loadAdminReports(); loadAdminBanned(); loadAdminLiveRooms(); loadAdminModeration();
       }
       function adminSwitchTab(tab){
@@ -10483,6 +10594,62 @@
         }).catch(function(){ toast("Can't reach the server — please try again."); });
       });
       $("adminMobileBackBtn").addEventListener("click", function(){ adminLogout(); });
+      /* ================= V131: Premium Owner dropdown (Admin Panel topbar) ================= */
+      function adminOwnerMenuName(){
+        var n = "";
+        try { if (typeof currentUser !== "undefined" && currentUser) n = currentUser.displayName || currentUser.name || ""; } catch (e) { n = ""; }
+        return n || "Owner";
+      }
+      function adminOwnerMenuSync(){
+        var name = adminOwnerMenuName();
+        var initial = (name || "O").charAt(0).toUpperCase();
+        var av = $("adminOwnerMenuAv"); if (av) av.textContent = initial;
+        var nm = $("adminOwnerMenuName"); if (nm) nm.textContent = name;
+        var hav = $("aomAv"); if (hav) hav.textContent = initial;
+        var hnm = $("aomName"); if (hnm) hnm.textContent = name;
+      }
+      function adminOwnerMenuIsOpen(){ var m = $("adminOwnerMenu"); return !!(m && m.classList.contains("open")); }
+      function adminOwnerMenuClose(){
+        var m = $("adminOwnerMenu"); if (m) m.classList.remove("open");
+        var b = $("adminOwnerMenuBtn"); if (b) b.setAttribute("aria-expanded", "false");
+      }
+      function adminOwnerMenuOpen(){
+        var m = $("adminOwnerMenu"); if (!m) return;
+        adminOwnerMenuSync();
+        m.classList.add("open");
+        var b = $("adminOwnerMenuBtn"); if (b) b.setAttribute("aria-expanded", "true");
+      }
+      function adminOwnerMenuToggle(){ if (adminOwnerMenuIsOpen()) adminOwnerMenuClose(); else adminOwnerMenuOpen(); }
+      (function(){
+        var btn = $("adminOwnerMenuBtn"); if (!btn) return;
+        adminOwnerMenuSync();
+        btn.addEventListener("click", function(e){ e.stopPropagation(); adminOwnerMenuToggle(); });
+        var menu = $("adminOwnerMenu"); if (!menu) return;
+        menu.addEventListener("click", function(e){
+          var item = (e.target && e.target.closest) ? e.target.closest(".aom-item") : null;
+          if (!item) return;
+          var scr = item.getAttribute("data-aom-screen");
+          var tab = item.getAttribute("data-aom-tab");
+          var sub = item.getAttribute("data-aom-sub");
+          var act = item.getAttribute("data-aom");
+          adminOwnerMenuClose();
+          if (act === "logout") { adminLogout(); return; }
+          if (scr) { showScreen(scr); return; }
+          if (tab) {
+            adminSwitchTab(tab);
+            if (sub) adminSettingsSwitchSub(sub);
+          }
+        });
+        document.addEventListener("click", function(e){
+          if (!adminOwnerMenuIsOpen()) return;
+          var wrap = $("adminOwnerWrap");
+          if (wrap && wrap.contains(e.target)) return;
+          adminOwnerMenuClose();
+        });
+        document.addEventListener("keydown", function(e){
+          if (e.key === "Escape" && adminOwnerMenuIsOpen()) { adminOwnerMenuClose(); btn.focus(); }
+        });
+      })();
       var _adminSearchTimer = null;
       $("adminUserSearch").addEventListener("input", function(){
         if (_adminSearchTimer) clearTimeout(_adminSearchTimer);
