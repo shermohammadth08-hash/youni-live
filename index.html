@@ -5054,7 +5054,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v131"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v132"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -5547,11 +5547,14 @@
         if (!camAvailable()) return Promise.reject(new Error("nocam"));
         var video = { facingMode: "user" };
         var q = videoQuality();
-        var sa = screenAspect(); // V129 S3: capture screen aspect par (fixed 9:16 nahi)
-        /* v64: PORTRAIT feed — tile square/portrait hai; landscape feed (1280x720) object-fit:cover mein sides se kat-ta tha, chehra ek side se kat jata tha. "ideal" hai — device na de sake to fallback. */
-        if (q === "high") { video.width = { ideal: 720 }; video.height = { ideal: Math.round(720 / sa) }; video.aspectRatio = { ideal: sa }; }
-        else if (q === "medium") { video.width = { ideal: 480 }; video.height = { ideal: Math.round(480 / sa) }; video.aspectRatio = { ideal: sa }; }
-        else { video.width = { ideal: 720 }; video.height = { ideal: Math.round(720 / sa) }; video.aspectRatio = { ideal: sa }; }
+        /* V132: PORTRAIT-FIRST capture (9:16) — V129 ne screen aspect (720x1600, aspectRatio 0.45) manga tha,
+           low-end HAL usay samajh nahi pata aur default 4:3 (640x480) de deta hai; 4:3 ko 9:20 box mein bharne
+           ke liye sides ka 66% kaatna parta hai = zoom + grain (user ki screenshot). 9:16 seedha maango (koi
+           aspectRatio constraint NAHI — wahi HAL ko confuse karta tha); ideal soft hai, 4:3-only device
+           phir bhi 4:3 dega (ensureCamFraming usay sambhalta hai). */
+        if (q === "high") { video.width = { ideal: 720 }; video.height = { ideal: 1280 }; }
+        else if (q === "medium") { video.width = { ideal: 480 }; video.height = { ideal: 854 }; }
+        else { video.width = { ideal: 720 }; video.height = { ideal: 1280 }; }
         return navigator.mediaDevices.getUserMedia({ video: video, audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); // V118: AGC wapas ON — v40 mein band tha (awaz tez hoti thi) magar AGC band hone se mic gain beqabu rehta tha aur speaker echo barhta tha; playback volumes 0.6 + Mixer master se loudness control hoti hai
       }
       function startMic(){ // v23: Audio LIVE — sirf mic, camera nahi
@@ -5890,19 +5893,19 @@
         try {
           var v = filterSrcVideo;
           if (v.videoWidth) {
-            var W = Math.min(v.videoWidth, 720), H;
+            var W = Math.min(v.videoWidth, 480), H; // V132: canvas cap 480 — probe sweep: 720-wide drawImage 5.8ms/call, 480-wide 2.6ms, 360-wide 1.7ms (VM); low-end phone par 720-wide frame budget kha jata hai = hang
             if (camCropOn && camCropAspect > 0) { // V130: container aspect par CENTER-CROP — canvas ka aspect box ke barabar, is liye cover ko kuch kaatna nahi parta (na zoom, na upscale-beyond-track)
               H = Math.round(W / camCropAspect);
               var ta = v.videoWidth / v.videoHeight, sx = 0, sy = 0, sw = v.videoWidth, sh = v.videoHeight;
               if (ta > camCropAspect) { sw = v.videoHeight * camCropAspect; sx = (v.videoWidth - sw) / 2; }
               else if (ta < camCropAspect) { sh = v.videoWidth / camCropAspect; sy = (v.videoHeight - sh) / 2; }
               if (filterCanvas.width !== W || filterCanvas.height !== H) { filterCanvas.width = W; filterCanvas.height = H; }
-              filterCtx.filter = CAM_FILTERS[camFilter] ? CAM_FILTERS[camFilter].css : "none";
+              var _cf = CAM_FILTERS[camFilter] ? CAM_FILTERS[camFilter].css : "none"; if (filterCtx._v132f !== _cf) { filterCtx.filter = _cf; filterCtx._v132f = _cf; } // V132: har frame filter set karna kuch Android par pipeline flush karwata hai
               filterCtx.drawImage(v, sx, sy, sw, sh, 0, 0, W, H);
             } else {
               H = Math.round(W * v.videoHeight / v.videoWidth);
               if (filterCanvas.width !== W || filterCanvas.height !== H) { filterCanvas.width = W; filterCanvas.height = H; }
-              filterCtx.filter = CAM_FILTERS[camFilter] ? CAM_FILTERS[camFilter].css : "none";
+              var _cf = CAM_FILTERS[camFilter] ? CAM_FILTERS[camFilter].css : "none"; if (filterCtx._v132f !== _cf) { filterCtx.filter = _cf; filterCtx._v132f = _cf; } // V132: har frame filter set karna kuch Android par pipeline flush karwata hai
               filterCtx.drawImage(v, 0, 0, W, H);
             }
           }
@@ -5951,40 +5954,46 @@
         var i = camTrackInfo();
         if (!i.tw || !i.th) return "Camera: off";
         var ta = (i.tw / i.th).toFixed(2), ca = (i.bw && i.bh) ? (i.bw / i.bh).toFixed(2) : "—";
-        var mode = camCropOn ? "canvas-crop" : (filterStream ? "filter" : "raw");
+        var mode = camCropOn ? "canvas-crop" : (filterStream ? "filter" : ((i.tw / i.th) <= 0.65 ? "raw-portrait" : "raw-4:3")); // V132: raw ho to capture bhi batayein — portrait mila ya 4:3-only device
         return "Camera: " + i.tw + "×" + i.th + " (aspect " + ta + ") → box " + (i.bw || "—") + "×" + (i.bh || "—") + " (aspect " + ca + ") · " + mode + " · " + (i.facing === "environment" ? "Rear" : "Front");
       }
       function syncCamDiag(){ var el = $("ritCamDiag"); if (el) el.textContent = camDiagText(); }
-      var CAM_PORTRAIT_LADDER = [ [720, 1280], [1080, 1920], [480, 640], [720, 960], [1080, 1440] ]; // V130: device ke asal portrait formats (9:16 pehle, phir 3:4) — aspect container ke qareeb, resolution zyada
-      async function tryCamLadder(){ // V130: track ka aspect container se milayein — applyConstraints se device ke asal formats try karein (exact; na chale to agla)
+      async function tryPortraitCapture(){ // V132: portrait capture — getCapabilities PEHLE (device portrait de sakta hai ya nahi), phir SIRF ideal (exact NAHI). V130 ki 5x exact ladder low-end HAL par har attempt par camera dobara configure karti thi (stall/freeze ka khatra) aur aksar sab fail hote the; ideal kabhi throw nahi karta, HAL qareeb-tareen size deta hai.
         var t = rawVideoTrack(); if (!t || !t.applyConstraints) return false;
-        var ca = camContainerAspect();
-        var ordered = CAM_PORTRAIT_LADDER.slice().sort(function(a, b){ var da = Math.abs(a[0] / a[1] - ca), db = Math.abs(b[0] / b[1] - ca); if (Math.abs(da - db) > 0.005) return da - db; return b[0] - a[0]; });
-        for (var k = 0; k < ordered.length; k++) {
-          var w = ordered[k][0], h = ordered[k][1];
-          try { await t.applyConstraints({ width: { exact: w }, height: { exact: h }, aspectRatio: { exact: w / h } }); return true; } catch(e){}
+        var info0 = camTrackInfo();
+        var a0 = (info0.tw && info0.th) ? info0.tw / info0.th : 0;
+        if (a0 && a0 <= 0.65) return true; // pehle se portrait (9:16 ya qareeb)
+        var caps = null;
+        try { caps = t.getCapabilities ? t.getCapabilities() : null; } catch(e){}
+        if (caps && caps.aspectRatio && caps.aspectRatio.min > 0.65) return false; // device portrait de hi nahi sakta (4:3-only) — bekaar koshish nahi
+        var tries = [ [720, 1280], [1080, 1920] ];
+        for (var k = 0; k < tries.length; k++) {
+          try { await t.applyConstraints({ width: { ideal: tries[k][0] }, height: { ideal: tries[k][1] } }); } catch(e){}
+          var info = camTrackInfo(); var a = (info.tw && info.th) ? info.tw / info.th : 0;
+          if (a && a <= 0.75) return true; // portrait (ya 3:4) mil gaya
         }
         return false;
       }
-      async function ensureCamFraming(){ // V130: camera framing theek karein — pehle device ka behtareen format, phir canvas crop; preview + outgoing dono ek jaise
+      async function ensureCamFraming(){ // V132: portrait capture pehle, canvas SIRF color filter ke liye — natural par canvas BILKUL NAHI (probe: raw+cover ki framing canvas-crop jaisi hi hai, CPU 0; canvas 720x1600 ka drawImage low-end phone par frame budget kha jata hai = hang)
         var t = rawVideoTrack(); if (!t) { camCropOn = false; syncCamDiag(); return; }
         var ca = camContainerAspect();
         var info = camTrackInfo();
         var tAspect = (info.tw && info.th) ? info.tw / info.th : 0;
         var mismatch = tAspect ? Math.abs(tAspect - ca) : 1;
         if (mismatch > 0.03) {
-          try { await tryCamLadder(); } catch(e){}
+          try { await tryPortraitCapture(); } catch(e){}
           info = camTrackInfo(); tAspect = (info.tw && info.th) ? info.tw / info.th : 0; mismatch = tAspect ? Math.abs(tAspect - ca) : 1;
         }
         var needCrop = mismatch > 0.03;
-        if (needCrop) {
+        if (needCrop && camFilter !== "natural") {
           camCropAspect = ca;
           if (startFilterPipeline()) { camCropOn = true; var vt = currentVideoTrack(); if (vt) swapHostVideoTrack(vt); if (localStream) showRoomVideo(localStream, true); }
-          else { camCropOn = false; }
-        } else if (camCropOn && camFilter === "natural") {
-          stopFilterPipeline();
+          else { camCropOn = false; var raw0 = rawVideoTrack(); if (raw0) swapHostVideoTrack(raw0); var v0 = $("roomVideo"); if (localStream && !(v0 && v0.srcObject === localStream)) showRoomVideo(localStream, true); }
+        } else {
+          /* V132 natural: canvas band, raw track + CSS cover (GPU crop, CPU 0). Preview pehle se raw ho to dobara attach nahi (flicker se bachein). */
+          if (camCropOn || filterStream) { stopFilterPipeline(); }
           var raw = rawVideoTrack(); if (raw) swapHostVideoTrack(raw);
-          if (localStream) showRoomVideo(localStream, true);
+          var v = $("roomVideo"); if (localStream && !(v && v.srcObject === localStream)) showRoomVideo(localStream, true);
         }
         syncCamDiag();
       }
@@ -6015,11 +6024,11 @@
         if (!isHostCamRoom()) { toast("Only the host can change camera filters."); return false; }
         if (!CAM_FILTERS[id]) id = "natural";
         if (id === "natural") {
-          stopFilterPipeline(); // V130: is se camCropOn bhi reset hota hai — neeche ensureCamFraming se dobara lagayein agar crop chahiye
+          stopFilterPipeline(); // V132: natural par canvas wapas NAHI lagta — raw + cover (framing wahi, CPU 0); neeche ensureCamFraming sirf portrait capture check karta hai
           camFilter = "natural"; camFilterPreview = "natural";
           var raw = rawVideoTrack(); if (raw) swapHostVideoTrack(raw);
           var v = $("roomVideo"); if (v) v.style.filter = "none";
-          ensureCamFraming(); // V130: filter hata magar aspect mismatch ho to canvas crop wapas — warna zoom wapas aa jayega
+          ensureCamFraming(); // V132: natural par raw+cover rehta hai (cover = GPU crop, zoom wapas nahi aata — probe se sabit)
         } else {
           camFilter = id; camFilterPreview = id;
           if (!startFilterPipeline()) { toast("Filters are not supported on this device — showing the original camera."); camFilter = "natural"; camFilterPreview = "natural"; syncCamFilterUI(); return false; }
@@ -8457,7 +8466,7 @@
           };
           setupRoomUI(title, myName(), "#7a4fd0", fmtFull(myFollowersCount), IMG[chosenCover], "Your live stream cover");
           if (liveMode === 'audio') showAudioHost(); else showRoomVideo(stream, true); // apni preview (muted — awaz wapas na aaye)
-          if (liveMode !== 'audio') ensureCamFraming(); // V130: device ka behtareen format + canvas crop (zoom fix) — preview + outgoing dono
+          if (liveMode !== 'audio') ensureCamFraming(); // V132: portrait capture + natural par raw (canvas nahi) — preview + outgoing dono
           joinChatRoom(liveRoomId);
           var s = connectSocket();
           if (s && window.location.protocol !== "file:") {
