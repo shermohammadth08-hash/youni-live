@@ -1107,7 +1107,9 @@
       .rih-dp-fb { color: #fff; font-weight: 800; font-size: .95rem; line-height: 1; } /* V129 S1: host ki account photo na ho to pehla harf (app ka setAvatar pattern) */
       .rih-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
       .rih-name { font-weight: 800; font-size: .85rem; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 11rem; cursor: pointer; } /* V128: header ki pehli line — host ka display name (email key kabhi na dikhe) */
-      .rih-title { display: none; } /* V129 S1: top section sirf host account info (DP + naam + ID) — room title Room Info sheet (ritTitle) + roomTitleBar mein rehta hai; header mein title ki line naam aur ID ke beech mein nahi aani chahiye */
+      .rih-title { font-weight: 700; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 11rem; } /* V130: V102 jaisa — Audio/Multi mein room title header mein dikhe (user: naya header SIRF Video room ke liye tha) */
+      #roomView:not(.audio-mode):not(.room-multi) .rih-title { display: none; } /* V130: title SIRF Video (LIVE) room mein chhupa — top section sirf host account info (DP + naam + ID) */
+      #roomView.audio-mode .rih-name, #roomView.room-multi .rih-name { display: none; } /* V130: host ka display name SIRF Video room ke header mein — Audio/Multi mein V102 jaisa (title + ID) */
       .rih-id { font-size: .62rem; line-height: 1.2; opacity: .85; cursor: pointer; } /* V129 S1: ID par tap se bhi host profile khulti hai */
       .rih-tag { display: inline-block; background: rgba(122,79,208,.92); color: #fff; font-size: .66rem; font-weight: 700; border-radius: 999px; padding: .1rem .45rem; margin-top: .15rem; width: fit-content; max-width: 11rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* v56: room tag header mein dikhe */
       .boost-pill { display: inline-block; background: linear-gradient(90deg,#ffb020,#ff7a1a); color: #fff; font-size: .66rem; font-weight: 800; border-radius: 999px; padding: .18rem .5rem; margin-left: .4rem; vertical-align: middle; letter-spacing: .02em; white-space: nowrap; } /* v57: BOOSTED badge (Home card) */
@@ -4357,6 +4359,7 @@
             <button type="button" class="rit-row" id="ritSpeakRow" style="display:none"><span>Speak requests</span><span class="rit-val"><span id="ritSpeakCount">0</span> ›</span></button>
             <button type="button" class="rit-row" id="ritModHistRow" style="display:none"><span>Moderation history</span><span class="rit-val">›</span></button>
           </div>
+          <div id="ritCamDiagRow" style="display:none;font-size:.72rem;color:#c9c3e0;padding:.35rem .2rem 0;word-break:break-word"><span id="ritCamDiag">Camera: —</span></div> <!-- V130: Camera diagnostic — sirf host ko (asal track numbers, zoom prove karne ke liye) -->
           <!-- v65: Admins ki poori list (Administrator row par tap se khulti hai) -->
           <div id="ritAdminsView">
             <button type="button" class="rit-row" id="ritAdminsBack"><span>‹ Back</span><span class="rit-val">Administrators</span></button>
@@ -5003,7 +5006,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v129"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v130"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -5709,7 +5712,9 @@
         var v = $("roomVideo");
         v.muted = !!muted || !speakerOn; // V127: speaker off ho to remote video bhi muted (local preview pehle se muted)
         v.volume = (stream === localStream) ? 0.6 : 0.6 * (mixState.guestsMuted ? 0 : (mixState.guests / 100)) * (mixState.masterMuted ? 0 : (mixState.master / 100)); // v40: awaz itni tez na ho (speaker jaisi); V118: remote awaz Mixer Guests + Master se
-        v.srcObject = stream;
+        var effStream = stream; // V130: pipeline active (filter ya canvas-crop) ho to preview bhi canvas stream — host wahi dekhe jo viewers dekhte hain (warna preview mein zoom rehta, viewers ko theek)
+        if (stream === localStream && filterStream) { var _ct = currentVideoTrack(); if (_ct) effStream = new MediaStream([_ct]); }
+        v.srcObject = effStream;
         v.style.backgroundImage = ""; // v72: camera wapas on — DP background saaf karein (warna video ke peeche DP reh jati)
         v.classList.add("show");
         v.classList.toggle("self", stream === localStream); // v64: sirf host ki APNI preview mirror — viewer ko host ka remote stream seedha dikhe
@@ -5811,11 +5816,16 @@
       function isHostCamRoom(){ // V128: host ki apni camera wale rooms — Video + Multi (Audio mein camera nahi; V127 sirf video tha)
         return !!(room && room.isHost && room.data && (room.data.mode === "video" || room.data.mode === "multi"));
       }
+      function isVideoRoom(){ // V130: naya header (host account DP + naam + ID + Follow, DP/naam/ID tap -> host profile) SIRF Video (LIVE) room mein — Audio/Multi mein V102 jaisa header (room title + Room DP + ID, poori pill tap -> Room Info)
+        return !!(room && room.data && room.data.mode === "video");
+      }
       var camFilter = "natural";        // APPLIED filter (outgoing stream par)
       var camFilterPreview = "natural"; // SELECTED chip (preview only — Apply tak outgoing nahi badalta)
       var camFacing = "user";           // "user" = front camera (default) | "environment" = rear camera
       var camFlipping = false;
       var filterCanvas = null, filterCtx = null, filterSrcVideo = null, filterStream = null, filterRaf = 0;
+      var camCropOn = false; // V130: canvas aspect-crop active — track ka aspect container se nahi milta (device 4:3/16:9 deta hai, screen 9:20 hai; cover phir sides kaat kar zoom kar deta hai)
+      var camCropAspect = 0; // V130: crop target — #roomVideo box ka aspect (Video: poori screen; Multi: host tile)
       function rawVideoTrack(){ return (localStream && localStream.getVideoTracks()[0]) || null; }
       function currentVideoTrack(){ // V127: viewers ko jaane wala video track — filter on ho to canvas track, warna raw camera
         if (filterStream) { var t = filterStream.getVideoTracks()[0]; if (t) return t; }
@@ -5832,10 +5842,21 @@
         try {
           var v = filterSrcVideo;
           if (v.videoWidth) {
-            var W = Math.min(v.videoWidth, 720), H = Math.round(W * v.videoHeight / v.videoWidth);
-            if (filterCanvas.width !== W || filterCanvas.height !== H) { filterCanvas.width = W; filterCanvas.height = H; }
-            filterCtx.filter = CAM_FILTERS[camFilter] ? CAM_FILTERS[camFilter].css : "none";
-            filterCtx.drawImage(v, 0, 0, W, H);
+            var W = Math.min(v.videoWidth, 720), H;
+            if (camCropOn && camCropAspect > 0) { // V130: container aspect par CENTER-CROP — canvas ka aspect box ke barabar, is liye cover ko kuch kaatna nahi parta (na zoom, na upscale-beyond-track)
+              H = Math.round(W / camCropAspect);
+              var ta = v.videoWidth / v.videoHeight, sx = 0, sy = 0, sw = v.videoWidth, sh = v.videoHeight;
+              if (ta > camCropAspect) { sw = v.videoHeight * camCropAspect; sx = (v.videoWidth - sw) / 2; }
+              else if (ta < camCropAspect) { sh = v.videoWidth / camCropAspect; sy = (v.videoHeight - sh) / 2; }
+              if (filterCanvas.width !== W || filterCanvas.height !== H) { filterCanvas.width = W; filterCanvas.height = H; }
+              filterCtx.filter = CAM_FILTERS[camFilter] ? CAM_FILTERS[camFilter].css : "none";
+              filterCtx.drawImage(v, sx, sy, sw, sh, 0, 0, W, H);
+            } else {
+              H = Math.round(W * v.videoHeight / v.videoWidth);
+              if (filterCanvas.width !== W || filterCanvas.height !== H) { filterCanvas.width = W; filterCanvas.height = H; }
+              filterCtx.filter = CAM_FILTERS[camFilter] ? CAM_FILTERS[camFilter].css : "none";
+              filterCtx.drawImage(v, 0, 0, W, H);
+            }
           }
         } catch(e){}
         filterRaf = requestAnimationFrame(filterLoop);
@@ -5858,6 +5879,66 @@
         if (filterStream) { try { filterStream.getTracks().forEach(function(t){ t.stop(); }); } catch(e){} filterStream = null; }
         if (filterSrcVideo) { try { filterSrcVideo.srcObject = null; } catch(e){} }
         var v = $("roomVideo"); if (v) v.style.filter = "none";
+        camCropOn = false; camCropAspect = 0; // V130: pipeline band to crop bhi band
+      }
+      /* ================= V130: CAMERA FRAMING — device jo aspect de, us se container aspect milayein ================= */
+      /* ROOT CAUSE (V129 kaam nahi kiya — user ki live screenshot + voice note, 2026-12-04): V129 ne sirf
+         `ideal` constraints maange (width 720, height ~1600, aspectRatio ~0.45) — `ideal` soft hota hai, device
+         jo chahe de de. Realme Note 50 jaisi devices 4:3 (640x480) ya 16:9 (1280x720) deti hain; `cover` phir
+         usay 9:20 box mein bharta hai — sides kaat kar 2-3x upscale = blurry extreme close-up (user ki
+         screenshot exactly waisi hai). Fix: (1) device ke ASAL formats try karein (capability ladder),
+         (2) phir bhi mismatch ho to canvas par CENTER-CROP (deterministic — cover ko kuch kaatna nahi parta),
+         (3) diagnostic line se asal numbers dikhayein taake phone par prove ho. */
+      function camContainerAspect(){ // V130: #roomVideo ke box ka aspect — Video mein poori screen, Multi mein host tile
+        try { var v = $("roomVideo"); if (v && v.clientWidth > 0 && v.clientHeight > 0) return v.clientWidth / v.clientHeight; } catch(e){}
+        return screenAspect();
+      }
+      function camTrackInfo(){ // V130: diagnostic — track settings + video size + rendered box
+        var t = rawVideoTrack(), s = null;
+        try { if (t && t.getSettings) s = t.getSettings(); } catch(e){}
+        var v = $("roomVideo");
+        return { tw: (s && s.width) || (v && v.videoWidth) || 0, th: (s && s.height) || (v && v.videoHeight) || 0, facing: (s && s.facingMode) || camFacing || "", vw: (v && v.videoWidth) || 0, vh: (v && v.videoHeight) || 0, bw: (v && v.clientWidth) || 0, bh: (v && v.clientHeight) || 0 };
+      }
+      function camDiagText(){ // V130: Room Info sheet mein host ko asal camera numbers — phone par screenshot se prove hoga
+        var i = camTrackInfo();
+        if (!i.tw || !i.th) return "Camera: off";
+        var ta = (i.tw / i.th).toFixed(2), ca = (i.bw && i.bh) ? (i.bw / i.bh).toFixed(2) : "—";
+        var mode = camCropOn ? "canvas-crop" : (filterStream ? "filter" : "raw");
+        return "Camera: " + i.tw + "×" + i.th + " (aspect " + ta + ") → box " + (i.bw || "—") + "×" + (i.bh || "—") + " (aspect " + ca + ") · " + mode + " · " + (i.facing === "environment" ? "Rear" : "Front");
+      }
+      function syncCamDiag(){ var el = $("ritCamDiag"); if (el) el.textContent = camDiagText(); }
+      var CAM_PORTRAIT_LADDER = [ [720, 1280], [1080, 1920], [480, 640], [720, 960], [1080, 1440] ]; // V130: device ke asal portrait formats (9:16 pehle, phir 3:4) — aspect container ke qareeb, resolution zyada
+      async function tryCamLadder(){ // V130: track ka aspect container se milayein — applyConstraints se device ke asal formats try karein (exact; na chale to agla)
+        var t = rawVideoTrack(); if (!t || !t.applyConstraints) return false;
+        var ca = camContainerAspect();
+        var ordered = CAM_PORTRAIT_LADDER.slice().sort(function(a, b){ var da = Math.abs(a[0] / a[1] - ca), db = Math.abs(b[0] / b[1] - ca); if (Math.abs(da - db) > 0.005) return da - db; return b[0] - a[0]; });
+        for (var k = 0; k < ordered.length; k++) {
+          var w = ordered[k][0], h = ordered[k][1];
+          try { await t.applyConstraints({ width: { exact: w }, height: { exact: h }, aspectRatio: { exact: w / h } }); return true; } catch(e){}
+        }
+        return false;
+      }
+      async function ensureCamFraming(){ // V130: camera framing theek karein — pehle device ka behtareen format, phir canvas crop; preview + outgoing dono ek jaise
+        var t = rawVideoTrack(); if (!t) { camCropOn = false; syncCamDiag(); return; }
+        var ca = camContainerAspect();
+        var info = camTrackInfo();
+        var tAspect = (info.tw && info.th) ? info.tw / info.th : 0;
+        var mismatch = tAspect ? Math.abs(tAspect - ca) : 1;
+        if (mismatch > 0.03) {
+          try { await tryCamLadder(); } catch(e){}
+          info = camTrackInfo(); tAspect = (info.tw && info.th) ? info.tw / info.th : 0; mismatch = tAspect ? Math.abs(tAspect - ca) : 1;
+        }
+        var needCrop = mismatch > 0.03;
+        if (needCrop) {
+          camCropAspect = ca;
+          if (startFilterPipeline()) { camCropOn = true; var vt = currentVideoTrack(); if (vt) swapHostVideoTrack(vt); if (localStream) showRoomVideo(localStream, true); }
+          else { camCropOn = false; }
+        } else if (camCropOn && camFilter === "natural") {
+          stopFilterPipeline();
+          var raw = rawVideoTrack(); if (raw) swapHostVideoTrack(raw);
+          if (localStream) showRoomVideo(localStream, true);
+        }
+        syncCamDiag();
       }
       function renderFilterGrid(){ // V127: 8 filter chips + Reset chip — sel = preview wala
         var g = $("filterGrid"); if (!g) return;
@@ -5886,10 +5967,11 @@
         if (!isHostCamRoom()) { toast("Only the host can change camera filters."); return false; }
         if (!CAM_FILTERS[id]) id = "natural";
         if (id === "natural") {
-          stopFilterPipeline();
+          stopFilterPipeline(); // V130: is se camCropOn bhi reset hota hai — neeche ensureCamFraming se dobara lagayein agar crop chahiye
           camFilter = "natural"; camFilterPreview = "natural";
           var raw = rawVideoTrack(); if (raw) swapHostVideoTrack(raw);
           var v = $("roomVideo"); if (v) v.style.filter = "none";
+          ensureCamFraming(); // V130: filter hata magar aspect mismatch ho to canvas crop wapas — warna zoom wapas aa jayega
         } else {
           camFilter = id; camFilterPreview = id;
           if (!startFilterPipeline()) { toast("Filters are not supported on this device — showing the original camera."); camFilter = "natural"; camFilterPreview = "natural"; syncCamFilterUI(); return false; }
@@ -5930,6 +6012,7 @@
           if (filterSrcVideo && filterStream) { try { filterSrcVideo.srcObject = new MediaStream([newTrack]); } catch(e){} } // filter pipeline nayi camera se chalti rahe
           var vt = currentVideoTrack(); if (vt) swapHostVideoTrack(vt);
           if (room && room.isHost && hostCamOn && localStream) showRoomVideo(localStream, true); // local preview taaza
+          ensureCamFraming(); // V130: flip ke baad bhi framing theek rahe (nayi camera ka aspect alag ho sakta hai)
           toast(camFacing === "environment" ? "Rear camera on." : "Front camera on.");
           return true;
         } catch(e) {
@@ -5974,7 +6057,7 @@
         var list = speakerEls();
         list.forEach(function(el){
           try {
-            var isLocalPreview = (el.id === "roomVideo") && (typeof localStream !== "undefined") && localStream && el.srcObject === localStream;
+            var isLocalPreview = (el.id === "roomVideo") && (typeof localStream !== "undefined") && localStream && (el.srcObject === localStream || (typeof filterStream !== "undefined" && filterStream && el.srcObject === filterStream)); // V130: canvas stream bhi APNI preview hai (crop/filter) — echo se bachane ke liye muted hi rahe
             el.muted = !speakerOn || isLocalPreview; // host ki APNI preview hamesha muted (echo na ho) — v45
           } catch(e){}
         });
@@ -6157,7 +6240,7 @@
         if (guestMusicEl) { try { guestMusicEl.volume = mv; } catch(e){} } // guest ka local player bhi
         var gv = (mixState.guestsMuted ? 0 : (mixState.guests / 100)) * mf;
         var ra = $("roomAudio"); if (ra) { try { ra.volume = 0.6 * gv; ra.muted = !speakerOn || !!(mixState.guestsMuted || mixState.masterMuted); } catch(e){} } // V127: speaker gate bhi (local)
-        var rv = $("roomVideo"); if (rv && rv.srcObject && rv.srcObject !== localStream) { try { rv.volume = 0.6 * gv; } catch(e){} }
+        var rv = $("roomVideo"); if (rv && rv.srcObject && rv.srcObject !== localStream && !(typeof filterStream !== "undefined" && filterStream && rv.srcObject === filterStream)) { try { rv.volume = 0.6 * gv; } catch(e){} } // V130: canvas stream bhi APNI preview hai — remote volume na lagayein
         var gw = $("guestAudioWrap"); if (gw) { Array.prototype.slice.call(gw.querySelectorAll("audio")).forEach(function(el){ try { el.volume = 0.6 * gv; } catch(e){} }); } // seat audio — mute syncGuestAudio mein (seat rules ke saath)
         var mv2 = $("musicVol"); if (mv2) mv2.value = mixState.music; // Music tray ke saath sync
         syncMixerUI();
@@ -7720,8 +7803,9 @@
           return (n || "H").charAt(0);
         } catch(e){ return "H"; }
       }
-      function setHeaderHostDp(){ // V129 S1: header DP = host ki account photo; photo na ho to initial letter; room cover KABHI header mein nahi
+      function setHeaderHostDp(){ // V130: Video mein host ki account photo; Audio/Multi mein V102 jaisa ROOM cover (header DP) — user ne naya header sirf LIVE room ke liye kaha tha
         var dp = $("rihDpImg"), fb = $("rihDpFb"); if (!dp) return;
+        if (!isVideoRoom()) { var cv = ""; try { cv = coverSrc((room && room.data && (room.data.cover || room.data.theme)) || "singer"); } catch(e){} if (cv) { dp.style.display = ""; dp.src = cv; } if (fb) fb.style.display = "none"; return; }
         var url = hostAvatarUrl();
         if (url) { dp.style.display = ""; dp.src = url; if (fb) fb.style.display = "none"; }
         else { dp.style.display = "none"; if (fb) { fb.style.display = ""; fb.textContent = hostInitial(); } }
@@ -8263,6 +8347,7 @@
           };
           setupRoomUI(title, myName(), "#7a4fd0", fmtFull(myFollowersCount), IMG[chosenCover], "Your live stream cover");
           if (liveMode === 'audio') showAudioHost(); else showRoomVideo(stream, true); // apni preview (muted — awaz wapas na aaye)
+          if (liveMode !== 'audio') ensureCamFraming(); // V130: device ka behtareen format + canvas crop (zoom fix) — preview + outgoing dono
           joinChatRoom(liveRoomId);
           var s = connectSocket();
           if (s && window.location.protocol !== "file:") {
@@ -8785,6 +8870,7 @@
         var _ritC2 = $("ritChangeDp"); if (_ritC2) _ritC2.style.display = (room && room.isHost) ? "" : "none"; // v67: Change sirf host ko
         var _hostRows = ["ritSettingsRow", "ritTagRow", "ritAnnRow"]; // v108: guest ko host editing rows dikhein hi nahi (Settings/Tag/Announcement)
         _hostRows.forEach(function(id){ var _el = $(id); if (_el) _el.style.display = (room && room.isHost) ? "" : "none"; });
+        var _cdR = $("ritCamDiagRow"); if (_cdR) _cdR.style.display = (room && room.isHost) ? "" : "none"; syncCamDiag(); // V130: Camera diagnostic — sirf host ko
         $("ritId").textContent = "ID: " + (info.idNum || "—"); // V115: numeric ID na mile to "—" — email key kabhi na dikhe
         $("ritLevel").textContent = "Lv." + info.level;
         $("ritTagVal").textContent = info.tag || "No tag";
@@ -8792,10 +8878,10 @@
       }
       $("roomInfoHead").addEventListener("click", openRoomInfo);
       $("roomInfoHead").addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openRoomInfo(); } });
-      /* V128: header DP + host name par tap — host ki professional profile kholein (baaki header par tap — room info) */
-      var _rihDpW = $("rihDpWrap"); if (_rihDpW) { _rihDpW.setAttribute("title", "Host profile"); _rihDpW.addEventListener("click", function(ev){ if (ev) ev.stopPropagation(); openHostProfile(); }); } // V129 S1: poori DP (photo ya initial letter) par tap se host profile — pehle sirf <img> par handler tha, letter fallback par tap kaam nahi karta tha
-      var _rihNm = $("rihHostName"); if (_rihNm) _rihNm.addEventListener("click", function(ev){ if (ev) ev.stopPropagation(); openHostProfile(); });
-      var _rihId = $("rihId"); if (_rihId) _rihId.addEventListener("click", function(ev){ if (ev) ev.stopPropagation(); openHostProfile(); }); // V129 S1: ID par tap bhi host profile khole (brief: DP, naam ya ID) — room info pill ke khaali hisse par tap se khulti hai
+      /* V128: header DP + host name par tap — host ki professional profile kholein (baaki header par tap — room info) — V130: YE SIRF Video (LIVE) room mein; Audio/Multi mein V102 jaisa — poori pill tap se Room Info khule, is liye handler wapas aata hai (stopPropagation NAHI) */
+      var _rihDpW = $("rihDpWrap"); if (_rihDpW) { _rihDpW.setAttribute("title", "Host profile"); _rihDpW.addEventListener("click", function(ev){ if (!isVideoRoom()) return; if (ev) ev.stopPropagation(); openHostProfile(); }); } // V129 S1: poori DP (photo ya initial letter) par tap se host profile — pehle sirf <img> par handler tha, letter fallback par tap kaam nahi karta tha
+      var _rihNm = $("rihHostName"); if (_rihNm) _rihNm.addEventListener("click", function(ev){ if (!isVideoRoom()) return; if (ev) ev.stopPropagation(); openHostProfile(); });
+      var _rihId = $("rihId"); if (_rihId) _rihId.addEventListener("click", function(ev){ if (!isVideoRoom()) return; if (ev) ev.stopPropagation(); openHostProfile(); }); // V129 S1: ID par tap bhi host profile khole (brief: DP, naam ya ID) — room info pill ke khaali hisse par tap se khulti hai
       $("roomInfoTrayX").addEventListener("click", function(){ $("roomInfoTray").classList.remove("open"); });
       $("ritAdminRow").addEventListener("click", function(){ // v65: Administrator row — poori admin list kholein
         renderRoomAdmins();
