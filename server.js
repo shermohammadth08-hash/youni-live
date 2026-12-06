@@ -3813,6 +3813,16 @@ function handleGetProfile(req, res) {
       isFollowing = vFollowing.some((n) => n.toLowerCase() === key.toLowerCase());
     }
   }
+  // V134: Friends = mutual follows (intersection, case-insensitive); gift stats — giftLogCache (gifts.json, most recent 5000) se, sent/received dono ek hi source se.
+  var _flLower = followers.map(function(n){ return String(n).toLowerCase(); });
+  var friendsList = following.filter(function(n){ return _flLower.indexOf(String(n).toLowerCase()) !== -1; });
+  var giftSent = { count: 0, value: 0 };
+  var giftReceived = { count: 0, value: 0 };
+  (giftLogCache || []).forEach(function(g){
+    if (!g) return;
+    if (g.from && String(g.from).toLowerCase() === key.toLowerCase()) { giftSent.count++; giftSent.value += (typeof g.cost === "number" ? g.cost : 0); }
+    if (g.to && String(g.to).toLowerCase() === key.toLowerCase()) { giftReceived.count++; giftReceived.value += (typeof g.cost === "number" ? g.cost : 0); }
+  });
   const xp = u.xp || 0;
   // v17: Online status — lastSeen 3 minute ke andar ho to online. hideOnline
   // par doosron ko kuch nahi dikhta; hideActive par sirf "last seen" waqt chhupta hai.
@@ -3826,6 +3836,10 @@ function handleGetProfile(req, res) {
     followingList: hidden ? [] : following.slice(0, 200),
     followersDisplayNames: hidden ? [] : followers.slice(0, 200).map(displayNameFor), // V115: parallel display names — follow lists mein email key kabhi na dikhe
     followingDisplayNames: hidden ? [] : following.slice(0, 200).map(displayNameFor),
+    friends: friendsList.length,
+    friendsList: hidden ? [] : friendsList.slice(0, 200),
+    friendsDisplayNames: hidden ? [] : friendsList.slice(0, 200).map(displayNameFor), // V134: mutual friends — private par hidden
+    giftSent: giftSent, giftReceived: giftReceived, isOwner: isSelf, // V134: gift stats (gifts.json window, most recent 5000) + owner flag
     beans: u.beans || 0, giftsReceived: u.giftsReceived || 0, coins: u.coins || 0, vip: vipStatus(u), // V100: profile mein coins + VIP status bhi (pehle ghayab the)
     bio: u.bio || "", cover: u.cover || "", likesReceived: u.likesReceived || 0, activeBadge: u.activeBadge || "",
     lang: u.lang || "en", notifFollows: u.notifFollows !== false, notifGifts: u.notifGifts !== false, notifLikes: u.notifLikes !== false, notifMessages: u.notifMessages !== false, notifAnnouncements: u.notifAnnouncements !== false, soundOn: u.soundOn !== false,
@@ -3871,6 +3885,75 @@ function handleFollow(data, res, unfollow) {
   }
   if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Could not be saved — please try again." });
   sendJSON(res, 200, { ok: true, isFollowing: !unfollow, followers: users[toKey].followers.length, following: users[fromKey].following.length });
+}
+
+// V134: Profile lists — friends / following / fans (rows ke saath: avatar, display name, ID, level, viewer-follow state). /api/profile ke lists sirf naam dete hain; yeh endpoint rows deta hai.
+function handleGetProfileLists(req, res) {
+  const q = req.url.includes("?") ? req.url.split("?")[1] : "";
+  const params = new URLSearchParams(q);
+  const name = cleanName(params.get("name") || "");
+  const viewer = cleanName(params.get("viewer") || "");
+  const list = String(params.get("list") || "").toLowerCase();
+  if (!name) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
+  if (list !== "friends" && list !== "following" && list !== "fans") return sendJSON(res, 400, { ok: false, error: "Unknown list." });
+  const users = loadUsers();
+  const key = findUserKey(users, name);
+  if (!key) return sendJSON(res, 400, { ok: false, error: "No account with this name — please sign up first." });
+  if (normalizeUser(users[key], users)) saveUsers(users);
+  const u = users[key];
+  const followers = Array.isArray(u.followers) ? u.followers : [];
+  const following = Array.isArray(u.following) ? u.following : [];
+  const isSelf = viewer && viewer.toLowerCase() === key.toLowerCase();
+  const hidden = !!u.privateAccount && !isSelf;
+  if (hidden) return sendJSON(res, 200, { ok: true, hidden: true, list: list, name: key, count: 0, rows: [] });
+  var keys;
+  if (list === "friends") {
+    var fl = followers.map(function(n){ return String(n).toLowerCase(); });
+    keys = following.filter(function(n){ return fl.indexOf(String(n).toLowerCase()) !== -1; });
+  } else keys = (list === "following" ? following : followers).slice();
+  const vKey = viewer ? findUserKey(users, viewer) : null;
+  const vFollowing = (vKey && Array.isArray(users[vKey].following)) ? users[vKey].following.map(function(n){ return String(n).toLowerCase(); }) : [];
+  const rows = [];
+  for (let i = 0; i < keys.length && rows.length < 200; i++) {
+    const rk = findUserKey(users, keys[i]);
+    if (!rk) continue;
+    const ru = users[rk];
+    const rl = String(rk).toLowerCase();
+    rows.push({
+      name: rk,
+      displayName: displayNameFor(rk),
+      id: (ru.id !== undefined && ru.id !== null) ? ru.id : "",
+      avatar: ru.avatar || "",
+      level: levelFor(ru.xp || 0),
+      isFollowing: vFollowing.indexOf(rl) !== -1,
+      isFriend: followers.some(function(n){ return String(n).toLowerCase() === rl; }) && following.some(function(n){ return String(n).toLowerCase() === rl; }),
+      isSelf: viewer ? (rl === String(viewer).toLowerCase()) : false
+    });
+  }
+  sendJSON(res, 200, { ok: true, hidden: false, list: list, name: key, count: rows.length, rows: rows });
+}
+
+// V134: Apna follower hatayein — sirf apni list (actor == list owner, is liye koi doosre ki list modify nahi ho sakti; /api/follow jaisa bare-name trust — D1 dedicated auth project ab bhi pending, is liye yahan session invent nahi kiya).
+function handleRemoveFollower(data, res) {
+  const name = cleanName(data.name);
+  const follower = cleanName(data.follower);
+  if (!name) return sendJSON(res, 400, { ok: false, error: "Please enter a name." });
+  if (!follower) return sendJSON(res, 400, { ok: false, error: "Please enter who to remove." });
+  if (name.toLowerCase() === follower.toLowerCase()) return sendJSON(res, 400, { ok: false, error: "You cannot remove yourself." });
+  const users = loadUsers();
+  const nameKey = findUserKey(users, name);
+  const folKey = findUserKey(users, follower);
+  if (!nameKey) return sendJSON(res, 400, { ok: false, error: "Please sign up first." });
+  if (!folKey) return sendJSON(res, 400, { ok: false, error: "User not found." });
+  normalizeUser(users[nameKey], users);
+  normalizeUser(users[folKey], users);
+  if (!users[nameKey].followers.some(function(n){ return String(n).toLowerCase() === folKey.toLowerCase(); })) return sendJSON(res, 400, { ok: false, error: "This user is not your follower." });
+  users[nameKey].followers = users[nameKey].followers.filter(function(n){ return String(n).toLowerCase() !== folKey.toLowerCase(); });
+  users[folKey].following = users[folKey].following.filter(function(n){ return String(n).toLowerCase() !== nameKey.toLowerCase(); });
+  if (!saveUsers(users)) return sendJSON(res, 500, { ok: false, error: "Could not be saved — please try again." });
+  var fl2 = users[nameKey].followers.map(function(n){ return String(n).toLowerCase(); });
+  var friends = users[nameKey].following.filter(function(n){ return fl2.indexOf(String(n).toLowerCase()) !== -1; }).length;
+  sendJSON(res, 200, { ok: true, followers: users[nameKey].followers.length, friends: friends });
 }
 
 // v13: Location — sirf jab user khud on kare; band ho to profile par chhupta hai.
@@ -4022,7 +4105,7 @@ function handleRequest(req, res) {
   const url = req.url.split("?")[0];
 
   if (req.method === "POST" && url === "/api/music/upload") { handleMusicUpload(req, res); return; } // V109: raw audio bytes (JSON body cap se bahar — 12MB tak)
-  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/profile" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim" || url === "/api/admin/ban" || url === "/api/admin/report-action" || url === "/api/auth/check-identifier" || url === "/api/auth/send-otp" || url === "/api/auth/verify-otp" || url === "/api/auth/signup" || url === "/api/auth/login" || url === "/api/auth/forgot-send-otp" || url === "/api/auth/reset-password" || url === "/api/auth/google" || url === "/api/auth/google-complete" || url === "/api/auth/link-email" || url === "/api/admin/setup" || url === "/api/admin/login" || url === "/api/admin/logout" || url === "/api/admin/reset-user-password" || url === "/api/admin/add-coins" || url === "/api/admin/deduct-coins" || url === "/api/admin/gift" || url === "/api/admin/vip-plan" || url === "/api/admin/vip-grant" || url === "/api/admin/vip-revoke" || url === "/api/admin/end-live" || url === "/api/admin/kick-participant" || url === "/api/admin/mute-participant" || url === "/api/admin/report-review" || url === "/api/admin/notifications/preview" || url === "/api/admin/notifications" || url === "/api/admin/notifications/cancel" || url === "/api/admin/notifications/retry" || url === "/api/notifications/read" || url === "/api/notifications/read-all" || url === "/api/admin/settings" || url === "/api/admin/legal" || url === "/api/push/register" || url === "/api/push/unregister" || url === "/api/admin/refresh" || url === "/api/admin/revoke-all" || url === "/api/owner/verify" || url === "/api/owner/link-gmail/send-otp" || url === "/api/owner/link-gmail/confirm" || url === "/api/owner/change-password" || url === "/api/admin/change-password")) { // V96: notifications; V97: app settings + legal; V99: push register/unregister; V102: admin refresh/revoke-all; V103: /api/admin/migrate hata diya; V119: owner verify/link-gmail/change-password + admin change-password
+  if (req.method === "POST" && (url === "/api/register" || url === "/api/login" || url === "/api/block" || url === "/api/unblock" || url === "/api/report" || url === "/api/coins/claim" || url === "/api/gift" || url === "/api/follow" || url === "/api/unfollow" || url === "/api/remove-follower" || url === "/api/location" || url === "/api/live-ended" || url === "/api/privacy" || url === "/api/change-password" || url === "/api/heartbeat" || url === "/api/avatar" || url === "/api/bio" || url === "/api/profile" || url === "/api/cover" || url === "/api/badge" || url === "/api/schedule" || url === "/api/schedule/delete" || url === "/api/dm" || url === "/api/dm/read" || url === "/api/deactivate" || url === "/api/ticket" || url === "/api/settings" || url === "/api/daily-claim" || url === "/api/admin/ban" || url === "/api/admin/report-action" || url === "/api/auth/check-identifier" || url === "/api/auth/send-otp" || url === "/api/auth/verify-otp" || url === "/api/auth/signup" || url === "/api/auth/login" || url === "/api/auth/forgot-send-otp" || url === "/api/auth/reset-password" || url === "/api/auth/google" || url === "/api/auth/google-complete" || url === "/api/auth/link-email" || url === "/api/admin/setup" || url === "/api/admin/login" || url === "/api/admin/logout" || url === "/api/admin/reset-user-password" || url === "/api/admin/add-coins" || url === "/api/admin/deduct-coins" || url === "/api/admin/gift" || url === "/api/admin/vip-plan" || url === "/api/admin/vip-grant" || url === "/api/admin/vip-revoke" || url === "/api/admin/end-live" || url === "/api/admin/kick-participant" || url === "/api/admin/mute-participant" || url === "/api/admin/report-review" || url === "/api/admin/notifications/preview" || url === "/api/admin/notifications" || url === "/api/admin/notifications/cancel" || url === "/api/admin/notifications/retry" || url === "/api/notifications/read" || url === "/api/notifications/read-all" || url === "/api/admin/settings" || url === "/api/admin/legal" || url === "/api/push/register" || url === "/api/push/unregister" || url === "/api/admin/refresh" || url === "/api/admin/revoke-all" || url === "/api/owner/verify" || url === "/api/owner/link-gmail/send-otp" || url === "/api/owner/link-gmail/confirm" || url === "/api/owner/change-password" || url === "/api/admin/change-password")) { // V96: notifications; V97: app settings + legal; V99: push register/unregister; V102: admin refresh/revoke-all; V103: /api/admin/migrate hata diya; V119: owner verify/link-gmail/change-password + admin change-password
     readBody(req).then((data) => {
       if (url === "/api/register") handleRegister(data, res);
       else if (url === "/api/login") handleLogin(req, data, res); // V100: req bhi — rate limit ke liye
@@ -4032,6 +4115,7 @@ function handleRequest(req, res) {
       else if (url === "/api/gift") handleGift(data, res);
       else if (url === "/api/follow") handleFollow(data, res, false);
       else if (url === "/api/unfollow") handleFollow(data, res, true);
+      else if (url === "/api/remove-follower") handleRemoveFollower(data, res); // V134: apna follower hatayein
       else if (url === "/api/location") handleLocation(data, res);
       else if (url === "/api/live-ended") handleLiveEnded(data, res);
       else if (url === "/api/privacy") handlePrivacy(data, res);
@@ -4107,6 +4191,7 @@ function handleRequest(req, res) {
   if (req.method === "GET" && url === "/api/blocks") { handleGetBlocks(req, res); return; }
   if (req.method === "GET" && url === "/api/coins") { handleGetCoins(req, res); return; }
   if (req.method === "GET" && url === "/api/profile") { handleGetProfile(req, res); return; }
+  if (req.method === "GET" && url === "/api/profile-lists") { handleGetProfileLists(req, res); return; } // V134: friends/following/fans rows
   if (req.method === "GET" && url === "/api/ranking") { handleGetRanking(req, res); return; }
   if (req.method === "GET" && url === "/api/gifts-sent") { handleGetGiftsSent(req, res); return; } // v66: Gifts sent tab
   if (req.method === "GET" && url === "/api/gifts-received") { handleGetGiftsReceived(req, res); return; } // v73: My Gifts page

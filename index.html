@@ -989,6 +989,48 @@
       }
       #tapHearts { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; } /* V133: double-tap hearts tap point par */
       .heart-fly.tap { bottom: auto; } /* V133: tap heart ki position inline top/left se — bottom:0 override */
+
+      /* ===== V134: Premium profile — Friends/Following/Fans lists + Sending/Receiving gift stats (approved demo design: gold ring, pink Sending, gold Receiving) ===== */
+      .v134-gift-cards { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: .7rem 0 .2rem; }
+      .v134-gift-card { border-radius: 14px; padding: .7rem .5rem .6rem; text-align: center; background: linear-gradient(160deg, rgba(219,39,119,.30), rgba(122,79,208,.24)); border: 1px solid rgba(232,121,249,.55); box-shadow: 0 0 14px rgba(219,39,119,.22); }
+      .v134-gift-card.v134-gift-recv { background: linear-gradient(160deg, rgba(245,197,66,.32), rgba(122,79,208,.24)); border-color: rgba(245,197,66,.6); box-shadow: 0 0 14px rgba(245,197,66,.22); }
+      .v134-gift-ico { display: block; font-size: 1.25rem; line-height: 1; }
+      .v134-gift-label { display: block; font-size: .72rem; color: #f0a6d8; margin-top: .3rem; }
+      .v134-gift-recv .v134-gift-label { color: #f5c542; }
+      .v134-gift-card b { display: block; font-size: 1rem; color: #ffd700; margin-top: .15rem; }
+      .v134-gift-count { display: block; font-size: .68rem; color: rgba(255,255,255,.65); }
+      .v134-stat-btn { cursor: pointer; }
+      .v134-stat-btn:hover { border-color: rgba(255,215,0,.7); }
+      .v134-stat-btn:focus-visible { outline: 2px solid #ffd700; outline-offset: 1px; }
+      #v134BackBtn { display: none; }
+      #v134BackBtn.show { display: inline-flex; margin-right: auto; }
+      .v134-visitor-actions { display: none; gap: .5rem; margin: .7rem 0 .2rem; flex-wrap: wrap; }
+      .v134-visitor-actions.show { display: flex; }
+      .v134-follow-btn { flex: 1 1 100%; background: linear-gradient(180deg,#ffd76a,#f5c542); color: #4a2c00; border: none; border-radius: 999px; padding: .7rem; font-weight: 800; font-size: 1rem; cursor: pointer; }
+      .v134-follow-btn.following { background: rgba(255,255,255,.12); color: #ffd700; border: 1px solid rgba(255,215,0,.55); }
+      .v134-act-btn { flex: 1 1 30%; background: rgba(255,255,255,.08); color: #fff; border: 1px solid rgba(255,255,255,.16); border-radius: 999px; padding: .55rem .3rem; font-size: .85rem; cursor: pointer; }
+      #screen-profile-list { background: linear-gradient(180deg, #0b0b16 0%, #12081f 55%, #0b0b16 100%); min-height: 100dvh; } /* V134: opaque — khule room ke upar list khule to room peeche se na dikhe (v134-05 screenshot se pakda) */
+      .v134-list-wrap { padding: .8rem .9rem 1rem; max-width: 480px; margin: 0 auto; }
+      .v134-list-head { display: flex; align-items: center; gap: .7rem; margin: .3rem 0 .7rem; }
+      .v134-list-head h2 { flex: 1; font-size: 1.25rem; margin: 0; color: #fff; }
+      .v134-list-count { color: #ffd700; font-weight: 800; font-size: 1.05rem; }
+      .v134-search { margin-bottom: .7rem; }
+      .v134-search input { width: 100%; box-sizing: border-box; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); color: #fff; border-radius: 999px; padding: .6rem .9rem; font-size: .95rem; }
+      .v134-search input::placeholder { color: rgba(255,255,255,.5); }
+      .v134-row { display: flex; align-items: center; gap: .7rem; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09); border-radius: 14px; padding: .6rem .7rem; margin-bottom: .55rem; }
+      .v134-row-info { flex: 1; min-width: 0; display: flex; align-items: center; gap: .7rem; cursor: pointer; }
+      .v134-row-av { width: 44px; height: 44px; border-radius: 50%; background: #7a4fd0; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.1rem; overflow: hidden; flex: 0 0 auto; }
+      .v134-row-av img { width: 100%; height: 100%; object-fit: cover; }
+      .v134-row-text { flex: 1; min-width: 0; }
+      .v134-row-name { font-weight: 700; color: #fff; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .v134-row-id { font-size: .75rem; color: #a5a3c0; }
+      .v134-row-lv { font-size: .68rem; color: #ffd700; border: 1px solid rgba(255,215,0,.5); border-radius: 999px; padding: .1rem .45rem; margin-left: .4rem; white-space: nowrap; }
+      .v134-btn-remove { background: transparent; color: #ff7d92; border: 1px solid rgba(255,125,146,.7); border-radius: 999px; padding: .4rem .8rem; font-size: .8rem; cursor: pointer; flex: 0 0 auto; }
+      .v134-btn-unfollow { background: transparent; color: #e5e5ef; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: .4rem .8rem; font-size: .8rem; cursor: pointer; flex: 0 0 auto; }
+      .v134-btn-follow { background: linear-gradient(180deg,#ffd76a,#f5c542); color: #4a2c00; border: none; border-radius: 999px; padding: .4rem .9rem; font-size: .8rem; font-weight: 800; cursor: pointer; flex: 0 0 auto; }
+      .v134-btn-follow.following { background: rgba(255,255,255,.12); color: #ffd700; border: 1px solid rgba(255,215,0,.55); }
+      .v134-empty { text-align: center; color: #a5a3c0; padding: 1.2rem .5rem; }
+      .v134-retry { display: block; margin: .8rem auto 0; background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: .5rem 1.2rem; cursor: pointer; }
       .heart-fly svg { width: 100%; height: 100%; display: block; }
       @keyframes rise {
         0% { transform: translateY(0) scale(.6) rotate(0deg); opacity: 0; }
@@ -3284,6 +3326,7 @@
           <div class="profile-wrap v73-profile">
             <!-- ===== v105: Profile top bar — bell + settings only (duplicate Chai Live branding removed; the main app topbar above is the single header) ===== -->
             <div class="pf-topbar">
+              <button class="pf-icon-btn" id="v134BackBtn" type="button" aria-label="Back to my profile" style="font-size:1.2rem">←</button>
               <span class="pf-top-actions">
                 <button class="pf-icon-btn" id="profileBellBtn" type="button" aria-label="Notifications">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>
@@ -3332,6 +3375,13 @@
                 </button>
               </div>
               <p class="pf-bio" id="profileBio">Live, Laugh, and Be Happy... ❤️</p>
+              <!-- V134: visitor actions — sirf doosre ki profile dekhte waqt (owner controls chhupe hote hain) -->
+              <div class="v134-visitor-actions" id="v134VisitorActions">
+                <button class="v134-follow-btn" id="v134FollowBtn" type="button">＋ Follow</button>
+                <button class="v134-act-btn" id="v134MsgBtn" type="button">✉ Message</button>
+                <button class="v134-act-btn" id="v134GiftBtn" type="button">🎁 Send Gift</button>
+                <button class="v134-act-btn" id="v134ReportBtn" type="button">🚩 Report</button>
+              </div>
             </div>
             <!-- ===== v74: Profile tabs — Profile | Account (compact, no long scroll) ===== -->
             <div class="pf-tabs" id="pfTabs" role="tablist" aria-label="Profile sections">
@@ -3348,6 +3398,8 @@
             </div>
             <div class="level-bar pf-level-bar"><div class="level-fill" id="levelFill" style="width:0%"></div></div>
             <p class="note pf-level-text" id="levelText">0 XP · 100 XP to Level 2</p>
+            <!-- V134: Sending / Receiving gift stats (asal gift history se — owner + visitor dono ko dikhte hain) -->
+            <div class="v134-gift-cards" id="v134GiftCards" style="display:none"></div>
             <!-- ===== v73: My Wallet ===== -->
             <div class="pf-wallet" id="walletCard" role="button" tabindex="0">
               <div class="pf-wallet-left">
@@ -3457,6 +3509,19 @@
               <div id="historyList"><p class="hist-empty">No lives yet. Start your first live!</p></div>
             </div>
             </div>
+          </div>
+        </section>
+
+        <!-- ===== V134: Premium profile list screen — Friends / Following / Fans (asal rows: avatar, naam, ID, level + Follow/Unfollow/Remove) ===== -->
+        <section class="screen" id="screen-profile-list">
+          <div class="v134-list-wrap">
+            <div class="v134-list-head">
+              <button class="pf-icon-btn" id="v134ListBackBtn" type="button" aria-label="Back to profile" style="font-size:1.2rem">←</button>
+              <h2 id="v134ListTitle">Fans</h2>
+              <span class="v134-list-count" id="v134ListCount">0</span>
+            </div>
+            <div class="v134-search"><input type="text" id="v134ListSearch" placeholder="Search by name…" autocomplete="off" /></div>
+            <div class="v134-list-rows" id="v134ListRows"><p class="bal-line">Loading…</p></div>
           </div>
         </section>
 
@@ -4739,6 +4804,7 @@
             <div class="pp-info" id="ppInfo"></div>
             <div class="v114-idrow" id="ppIdRow" style="display:none"><span id="ppIdText"></span><button class="v114-copy" id="ppCopyId" type="button">⧉ Copy ID</button></div>
             <div class="v114-stats" id="ppStats" style="display:none"></div>
+            <div class="v134-gift-cards" id="ppGiftCards" style="display:none"></div>
             <div class="v114-bio" id="ppBio" style="display:none"></div>
             <div class="v114-country" id="ppCountry" style="display:none"></div>
             <div class="v114-sec" id="ppSeatInfo" style="display:none"></div>
@@ -5058,7 +5124,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v133"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v134"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -5098,12 +5164,26 @@
         if (url) { el.innerHTML = '<img src="' + url + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%" />'; }
         else { el.textContent = initial || ""; }
       }
+      /* ================= V134: Premium profile — viewed mode + lists + gift stats ================= */
+      var viewedProfileName = null; // V134: null = apni profile; naam = doosre ki profile dekh rahe hain
+      var v134ViewedData = null; // V134: viewed profile ka /api/profile data (copy-ID + Follow state ke liye)
+      var v134ListCtx = { owner: null, kind: "fans", rows: [], hidden: false }; // V134: list screen ka context
+      function v134CurrentProfileName(){ return viewedProfileName || myName(); } // V134: profile screen par is waqt kis ki profile hai
+      function v134GiftCardsHtml(d){ // V134: Sending/Receiving cards — ek hi helper popup + profile screen dono ke liye
+        var s = (d && d.giftSent) || { count: 0, value: 0 };
+        var r = (d && d.giftReceived) || { count: 0, value: 0 };
+        return '<div class="v134-gift-card v134-gift-send"><span class="v134-gift-ico">🎁</span><span class="v134-gift-label">Total Sending</span><b>' + fmtFull(s.value || 0) + ' coins</b><span class="v134-gift-count">' + fmtFull(s.count || 0) + ' gifts</span></div>' +
+          '<div class="v134-gift-card v134-gift-recv"><span class="v134-gift-ico">🎁</span><span class="v134-gift-label">Total Receiving</span><b>' + fmtFull(r.value || 0) + ' coins</b><span class="v134-gift-count">' + fmtFull(r.count || 0) + ' gifts</span></div>';
+      }
+      function v134RenderGiftCards(el, d){ if (!el) return; el.innerHTML = v134GiftCardsHtml(d); el.style.display = ""; }
       function refreshProfile(){
         if (!currentUser || window.location.protocol === "file:") return;
         fetch("/api/profile?name=" + encodeURIComponent(myName()) + "&viewer=" + encodeURIComponent(myName()))
           .then(function(r){ return r.json(); }).then(function(d){
             if (!d || !d.ok) return;
+            if (viewedProfileName) return; // V134: doosre ki profile khuli ho to own data se screen overwrite NA karein
             lastProfile = d;
+            v134RenderGiftCards($("v134GiftCards"), d); // V134: own profile par bhi Sending/Receiving cards
             try { v99MaybePrompt(); } catch (e) {} // V99: profile load ke baad push prompt check
             setAvatar($("profileAvatar"), d.avatar || "", myName().charAt(0)); // v24
             myNumericId = d.id;
@@ -5252,6 +5332,10 @@
       }
       document.querySelectorAll(".tab").forEach(function(t){
         t.addEventListener("click", function(){ showScreen(t.getAttribute("data-screen")); });
+      });
+      // V134: bottom Profile tab — hamesha APNI profile (viewed mode reset)
+      document.querySelectorAll('.tab[data-screen="profile"]').forEach(function(t){
+        t.addEventListener("click", function(){ if (viewedProfileName) { viewedProfileName = null; v134ViewedData = null; v134ApplyProfileMode(true); refreshProfile(); } });
       });
       /* v68: topbar logo/name (Chai Live) click → Home page — har screen se (room khula ho to topbar room ke neeche chhupa hota hai, is liye live nahi chhootta) */
       (function(){
@@ -9308,71 +9392,217 @@
       }
 
       /* v13: Followers / Following list — Profile ke numbers par tap. */
-      function openFollowList(kind){
+      function openFollowList(kind){ // V134: naya list screen (kind: followers -> fans)
         if (!currentUser) return;
-        var isF = kind === "followers";
-        $("followSheetTitle").textContent = kind === "friends" ? "Friends" : (isF ? "Followers" : "Following");
-        var list = $("followSheetList");
-        list.innerHTML = "<p class='bal-line'>Loading…</p>";
-        $("followSheet").classList.add("open");
-        if (window.location.protocol === "file:") { list.innerHTML = "<p class='bal-line'>Open the live app link to see this list.</p>"; return; }
-        fetch("/api/profile?name=" + encodeURIComponent(myName()) + "&viewer=" + encodeURIComponent(myName()))
-          .then(function(r){ return r.json(); }).then(function(d){
-            if (!d || !d.ok) { list.innerHTML = "<p class='bal-line'>Could not load.</p>"; return; }
-            var names;
-            var dnMap = {}; // V115: key -> display name (follow lists mein email key kabhi na dikhe)
-            (d.followersList || []).forEach(function(n, i){ dnMap[n.toLowerCase()] = ((d.followersDisplayNames || [])[i]) || n; });
-            (d.followingList || []).forEach(function(n, i){ dnMap[n.toLowerCase()] = ((d.followingDisplayNames || [])[i]) || n; });
-            if (kind === "friends") {
-              var fl2 = (d.followersList || []).map(function(n){ return n.toLowerCase(); });
-              names = (d.followingList || []).filter(function(n){ return fl2.indexOf(n.toLowerCase()) !== -1; });
-            } else names = isF ? (d.followersList || []) : (d.followingList || []);
-            if (!names.length) { list.innerHTML = "<p class='bal-line'>No " + (kind === "friends" ? "friends" : (isF ? "followers" : "following")) + " yet.</p>"; return; }
-            list.innerHTML = "";
-            names.forEach(function(n){
-              var row = document.createElement("div");
-              row.className = "follow-row";
-              row.textContent = pubName(n, dnMap[n.toLowerCase()]); // V115: display name; V124: pubName
-              row.addEventListener("click", function(){ $("followSheet").classList.remove("open"); openUserMenu(n, dnMap[n.toLowerCase()] || n); });
-              list.appendChild(row);
-            });
-          }).catch(function(){ list.innerHTML = "<p class='bal-line'>Could not load — check your connection.</p>"; });
+        openProfileList(myName(), kind === "followers" ? "fans" : kind);
       }
-      function openUserFollowList(name, kind){ // V114: kisi aur user ki poori profile — uske followers/following (asal /api/profile data, private account par lists chhupi rehti hain)
+      function openUserFollowList(name, kind){ // V134: naya list screen (kisi aur user ki list)
         if (!currentUser || !name) return;
-        var isF = kind !== "following";
-        var who = name;
-        $("followSheetTitle").textContent = who + (isF ? "'s Followers" : "'s Following");
-        var list = $("followSheetList");
-        list.innerHTML = "<p class='bal-line'>Loading…</p>";
-        $("followSheet").classList.add("open");
-        if (window.location.protocol === "file:") { list.innerHTML = "<p class='bal-line'>Open the live app link to see this list.</p>"; return; }
-        fetch("/api/profile?name=" + encodeURIComponent(who) + "&viewer=" + encodeURIComponent(myName()))
-          .then(function(r){ return r.json(); }).then(function(d){
-            if (!d || !d.ok) { list.innerHTML = "<p class='bal-line'>Could not load.</p>"; return; }
-            var names = isF ? (d.followersList || []) : (d.followingList || []);
-            var dns = isF ? (d.followersDisplayNames || []) : (d.followingDisplayNames || []); // V115: parallel display names
-            $("followSheetTitle").textContent = (d.displayName || who) + (isF ? "'s Followers" : "'s Following"); // V115: display name title mein
-            list.innerHTML = "";
-            var head = document.createElement("div");
-            head.className = "v109-now";
-            head.innerHTML = '<button type="button" class="btn-cam" id="v114FlToggle" style="margin-bottom:.4rem">' + (isF ? "Show Following" : "Show Followers") + '</button>';
-            list.appendChild(head);
-            var tg = $("v114FlToggle");
-            if (tg) tg.addEventListener("click", function(){ openUserFollowList(who, isF ? "following" : "followers"); });
-            if (!names.length) { var em = document.createElement("p"); em.className = "bal-line"; em.textContent = "No " + (isF ? "followers" : "following") + " yet."; list.appendChild(em); return; }
-            names.forEach(function(n, i){
-              var row = document.createElement("div");
-              row.className = "follow-row";
-              row.textContent = dns[i] || n; // V115: display name
-              row.addEventListener("click", function(){ $("followSheet").classList.remove("open"); openUserMenu(n, dns[i] || n); });
-              list.appendChild(row);
-            });
-          }).catch(function(){ list.innerHTML = "<p class='bal-line'>Could not load — check your connection.</p>"; });
+        openProfileList(name, kind === "followers" ? "fans" : kind);
       }
-      $("statFollowersWrap").addEventListener("click", function(){ openFollowList("followers"); });
-      $("statFollowingWrap").addEventListener("click", function(){ openFollowList("following"); });
-      $("statFriendsWrap").addEventListener("click", function(){ openFollowList("friends"); });
+
+      /* ================= V134: viewed profile + list screen ================= */
+      function v134ApplyProfileMode(isOwn){ // V134: owner controls sirf apni profile par; visitor ko Follow/Message/Gift/Report
+        var own = !!isOwn;
+        function setDisp(id, show){ var el = $(id); if (el) el.style.display = show ? "" : "none"; }
+        setDisp("profileBellBtn", own);
+        setDisp("profileGearBtn", own);
+        setDisp("coverChangeBtn", own);
+        setDisp("changePhotoBtn", own);
+        setDisp("editProfileBtn", own);
+        var tabs = $("pfTabs"); if (tabs) tabs.style.display = own ? "" : "none";
+        var acc = $("pfTabAccount"); if (acc) acc.style.display = "none";
+        var prof = $("pfTabProfile"); if (prof) prof.style.display = "";
+        var wallet = $("walletCard"); if (wallet) wallet.style.display = own ? "" : "none";
+        document.querySelectorAll("#screen-profile .pf-shortcuts").forEach(function(el){ el.style.display = own ? "" : "none"; });
+        $("v134BackBtn").classList.toggle("show", !own);
+        $("v134VisitorActions").classList.toggle("show", !own);
+        if (own) { // apni profile par wapas — Profile tab on karein
+          document.querySelectorAll("#pfTabs .pf-tab").forEach(function(x){ var on = x.getAttribute("data-pftab") === "profile"; x.classList.toggle("on", on); x.setAttribute("aria-selected", on ? "true" : "false"); });
+        }
+      }
+      function openFullProfileScreen(name){ // V134: kisi bhi user ki poori profile screen (viewed mode) ya apni profile
+        if (!currentUser) return;
+        if (!name || String(name).toLowerCase() === myName().toLowerCase()) { viewedProfileName = null; v134ViewedData = null; v134ApplyProfileMode(true); showScreen("profile"); refreshProfile(); return; }
+        viewedProfileName = name;
+        v134ApplyProfileMode(false);
+        showScreen("profile");
+        v134LoadViewedProfile(name);
+      }
+      function v134LoadViewedProfile(name){ // V134: viewed profile ka data server se
+        fetch("/api/profile?name=" + encodeURIComponent(name) + "&viewer=" + encodeURIComponent(myName()))
+          .then(function(r){ return r.json(); }).then(function(d){
+            if (!d || !d.ok) { toast("Could not load profile."); return; }
+            if (viewedProfileName !== name) return;
+            v134ViewedData = d;
+            v134RenderViewedProfile(d);
+          }).catch(function(){ toast("Could not load profile — check connection."); });
+      }
+      function v134RenderViewedProfile(d){ // V134: wahi premium layout, us user ke asal data se
+        setAvatar($("profileAvatar"), d.avatar || "", (d.displayName || d.name || "?").charAt(0));
+        $("profileName").textContent = (d.displayName && d.displayName.trim()) ? d.displayName : d.name;
+        $("profileId").textContent = "ID: " + d.id;
+        $("profileBio").textContent = (d.bio && d.bio.trim()) ? d.bio : "Live, Laugh, and Be Happy... ❤️";
+        var loc = (d.locationOn && (d.city || d.country)) ? ((d.city ? d.city + ", " : "") + d.country) : "Location off";
+        $("profileLoc").textContent = loc;
+        var fl = (d.followersList || []).map(function(n){ return n.toLowerCase(); });
+        var mutual = (d.followingList || []).filter(function(n){ return fl.indexOf(n.toLowerCase()) !== -1; });
+        $("statFollowers").textContent = fmtFull(d.followers);
+        $("statFollowing").textContent = fmtFull(d.following);
+        $("statFriends").textContent = fmtFull((d.friends !== undefined) ? d.friends : mutual.length);
+        $("statLikes").textContent = fmtFull(d.likesReceived || 0);
+        $("levelBadge").textContent = "Lv." + d.level;
+        $("levelFill").style.width = (d.level >= 100 ? 100 : ((d.xp || 0) % 100)) + "%";
+        $("levelText").textContent = (d.xp || 0) + " XP · " + (d.level >= 100 ? "Max level reached" : (d.xpToNext + " XP to Level " + (d.level + 1)));
+        var _cov = $("profileCover");
+        if (d.cover) { _cov.style.backgroundImage = "url(" + d.cover + ")"; _cov.classList.add("has-img"); }
+        else { _cov.style.backgroundImage = ""; _cov.classList.remove("has-img"); }
+        var _ab = $("activeBadgeChip");
+        var _abMap = { level: "Lv." + d.level, host: "Host", fan100: "100+ Fans" };
+        if (d.activeBadge && _abMap[d.activeBadge]) { _ab.textContent = _abMap[d.activeBadge]; _ab.style.display = ""; }
+        else _ab.style.display = "none";
+        $("hostBadge").style.display = (d.livesHosted || 0) > 0 ? "" : "none";
+        var _vipActive = !!(d.vip && d.vip.status === "active");
+        var _vipOff = !!(window.__v97Config && window.__v97Config.features && window.__v97Config.features.vip === false);
+        var _vipShow = _vipActive && !_vipOff;
+        document.querySelectorAll(".pf-crown, .pf-mini-crown").forEach(function(el){ el.style.display = _vipShow ? "" : "none"; });
+        var _vb = $("vipBadgeBtn"); if (_vb) { _vb.style.display = _vipShow ? "" : "none"; if (_vipShow) { _vb.className = "pf-vip-badge " + (d.vip.badgeClass || "vip"); _vb.innerHTML = "<span style=\"font-size:1rem;line-height:1\">" + (d.vip.badge || "👑") + "</span> " + (d.vip.planName || "VIP"); } }
+        v134RenderGiftCards($("v134GiftCards"), d);
+        var fb = $("v134FollowBtn");
+        fb.textContent = d.isFollowing ? "✓ Following" : "＋ Follow";
+        fb.classList.toggle("following", !!d.isFollowing);
+      }
+      function openProfileList(ownerName, kind){ // V134: Friends/Following/Fans list screen kholein
+        if (!currentUser || !ownerName) return;
+        v134ListCtx = { owner: ownerName, kind: kind, rows: [], hidden: false };
+        $("v134ListTitle").textContent = kind === "friends" ? "Friends" : (kind === "following" ? "Following" : "Fans");
+        $("v134ListCount").textContent = "…";
+        $("v134ListSearch").value = "";
+        $("v134ListRows").innerHTML = "<p class='bal-line'>Loading…</p>";
+        showScreen("profile-list");
+        v134LoadProfileList();
+      }
+      function v134LoadProfileList(){ // V134: list server se (rows + count); search client-side
+        var ctx = v134ListCtx;
+        if (!ctx.owner) return;
+        fetch("/api/profile-lists?name=" + encodeURIComponent(ctx.owner) + "&viewer=" + encodeURIComponent(myName()) + "&list=" + encodeURIComponent(ctx.kind))
+          .then(function(r){ return r.json(); }).then(function(d){
+            if (v134ListCtx.owner !== ctx.owner || v134ListCtx.kind !== ctx.kind) return;
+            if (!d || !d.ok) { v134RenderListError("Could not load."); return; }
+            if (d.hidden) { ctx.hidden = true; ctx.rows = []; $("v134ListCount").textContent = "0"; $("v134ListRows").innerHTML = "<p class='bal-line v134-empty'>This account is private — lists are hidden.</p>"; return; }
+            ctx.hidden = false;
+            ctx.rows = d.rows || [];
+            $("v134ListCount").textContent = fmtFull(d.count || ctx.rows.length);
+            v134RenderListRows();
+          }).catch(function(){ v134RenderListError("Could not load — check your connection."); });
+      }
+      function v134RenderListError(msg){ // V134: error state + Retry
+        $("v134ListCount").textContent = "0";
+        var box = $("v134ListRows");
+        box.innerHTML = "";
+        var p = document.createElement("p"); p.className = "bal-line v134-empty"; p.textContent = msg; box.appendChild(p);
+        var b = document.createElement("button"); b.type = "button"; b.className = "v134-retry"; b.textContent = "Retry"; b.addEventListener("click", function(){ v134LoadProfileList(); }); box.appendChild(b);
+      }
+      function v134RenderListRows(){ // V134: rows + search filter + per-row permission controls
+        var ctx = v134ListCtx;
+        var box = $("v134ListRows");
+        var q = ($("v134ListSearch").value || "").trim().toLowerCase();
+        var rows = ctx.rows.filter(function(r){ return !q || (r.displayName || "").toLowerCase().indexOf(q) !== -1; });
+        var emptyMsg = ctx.kind === "friends" ? "No friends yet." : (ctx.kind === "following" ? "Not following anyone yet." : "No fans yet.");
+        if (!rows.length) { box.innerHTML = "<p class='bal-line v134-empty'>" + (q ? "No matches." : emptyMsg) + "</p>"; return; }
+        box.innerHTML = "";
+        var isOwner = ctx.owner && myName() && ctx.owner.toLowerCase() === myName().toLowerCase();
+        rows.forEach(function(r){
+          var row = document.createElement("div"); row.className = "v134-row";
+          var info = document.createElement("div"); info.className = "v134-row-info";
+          var av = document.createElement("span"); av.className = "v134-row-av";
+          if (r.avatar) { var im = document.createElement("img"); im.src = r.avatar; im.alt = ""; av.appendChild(im); }
+          else av.textContent = (r.displayName || r.name || "?").charAt(0);
+          var tx = document.createElement("div"); tx.className = "v134-row-text";
+          var nm = document.createElement("div"); nm.className = "v134-row-name"; nm.textContent = r.displayName || r.name;
+          var lv = document.createElement("span"); lv.className = "v134-row-lv"; lv.textContent = "Lv." + (r.level || 1); nm.appendChild(lv);
+          var id = document.createElement("div"); id.className = "v134-row-id"; id.textContent = "ID: " + (r.id === "" || r.id === null || r.id === undefined ? "—" : r.id);
+          tx.appendChild(nm); tx.appendChild(id);
+          info.appendChild(av); info.appendChild(tx);
+          info.addEventListener("click", function(){ openFullProfileScreen(r.name); });
+          row.appendChild(info);
+          if (!r.isSelf) {
+            if (isOwner) {
+              if (ctx.kind === "fans") {
+                var rm = document.createElement("button"); rm.type = "button"; rm.className = "v134-btn-remove"; rm.textContent = "Remove";
+                rm.addEventListener("click", function(){ v134RemoveFollower(r.name); });
+                row.appendChild(rm);
+              } else {
+                var uf = document.createElement("button"); uf.type = "button"; uf.className = "v134-btn-unfollow"; uf.textContent = "Unfollow";
+                uf.addEventListener("click", function(){ v134UnfollowFromList(r.name); });
+                row.appendChild(uf);
+              }
+            } else {
+              var fl = document.createElement("button"); fl.type = "button"; fl.className = "v134-btn-follow" + (r.isFollowing ? " following" : ""); fl.textContent = r.isFollowing ? "✓ Following" : "Follow";
+              fl.addEventListener("click", function(){ v134ToggleFollowRow(r.name, r.isFollowing); });
+              row.appendChild(fl);
+            }
+          }
+          box.appendChild(row);
+        });
+      }
+      function v134RefreshAfterListAction(){ // V134: har action ke baad counts server se taaza karein (local math nahi)
+        v134LoadProfileList();
+        if (viewedProfileName) v134LoadViewedProfile(viewedProfileName);
+        else refreshProfile();
+      }
+      function v134RemoveFollower(rowName){ // V134: apne Fans se hatayein (owner-only — button sirf own Fans list mein)
+        fetch("/api/remove-follower", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), follower: rowName }) })
+          .then(function(r){ return r.json(); }).then(function(d){
+            if (d && d.ok) { toast("Removed from your fans."); v134RefreshAfterListAction(); }
+            else toast(d && d.error ? d.error : "Could not remove.");
+          }).catch(function(){ toast("Could not remove — check connection."); });
+      }
+      function v134UnfollowFromList(rowName){ // V134: apni Following/Friends se unfollow (Friends se hatna bhi — mutuality toot-ti hai)
+        fetch("/api/unfollow", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), to: rowName }) })
+          .then(function(r){ return r.json(); }).then(function(d){
+            if (d && d.ok) { toast("Unfollowed."); v134RefreshAfterListAction(); }
+            else toast(d && d.error ? d.error : "Couldn't unfollow.");
+          }).catch(function(){ toast("Couldn't unfollow — check connection."); });
+      }
+      function v134ToggleFollowRow(rowName, isFollowing){ // V134: visitor apni follows manage kare (sirf apni taraf)
+        fetch(isFollowing ? "/api/unfollow" : "/api/follow", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), to: rowName }) })
+          .then(function(r){ return r.json(); }).then(function(d){
+            if (d && d.ok) { toast(isFollowing ? "Unfollowed." : "Following."); v134RefreshAfterListAction(); }
+            else toast(d && d.error ? d.error : "Couldn't update follow.");
+          }).catch(function(){ toast("Couldn't update follow — check connection."); });
+      }
+      $("statFollowersWrap").addEventListener("click", function(){ openProfileList(v134CurrentProfileName(), "fans"); }); // V134: Fans list (is waqt khuli profile ki)
+      $("statFollowingWrap").addEventListener("click", function(){ openProfileList(v134CurrentProfileName(), "following"); }); // V134
+      $("statFriendsWrap").addEventListener("click", function(){ openProfileList(v134CurrentProfileName(), "friends"); }); // V134
+      // V134: popup ke stats par click — us user ki list screen kholein (delegation; v114RenderCard innerHTML dobara banata hai)
+      $("ppStats").addEventListener("click", function(e){
+        var b = (e.target && e.target.closest) ? e.target.closest("[data-v134-list]") : null;
+        if (!b || !ppTarget) return;
+        var nm = ppTarget.name || "";
+        closeUserProfile();
+        openProfileList(nm, b.getAttribute("data-v134-list"));
+      });
+      // V134: viewed profile — back button + visitor actions (bind ek dafa, boot par)
+      $("v134BackBtn").addEventListener("click", function(){ viewedProfileName = null; v134ViewedData = null; v134ApplyProfileMode(true); showScreen("profile"); refreshProfile(); });
+      $("v134ListBackBtn").addEventListener("click", function(){ if (viewedProfileName) openFullProfileScreen(viewedProfileName); else { showScreen("profile"); refreshProfile(); } });
+      $("v134ListSearch").addEventListener("input", function(){ v134RenderListRows(); });
+      $("v134FollowBtn").addEventListener("click", function(){
+        if (!viewedProfileName) return;
+        var want = !(v134ViewedData && v134ViewedData.isFollowing);
+        fetch(want ? "/api/follow" : "/api/unfollow", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), to: viewedProfileName }) })
+          .then(function(r){ return r.json(); }).then(function(d){
+            if (d && d.ok) { toast(want ? "Following." : "Unfollowed."); v134LoadViewedProfile(viewedProfileName); }
+            else toast(d && d.error ? d.error : "Couldn't update follow.");
+          }).catch(function(){ toast("Couldn't update follow — check connection."); });
+      });
+      $("v134MsgBtn").addEventListener("click", function(){ if (viewedProfileName) v114OpenDM(viewedProfileName); });
+      $("v134GiftBtn").addEventListener("click", function(){
+        if (!viewedProfileName) return;
+        if (!currentRoomId) { toast("Join a live room to send gifts."); return; } // V134: gift sirf real live room mein (purana rule — gift tray live room mangta hai)
+        v114OpenGiftFor(viewedProfileName);
+      });
+      $("v134ReportBtn").addEventListener("click", function(){ if (viewedProfileName) v114OpenReport(viewedProfileName, (v134ViewedData && v134ViewedData.displayName) || viewedProfileName); });
 
       /* v15: Ranking — sab se zyada XP wale users. */
       function openRanking(){
@@ -9433,7 +9663,7 @@
 
       /* --- v73: Copy user ID --- */
       $("copyIdBtn").addEventListener("click", function(){
-        var id = (lastProfile && lastProfile.id) ? String(lastProfile.id) : ($("profileId").textContent || "").replace("ID:", "").trim();
+        var id = (viewedProfileName && v134ViewedData && v134ViewedData.id) ? String(v134ViewedData.id) : ((lastProfile && lastProfile.id) ? String(lastProfile.id) : ($("profileId").textContent || "").replace("ID:", "").trim()); // V134: viewed profile ki ID copy karein
         if (!id) { toast("ID not available yet."); return; }
         function done(){ toast("User ID copied: " + id); }
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(id).then(done, function(){ toast("ID: " + id); });
@@ -12901,9 +13131,9 @@
         setCoins(coins);
         $("giftTray").classList.add("open");
       }
-      function v114OpenFullProfile(name){ // V114: poori profile — us user ke followers/following list sheet mein (asal /api/profile data)
+      function v114OpenFullProfile(name){ // V134: poori profile screen (viewed mode) — pehle sirf followers list sheet khulti thi (quirk fix)
         closeUserProfile();
-        openUserFollowList(name, "followers");
+        openFullProfileScreen(name);
       }
       function openUserProfile(t){
         ppTarget = t;
@@ -12927,6 +13157,7 @@
         $("ppInfo").textContent = "ID: —";
         $("ppIdRow").style.display = "none";
         $("ppStats").style.display = "none"; $("ppStats").innerHTML = "";
+        $("ppGiftCards").style.display = "none"; $("ppGiftCards").innerHTML = ""; // V134: gift cards reset
         $("ppBio").style.display = "none"; $("ppBio").textContent = "";
         $("ppCountry").style.display = "none"; $("ppCountry").textContent = "";
         $("ppSeatInfo").style.display = "none"; $("ppSeatInfo").innerHTML = "";
@@ -12952,10 +13183,11 @@
             var idRow = $("ppIdRow"); idRow.style.display = "";
             $("ppIdText").textContent = "ID: " + d.id;
             var stats = $("ppStats"); stats.style.display = "";
-            stats.innerHTML = '<div class="v114-stat"><b>' + fmtFull(d.followers) + '</b><span>Followers</span></div>' +
-              '<div class="v114-stat"><b>' + fmtFull(d.following) + '</b><span>Following</span></div>' +
-              '<div class="v114-stat"><b>' + fmtFull(d.likesReceived || 0) + '</b><span>Likes</span></div>' +
+            stats.innerHTML = '<button type="button" class="v114-stat v134-stat-btn" data-v134-list="friends"><b>' + fmtFull(d.friends || 0) + '</b><span>Friends</span></button>' +
+              '<button type="button" class="v114-stat v134-stat-btn" data-v134-list="following"><b>' + fmtFull(d.following) + '</b><span>Following</span></button>' +
+              '<button type="button" class="v114-stat v134-stat-btn" data-v134-list="fans"><b>' + fmtFull(d.followers) + '</b><span>Fans</span></button>' +
               '<div class="v114-stat"><b>Lv.' + (d.level || 1) + '</b><span>Level</span></div>';
+            v134RenderGiftCards($("ppGiftCards"), d); // V134: Sending/Receiving cards (asal gift history)
             if (d.bio) { var bio = $("ppBio"); bio.style.display = ""; bio.textContent = d.bio; }
             if (d.locationOn && d.country) { var co = $("ppCountry"); co.style.display = ""; co.textContent = (v114FlagFor(d.country) ? v114FlagFor(d.country) + " " : "") + (d.city ? d.city + ", " : "") + d.country; }
             var followBtn = document.querySelector('#ppPrimary [data-v114-action="follow"]');
@@ -13011,7 +13243,7 @@
           if (t.isSelf) { // §5 guest apni profile — kabhi host controls nahi
             v114PrimaryBtn("edit-profile", "✎ Edit Profile", "", function(){ closeUserProfile(); openSheet("editProfileSheet"); });
             v114PrimaryBtn("my-gifts", "🎁 My Gifts", "", function(){ closeUserProfile(); openWallet("received"); });
-            v114PrimaryBtn("my-stats", "📊 My Statistics", "", function(){ closeUserProfile(); showScreen("profile"); });
+            v114PrimaryBtn("my-stats", "📊 My Statistics", "", function(){ closeUserProfile(); viewedProfileName = null; v134ViewedData = null; v134ApplyProfileMode(true); showScreen("profile"); refreshProfile(); }); // V134: apni profile (viewed reset)
             v114PrimaryBtn("my-wallet", "👛 My Wallet", "", function(){ closeUserProfile(); openWallet("recharge"); });
             v114PrimaryBtn("share-profile", "🔗 Share Profile", "gold", function(){
               var url = window.location.href;
@@ -13019,7 +13251,7 @@
               if (navigator.share) navigator.share({ title: "Chai Live — " + t.name, text: text, url: url }).catch(function(){});
               else v114CopyText(url, "Profile link copied.");
             });
-            v114PrimaryBtn("full-profile", "👤 View Full Profile", "", function(){ closeUserProfile(); showScreen("profile"); });
+            v114PrimaryBtn("full-profile", "👤 View Full Profile", "", function(){ closeUserProfile(); viewedProfileName = null; v134ViewedData = null; v134ApplyProfileMode(true); showScreen("profile"); refreshProfile(); }); // V134: apni profile (viewed reset)
             if (seatObj) v114PrimaryBtn("leave-seat", "🚪 Leave Seat", "danger wide", function(){ var s = connectSocket(); if (s && currentRoomId) s.emit("guest leave", { room: currentRoomId }); closeUserProfile(); toast("You left the seat."); });
             return;
           }
@@ -13033,7 +13265,11 @@
             var wantFollow = !(profileData && profileData.isFollowing);
             fetch(wantFollow ? "/api/follow" : "/api/unfollow", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: myName(), to: t.name }) })
               .then(function(r){ return r.json(); }).then(function(dd){
-                if (dd && dd.ok) { toast(wantFollow ? ("Following " + pubName(t.name, t.displayName)) : ("Unfollowed " + pubName(t.name, t.displayName))); if (profileData) profileData.isFollowing = wantFollow; v114RenderCard(); }
+                if (dd && dd.ok) {
+                  toast(wantFollow ? ("Following " + pubName(t.name, t.displayName)) : ("Unfollowed " + pubName(t.name, t.displayName)));
+                  // V134: counts server se taaza karein (local math nahi) — profile dobara fetch karein
+                  fetch("/api/profile?name=" + encodeURIComponent(t.name) + "&viewer=" + encodeURIComponent(myName())).then(function(r2){ return r2.json(); }).then(function(d2){ if (d2 && d2.ok && ppTarget === t) { profileData = d2; v114RenderCard(); } }).catch(function(){ if (profileData) { profileData.isFollowing = wantFollow; v114RenderCard(); } });
+                }
                 else toast(dd && dd.error ? dd.error : "Couldn't update follow.");
               }).catch(function(){ toast("Couldn't update follow — check connection."); });
           });
