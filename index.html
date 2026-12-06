@@ -783,6 +783,7 @@
       .pk-row-item { display: flex; align-items: center; gap: .6rem; padding: .5rem 0; border-bottom: 1px solid rgba(255,255,255,.1); }
       .pk-row-item .avatar { width: 34px; height: 34px; font-size: .9rem; }
       .room-view .room-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; background: #000; } /* V129 S3: contain -> cover — capture ab screen ke aspect par hota hai (startCamera/flipCamera: aspectRatio = window aspect), is liye cover bina crop/zoom ke bharta hai. V72 ka contain 9:16 capture ko 9:18-9:20 screen par letterbox karta tha (upar/neeche kaale bands — user ki complaint); cover + matching capture = full screen, natural proportions. */
+      #roomView:not(.audio-mode):not(.room-multi) .room-video { object-fit: contain; background: transparent; } /* V133: VIDEO room mein kabhi crop nahi — poora frame dikhe (original camera jaisa). 4:3 ho ya 9:16, contain poora frame dikhata hai; letterbox areas mein room theme dikhegi (kaali voids nahi — syncVideoBg). Multi tile cover hi rehta hai (uski tile chaudi hai, wahan cover theek hai). */
       .room-view .room-video.self { transform: scaleX(-1); } /* v64: host ki APNI preview mirror — phone selfie camera jaisi; viewers ko host seedha dikhta hai (remote stream par .self nahi lagta) */
       .room-view .room-video.show { display: block; }
       /* v20: Multi-guest tiles — host + 12 guests (V120) */
@@ -986,6 +987,8 @@
         position: absolute; bottom: 0; color: var(--brand);
         animation: rise 2.6s ease-out forwards; opacity: 0;
       }
+      #tapHearts { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; } /* V133: double-tap hearts tap point par */
+      .heart-fly.tap { bottom: auto; } /* V133: tap heart ki position inline top/left se — bottom:0 override */
       .heart-fly svg { width: 100%; height: 100%; display: block; }
       @keyframes rise {
         0% { transform: translateY(0) scale(.6) rotate(0deg); opacity: 0; }
@@ -4232,6 +4235,7 @@
         </div>
 
         <div class="hearts" id="hearts"></div>
+        <div id="tapHearts" aria-hidden="true"></div>
         <div class="gift-burst" id="giftBurst"><div class="inner" id="giftBurstInner"></div></div>
         <!-- V109: full-screen special gift effect (castle/yacht tier) + VIP entry effect -->
         <div id="giftFxOverlay" aria-hidden="true"><div class="fx-confetti" id="giftFxConfetti"></div><div class="fx-inner" id="giftFxInner"></div></div>
@@ -5054,7 +5058,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v132"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v133"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -5751,13 +5755,31 @@
       function applyRoomTheme(theme){
         var bg = $("roomBg"), th = $("roomBgTheme");
         var mode = room && room.data ? room.data.mode : "";
-        if (mode === 'video') { bg.style.display = "none"; th.style.display = "none"; return; } // v29: plain LIVE mein background nahi
+        if (mode === 'video') { syncVideoBg(); return; } // V133: video mein theme sirf contain letterbox ke peeche (syncVideoBg faisla karta hai — video chal raha ho to theme, warna chhupa) — v29 ka plain LIVE ab theme dikhata hai jab video chal raha ho
         var g = THEMES.find(function(t){ return t.id === theme; });
         if (g) { bg.style.display = "none"; th.style.background = g.css; th.style.display = "block"; } // v30 FIX: "" wapas CSS display:none par le jata tha — gradient kabhi dikhta hi nahi tha
         else { th.style.display = "none"; bg.src = coverSrc(theme); bg.style.display = "block"; }
       }
       function roomBgShow(){ var mode = room && room.data ? room.data.mode : ""; if (mode === 'video') { roomBgHide(); return; } if (themeIsGradient(currentTheme)) { $("roomBg").style.display = "none"; $("roomBgTheme").style.display = "block"; } else { $("roomBgTheme").style.display = "none"; $("roomBg").style.display = "block"; } } // v30 FIX: block, "" nahi
       function roomBgHide(){ $("roomBg").style.display = "none"; $("roomBgTheme").style.display = "none"; }
+      function syncVideoBg(){ // V133: video room mein contain ke letterbox areas mein room theme dikhe (kaali voids nahi) — sirf jab video dikh raha ho; camera off ho to theme chhupi rehti hai (DP background dikhta hai)
+        var rv = $("roomView"); if (!rv || rv.classList.contains("audio-mode") || rv.classList.contains("room-multi")) return;
+        var v = $("roomVideo");
+        var showing = !!(v && v.classList.contains("show") && v.srcObject && v.srcObject.getVideoTracks && v.srcObject.getVideoTracks().length > 0);
+        var bg = $("roomBg"), th = $("roomBgTheme");
+        if (!showing) { if (bg) bg.style.display = "none"; if (th) th.style.display = "none"; return; }
+        if (themeIsGradient(currentTheme)) { var g = THEMES.find(function(t){ return t.id === currentTheme; }); if (g && th) { th.style.background = g.css; th.style.display = "block"; } if (bg) bg.style.display = "none"; }
+        else { if (th) th.style.display = "none"; if (bg) { bg.src = coverSrc(currentTheme); bg.style.display = "block"; } }
+      }
+      function syncVideoFraming(){ // V133: asal track aspect naapein (capture ke baad) — contain CSS khud poora frame dikhata hai; yahan record + theme + diag
+        try {
+          var v = $("roomVideo");
+          var info = camTrackInfo();
+          if (v && info.tw && info.th) { v.dataset.trackAspect = (info.tw / info.th).toFixed(3); v.dataset.fullFrame = isVideoRoom() ? "1" : "0"; }
+        } catch(e){}
+        syncVideoBg();
+        syncCamDiag();
+      }
       function showRoomVideo(stream, muted){
         stopHostAudio(); // v34: video mein awaz roomVideo se aati hai — double na ho
         var v = $("roomVideo");
@@ -5777,6 +5799,7 @@
           v.play().catch(function(){});
         });
         syncHostStage(); // V125: stage overlay taaza (live video aayi — avatar chhupe, naam chip dikhe)
+        syncVideoFraming(); // V133: contain theme + track aspect record + diag
       }
       function playHostAudio(stream){ // v34: host ki awaz — audio room + camera-off mein roomVideo nahi chalta, is liye alag audio element
         var a = $("roomAudio"); if (!a || !stream) return;
@@ -5894,20 +5917,11 @@
           var v = filterSrcVideo;
           if (v.videoWidth) {
             var W = Math.min(v.videoWidth, 480), H; // V132: canvas cap 480 — probe sweep: 720-wide drawImage 5.8ms/call, 480-wide 2.6ms, 360-wide 1.7ms (VM); low-end phone par 720-wide frame budget kha jata hai = hang
-            if (camCropOn && camCropAspect > 0) { // V130: container aspect par CENTER-CROP — canvas ka aspect box ke barabar, is liye cover ko kuch kaatna nahi parta (na zoom, na upscale-beyond-track)
-              H = Math.round(W / camCropAspect);
-              var ta = v.videoWidth / v.videoHeight, sx = 0, sy = 0, sw = v.videoWidth, sh = v.videoHeight;
-              if (ta > camCropAspect) { sw = v.videoHeight * camCropAspect; sx = (v.videoWidth - sw) / 2; }
-              else if (ta < camCropAspect) { sh = v.videoWidth / camCropAspect; sy = (v.videoHeight - sh) / 2; }
-              if (filterCanvas.width !== W || filterCanvas.height !== H) { filterCanvas.width = W; filterCanvas.height = H; }
-              var _cf = CAM_FILTERS[camFilter] ? CAM_FILTERS[camFilter].css : "none"; if (filterCtx._v132f !== _cf) { filterCtx.filter = _cf; filterCtx._v132f = _cf; } // V132: har frame filter set karna kuch Android par pipeline flush karwata hai
-              filterCtx.drawImage(v, sx, sy, sw, sh, 0, 0, W, H);
-            } else {
-              H = Math.round(W * v.videoHeight / v.videoWidth);
-              if (filterCanvas.width !== W || filterCanvas.height !== H) { filterCanvas.width = W; filterCanvas.height = H; }
-              var _cf = CAM_FILTERS[camFilter] ? CAM_FILTERS[camFilter].css : "none"; if (filterCtx._v132f !== _cf) { filterCtx.filter = _cf; filterCtx._v132f = _cf; } // V132: har frame filter set karna kuch Android par pipeline flush karwata hai
-              filterCtx.drawImage(v, 0, 0, W, H);
-            }
+            /* V133: canvas hamesha POORA frame (crop BAND) — contain preview/viewer ko poora frame dikhata hai; crop karna zoom wapas lata. V130 ka center-crop branch hata diya. */
+            H = Math.round(W * v.videoHeight / v.videoWidth);
+            if (filterCanvas.width !== W || filterCanvas.height !== H) { filterCanvas.width = W; filterCanvas.height = H; }
+            var _cf = CAM_FILTERS[camFilter] ? CAM_FILTERS[camFilter].css : "none"; if (filterCtx._v132f !== _cf) { filterCtx.filter = _cf; filterCtx._v132f = _cf; } // V132: har frame filter set karna kuch Android par pipeline flush karwata hai
+            filterCtx.drawImage(v, 0, 0, W, H);
           }
         } catch(e){}
         filterRaf = requestAnimationFrame(filterLoop);
@@ -5954,7 +5968,8 @@
         var i = camTrackInfo();
         if (!i.tw || !i.th) return "Camera: off";
         var ta = (i.tw / i.th).toFixed(2), ca = (i.bw && i.bh) ? (i.bw / i.bh).toFixed(2) : "—";
-        var mode = camCropOn ? "canvas-crop" : (filterStream ? "filter" : ((i.tw / i.th) <= 0.65 ? "raw-portrait" : "raw-4:3")); // V132: raw ho to capture bhi batayein — portrait mila ya 4:3-only device
+        var mode = filterStream ? "filter" : ((i.tw / i.th) <= 0.65 ? "raw-portrait" : "raw-4:3"); // V133: canvas-crop BAND — kabhi crop nahi; raw ho to capture bhi batayein — portrait mila ya 4:3-only device
+        if (isVideoRoom()) mode += " · full-frame"; // V133: contain — poora frame dikhta hai
         return "Camera: " + i.tw + "×" + i.th + " (aspect " + ta + ") → box " + (i.bw || "—") + "×" + (i.bh || "—") + " (aspect " + ca + ") · " + mode + " · " + (i.facing === "environment" ? "Rear" : "Front");
       }
       function syncCamDiag(){ var el = $("ritCamDiag"); if (el) el.textContent = camDiagText(); }
@@ -5974,8 +5989,8 @@
         }
         return false;
       }
-      async function ensureCamFraming(){ // V132: portrait capture pehle, canvas SIRF color filter ke liye — natural par canvas BILKUL NAHI (probe: raw+cover ki framing canvas-crop jaisi hi hai, CPU 0; canvas 720x1600 ka drawImage low-end phone par frame budget kha jata hai = hang)
-        var t = rawVideoTrack(); if (!t) { camCropOn = false; syncCamDiag(); return; }
+      async function ensureCamFraming(){ // V133: contain = kabhi crop nahi — canvas SIRF color filter ke liye, aur canvas bhi POORA frame (crop band). Portrait capture ab bhi try karte hain (box zyada bhare, letterbox kam).
+        var t = rawVideoTrack(); if (!t) { camCropOn = false; syncVideoFraming(); return; }
         var ca = camContainerAspect();
         var info = camTrackInfo();
         var tAspect = (info.tw && info.th) ? info.tw / info.th : 0;
@@ -5984,18 +5999,17 @@
           try { await tryPortraitCapture(); } catch(e){}
           info = camTrackInfo(); tAspect = (info.tw && info.th) ? info.tw / info.th : 0; mismatch = tAspect ? Math.abs(tAspect - ca) : 1;
         }
-        var needCrop = mismatch > 0.03;
-        if (needCrop && camFilter !== "natural") {
-          camCropAspect = ca;
-          if (startFilterPipeline()) { camCropOn = true; var vt = currentVideoTrack(); if (vt) swapHostVideoTrack(vt); if (localStream) showRoomVideo(localStream, true); }
-          else { camCropOn = false; var raw0 = rawVideoTrack(); if (raw0) swapHostVideoTrack(raw0); var v0 = $("roomVideo"); if (localStream && !(v0 && v0.srcObject === localStream)) showRoomVideo(localStream, true); }
+        camCropOn = false; // V133: canvas crop BAND — contain poora frame dikhata hai, crop ki zaroorat hi nahi
+        if (camFilter !== "natural") { // filter on: canvas sirf rang ke liye (poora frame, crop nahi)
+          if (startFilterPipeline()) { var vt = currentVideoTrack(); if (vt) swapHostVideoTrack(vt); if (localStream) showRoomVideo(localStream, true); }
+          else { var raw0 = rawVideoTrack(); if (raw0) swapHostVideoTrack(raw0); var v0 = $("roomVideo"); if (localStream && !(v0 && v0.srcObject === localStream)) showRoomVideo(localStream, true); }
         } else {
-          /* V132 natural: canvas band, raw track + CSS cover (GPU crop, CPU 0). Preview pehle se raw ho to dobara attach nahi (flicker se bachein). */
-          if (camCropOn || filterStream) { stopFilterPipeline(); }
+          /* V133 natural: canvas band, raw track + CSS contain (GPU, CPU 0, poora frame). Preview pehle se raw ho to dobara attach nahi (flicker se bachein). */
+          if (filterStream) { stopFilterPipeline(); }
           var raw = rawVideoTrack(); if (raw) swapHostVideoTrack(raw);
           var v = $("roomVideo"); if (localStream && !(v && v.srcObject === localStream)) showRoomVideo(localStream, true);
         }
-        syncCamDiag();
+        syncVideoFraming();
       }
       function renderFilterGrid(){ // V127: 8 filter chips + Reset chip — sel = preview wala
         var g = $("filterGrid"); if (!g) return;
@@ -8097,13 +8111,71 @@
       }
       $("followBtn").addEventListener("click", doFollow);
       $("ritFollowBtn").addEventListener("click", doFollow); // v65: Room Info se bhi Follow karein
-      $("likeBtn").addEventListener("click", function(){
-        if (!room) return;
+      function sendLike(x, y){ // V133: like ka EK raasta — Like button (bina coords) aur double-tap (tap point) dono yahi bulate hain (count + hearts + socket emit, aik jaisa). Server 500ms rate limit se milane ke liye local throttle 600ms.
+        if (!room) return false;
+        if (room.isHost) return false; // host like nahi kar sakta (button usko dikhta hi nahi — v70)
+        var _now = Date.now();
+        if (_now - _lastLikeAt < 600) return false; // server 500ms se pehle wala like gira deta hai — local count server se aage na bhage
+        _lastLikeAt = _now;
         room.likes = (room.likes || 0) + 1;
         $("likeCount").textContent = fmt(room.likes);
-        flyHeart(); flyHeart();
+        if (typeof x === "number" && typeof y === "number") { flyHeartAt(x, y); flyHeartAt(x + rand(-16, 16), y + rand(-12, 12)); }
+        else { flyHeart(); flyHeart(); }
         var _ls = connectSocket(); if (_ls) _ls.emit("like", { room: myLiveRoomId || currentRoomId }); // v55: like par Room EXP +1
+        return true;
+      }
+      var _lastLikeAt = 0; // V133: sendLike throttle (server 500ms)
+      function flyHeartAt(x, y){ // V133: double-tap wali jagah par dil — tap point par spawn, upar tairta hai
+        var box = $("tapHearts"); if (!box) return;
+        var r = box.getBoundingClientRect(); if (!r.width || !r.height) return;
+        var h = document.createElement("span");
+        h.className = "heart-fly tap";
+        h.innerHTML = heartSVG;
+        var size = rand(20, 30);
+        h.style.width = size + "px"; h.style.height = size + "px";
+        h.style.left = Math.max(0, Math.min(r.width - size, x - r.left - size / 2)) + "px";
+        h.style.top = Math.max(0, Math.min(r.height - size, y - r.top - size / 2)) + "px";
+        h.style.color = pick(["#e8334d","#ff7d92","#f2b21b","#d63a9e"]);
+        box.appendChild(h);
+        setTimeout(function(){ h.remove(); }, 2700);
+      }
+      var _dtLastTap = 0, _dtLastX = 0, _dtLastY = 0; // V133: double-tap to Like — pehle tap ka waqt + jagah
+      var _dtFiredAt = 0; // V133: double-tap abhi fire hua — #roomVideo click handler ko batata hai ke profile/tile-menu dobara na khole (neeche dekhein)
+      function dtTapIsEmpty(t){ // V133: sirf KHAALI jagah (video / background / room container) — button, seat, panel, chat, header, controls kabhi nahi. Default DENY: allowlist mein na ho to like nahi.
+        if (!t || !t.closest) return false;
+        if (t.closest("#roomVideo")) return true; // video area — Video room full screen, Multi mein host tile
+        if (t.id === "roomBg" || t.id === "roomBgTheme") return true; // room background
+        if (t.classList && t.classList.contains("bg-shade")) return true;
+        if (t.id === "roomScroll" || t.id === "roomView") return true; // container ki khaali jagah (Audio/Multi mein #roomScroll ke gaps)
+        return false;
+      }
+      function dtAnyPanelOpen(){ // V133: koi tray/menu/sheet khula ho to double-tap like nahi (ghalti se like na ho jab user panel band kar raha ho)
+        try { return !!document.querySelector("#roomView .gift-tray.open, #roomView #sideMenu.open, #roomView #reactPicker.open, #roomView #tileMenu.open, #roomView #profilePop.open"); } catch(e){ return false; }
+      }
+      function dtOpenedByFirstTap(t){ // V133: Multi mein pehle tap ka click host profile (guest) ya tile menu khol deta hai jo doosre tap ki jagah ko dhak leta hai — doosra tap usi panel ke KHAALI hisse par ho to wohi double-tap hai. Panel ke andar koi button/input dabana like NAHI (woh panel ka kaam hai).
+        if (!t || !t.closest) return false;
+        if (!t.closest("#profilePop.open, #tileMenu.open")) return false;
+        if (t.closest("button, input, select, textarea, a, [role=button]")) return false;
+        return true;
+      }
+      $("roomView").addEventListener("pointerdown", function(e){ // V133: double-tap to Like — guest/viewer ONLY, teeno rooms. Sirf doosre tap par fire; single tap par koi delay ya rukawat nahi.
+        if (!room || room.isHost) return; // host like nahi kar sakta
+        if (!dtTapIsEmpty(e.target) && _dtLastTap === 0) return; // pehla tap sirf khaali jagah par record hota hai
+        var now = Date.now();
+        if (_dtLastTap !== 0 && now - _dtLastTap < 300 && Math.abs(e.clientX - _dtLastX) < 48 && Math.abs(e.clientY - _dtLastY) < 48 && (dtTapIsEmpty(e.target) || dtOpenedByFirstTap(e.target))) { // doosra tap — wahi jagah, 300ms ke andar (khaali jagah, ya pehle tap ne jo panel khola uska khaali hissa)
+          _dtLastTap = 0;
+          _dtFiredAt = now;
+          // V133: Multi mein pehle tap ka click host profile (guest) ya tile menu (host) khol deta hai — double-tap ka matlab like hai, is liye woh panel wapas band karein. Panel pehle tap ke waqt band tha (pehle tap ne dtAnyPanelOpen check kiya tha) — is liye yeh sirf pehle tap ka side effect undo karta hai, pehle se khula panel nahi.
+          try { if (typeof closeUserProfile === "function") closeUserProfile(); } catch (e) {}
+          try { if (typeof closeTileMenu === "function") closeTileMenu(); } catch (e) {}
+          sendLike(e.clientX, e.clientY);
+        } else {
+          if (dtAnyPanelOpen()) return; // pehla tap jab koi tray/menu/sheet khula ho: ignore karein (record bhi nahi — warna khule panel par double-tap like kar deta)
+          if (!dtTapIsEmpty(e.target)) return;
+          _dtLastTap = now; _dtLastX = e.clientX; _dtLastY = e.clientY;
+        }
       });
+      $("likeBtn").addEventListener("click", function(){ sendLike(); });
       $("chatForm").addEventListener("submit", function(e){
         e.preventDefault();
         if (!requireAccount()) return; // V76-new: guest chat nahi kar sakta
@@ -8559,6 +8631,8 @@
       $("camToggleBtn").addEventListener("click", function(){ if (room && room.isHost) setHostCam(!hostCamOn); }); // v23
       $("roomVideo").addEventListener("click", function(){ // v65: video par tap se camera seedha off NAHI hota (v62 wala hata diya) — Multi-Guest mein: host apni tile par Mic/Camera popup khole, guest host ki profile dekhe
         if (!room || !room.data || room.data.mode !== 'multi') return;
+        // V133: double-tap ka doosra click profile/menu dobara NA khole — pehle tap ne khola tha, double-tap ne band karke like kiya; single tap par koi delay nahi (yeh sirf fire ke 350ms ke andar rokta hai).
+        if (typeof _dtFiredAt !== "undefined" && Date.now() - _dtFiredAt < 350) return;
         if (room.isHost) { openTileMenu("host"); }
         else { openHostProfile(); }
       });
