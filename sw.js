@@ -1,6 +1,6 @@
 // Chai Live service worker — caches the app shell so the installed app
 // loads fast. API calls (/api/*) and socket.io traffic are NEVER cached.
-const CACHE_NAME = "chai-live-v129"; // V134: bump so the installed PWA picks up V134 on first reopen (V133's v128 cache would keep serving V133)
+const CACHE_NAME = "chai-live-v130"; // V135: bump so the installed PWA picks up V135 on first reopen (V134's v129 cache would keep serving V134)
 const SHELL = [
   "/",
   "/index.html",

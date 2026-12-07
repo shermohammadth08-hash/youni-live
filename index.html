@@ -784,6 +784,7 @@
       .pk-row-item .avatar { width: 34px; height: 34px; font-size: .9rem; }
       .room-view .room-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; background: #000; } /* V129 S3: contain -> cover — capture ab screen ke aspect par hota hai (startCamera/flipCamera: aspectRatio = window aspect), is liye cover bina crop/zoom ke bharta hai. V72 ka contain 9:16 capture ko 9:18-9:20 screen par letterbox karta tha (upar/neeche kaale bands — user ki complaint); cover + matching capture = full screen, natural proportions. */
       #roomView:not(.audio-mode):not(.room-multi) .room-video { object-fit: contain; background: transparent; } /* V133: VIDEO room mein kabhi crop nahi — poora frame dikhe (original camera jaisa). 4:3 ho ya 9:16, contain poora frame dikhata hai; letterbox areas mein room theme dikhegi (kaali voids nahi — syncVideoBg). Multi tile cover hi rehta hai (uski tile chaudi hai, wahan cover theek hai). */
+      #roomView.v135-cover:not(.audio-mode):not(.room-multi) .room-video { object-fit: cover; } /* V135: landscape track (Realme 1280x720) — GPU center portrait slice, band khatam; portrait track ho to contain (demo look). Multi tile apni cover rule se hi rehta hai; Audio mein camera hi nahi. */
       .room-view .room-video.self { transform: scaleX(-1); } /* v64: host ki APNI preview mirror — phone selfie camera jaisi; viewers ko host seedha dikhta hai (remote stream par .self nahi lagta) */
       .room-view .room-video.show { display: block; }
       /* v20: Multi-guest tiles — host + 12 guests (V120) */
@@ -5124,7 +5125,7 @@
       var liveHistory = [];
 
       /* ================= Helpers ================= */
-      var CLIENT_VERSION = "v134"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
+      var CLIENT_VERSION = "v135"; // V108: is build ka version — /api/version ko yahi bheja jata hai; har naye version mein bump karein.
       function $(id){ return document.getElementById(id); }
       function fmt(n){ return n >= 1000 ? (Math.round(n/100)/10).toString().replace(/\.0$/,"") + "K" : "" + n; }
       function fmtFull(n){ return n.toLocaleString("en-US"); }
@@ -5855,11 +5856,17 @@
         if (themeIsGradient(currentTheme)) { var g = THEMES.find(function(t){ return t.id === currentTheme; }); if (g && th) { th.style.background = g.css; th.style.display = "block"; } if (bg) bg.style.display = "none"; }
         else { if (th) th.style.display = "none"; if (bg) { bg.src = coverSrc(currentTheme); bg.style.display = "block"; } }
       }
-      function syncVideoFraming(){ // V133: asal track aspect naapein (capture ke baad) — contain CSS khud poora frame dikhata hai; yahan record + theme + diag
+      function syncVideoFraming(){ // V135: portrait track → contain (full frame, demo look); landscape track → GPU cover (center portrait slice — band khatam, canvas nahi); Multi tile hamesha cover (uski apni CSS rule)
         try {
           var v = $("roomVideo");
           var info = camTrackInfo();
-          if (v && info.tw && info.th) { v.dataset.trackAspect = (info.tw / info.th).toFixed(3); v.dataset.fullFrame = isVideoRoom() ? "1" : "0"; }
+          var ar = (info.tw && info.th) ? info.tw / info.th : 0;
+          var isVid = isVideoRoom();
+          var cover = isVid && ar > 0.75;
+          var rv = $("roomView");
+          if (rv) rv.classList.toggle("v135-cover", cover);
+          v135Fit = cover ? "cover" : "contain";
+          if (v && info.tw && info.th) { v.dataset.trackAspect = (info.tw / info.th).toFixed(3); v.dataset.fullFrame = isVid ? "1" : "0"; }
         } catch(e){}
         syncVideoBg();
         syncCamDiag();
@@ -5980,6 +5987,12 @@
       var camFilter = "natural";        // APPLIED filter (outgoing stream par)
       var camFilterPreview = "natural"; // SELECTED chip (preview only — Apply tak outgoing nahi badalta)
       var camFacing = "user";           // "user" = front camera (default) | "environment" = rear camera
+      var camPortraitAttempted = false; // V135: is track par portrait capture ki koshish hui?
+      var camPortraitGot = false;       // V135: portrait track mila?
+      var camPortraitFreshFor = null;   // V135: fresh-capture attempt kis track id par ho chuka (har track par sirf ek dafa — har ensureCamFraming par camera band/kholna nahi)
+      var camPortraitForTrack = null;   // V135: flags kis track ke liye hain (track badle to reset)
+      var camCapsAspect = null;         // V135: getCapabilities().aspectRatio {min,max} — record only, gate kabhi nahi
+      var v135Fit = "contain";          // V135: Video room mein asal fit (syncVideoFraming set karta hai)
       var camFlipping = false;
       var filterCanvas = null, filterCtx = null, filterSrcVideo = null, filterStream = null, filterRaf = 0;
       var camCropOn = false; // V130: canvas aspect-crop active — track ka aspect container se nahi milta (device 4:3/16:9 deta hai, screen 9:20 hai; cover phir sides kaat kar zoom kar deta hai)
@@ -6046,34 +6059,89 @@
         var t = rawVideoTrack(), s = null;
         try { if (t && t.getSettings) s = t.getSettings(); } catch(e){}
         var v = $("roomVideo");
-        return { tw: (s && s.width) || (v && v.videoWidth) || 0, th: (s && s.height) || (v && v.videoHeight) || 0, facing: (s && s.facingMode) || camFacing || "", vw: (v && v.videoWidth) || 0, vh: (v && v.videoHeight) || 0, bw: (v && v.clientWidth) || 0, bh: (v && v.clientHeight) || 0 };
+        return { tw: (s && s.width) || (v && v.videoWidth) || 0, th: (s && s.height) || (v && v.videoHeight) || 0, facing: (s && s.facingMode) || camFacing || "", vw: (v && v.videoWidth) || 0, vh: (v && v.videoHeight) || 0, bw: (v && v.clientWidth) || 0, bh: (v && v.clientHeight) || 0, capsMin: (camCapsAspect && camCapsAspect.min) || 0, capsMax: (camCapsAspect && camCapsAspect.max) || 0 }; // V135: capsMin/capsMax — getCapabilities().aspectRatio record (gate kabhi nahi)
       }
-      function camDiagText(){ // V130: Room Info sheet mein host ko asal camera numbers — phone par screenshot se prove hoga
+      function camDiagText(){ // V135: label buckets fixed (1.78 = raw-16:9, kabhi raw-4:3 nahi) + asal render fit (element/computed state se) + portrait attempt
         var i = camTrackInfo();
         if (!i.tw || !i.th) return "Camera: off";
         var ta = (i.tw / i.th).toFixed(2), ca = (i.bw && i.bh) ? (i.bw / i.bh).toFixed(2) : "—";
-        var mode = filterStream ? "filter" : ((i.tw / i.th) <= 0.65 ? "raw-portrait" : "raw-4:3"); // V133: canvas-crop BAND — kabhi crop nahi; raw ho to capture bhi batayein — portrait mila ya 4:3-only device
-        if (isVideoRoom()) mode += " · full-frame"; // V133: contain — poora frame dikhta hai
+        var ar = i.tw / i.th;
+        var mode;
+        if (filterStream) mode = "filter";
+        else if (ar <= 0.75) mode = "raw-portrait";
+        else if (ar <= 1.45) mode = "raw-4:3";
+        else if (ar <= 1.6) mode = "raw-3:2";
+        else mode = "raw-16:9";
+        var fit = "contain";
+        try { var rv = $("roomView"); if (rv && rv.classList.contains("v135-cover")) fit = "cover"; else { var vv = $("roomVideo"); if (vv) { var cs = null; try { cs = window.getComputedStyle(vv); } catch(e){} if (cs && cs.objectFit === "cover") fit = "cover"; } } } catch(e){}
+        mode += " · " + fit;
+        if (camPortraitAttempted) mode += " · portrait: " + (camPortraitGot ? "mil gaya" : "nahi mila");
         return "Camera: " + i.tw + "×" + i.th + " (aspect " + ta + ") → box " + (i.bw || "—") + "×" + (i.bh || "—") + " (aspect " + ca + ") · " + mode + " · " + (i.facing === "environment" ? "Rear" : "Front");
       }
       function syncCamDiag(){ var el = $("ritCamDiag"); if (el) el.textContent = camDiagText(); }
-      async function tryPortraitCapture(){ // V132: portrait capture — getCapabilities PEHLE (device portrait de sakta hai ya nahi), phir SIRF ideal (exact NAHI). V130 ki 5x exact ladder low-end HAL par har attempt par camera dobara configure karti thi (stall/freeze ka khatra) aur aksar sab fail hote the; ideal kabhi throw nahi karta, HAL qareeb-tareen size deta hai.
-        var t = rawVideoTrack(); if (!t || !t.applyConstraints) return false;
-        var info0 = camTrackInfo();
-        var a0 = (info0.tw && info0.th) ? info0.tw / info0.th : 0;
-        if (a0 && a0 <= 0.65) return true; // pehle se portrait (9:16 ya qareeb)
-        var caps = null;
-        try { caps = t.getCapabilities ? t.getCapabilities() : null; } catch(e){}
-        if (caps && caps.aspectRatio && caps.aspectRatio.min > 0.65) return false; // device portrait de hi nahi sakta (4:3-only) — bekaar koshish nahi
-        var tries = [ [720, 1280], [1080, 1920] ];
-        for (var k = 0; k < tries.length; k++) {
-          try { await t.applyConstraints({ width: { ideal: tries[k][0] }, height: { ideal: tries[k][1] } }); } catch(e){}
-          var info = camTrackInfo(); var a = (info.tw && info.th) ? info.tw / info.th : 0;
-          if (a && a <= 0.75) return true; // portrait (ya 3:4) mil gaya
+      async function v135RestoreCamera(){ // V135: lenient restore (V131 flip pattern) — exact → bare ideal → plain; sirf tab jab fresh capture fail ho
+        var reqs = [
+          { video: { facingMode: { exact: camFacing } }, audio: false },
+          { video: { facingMode: camFacing }, audio: false },
+          { video: true, audio: false }
+        ];
+        for (var ri = 0; ri < reqs.length; ri++) {
+          try {
+            var rs = await navigator.mediaDevices.getUserMedia(reqs[ri]);
+            var rt = (rs && rs.getVideoTracks) ? rs.getVideoTracks()[0] : null;
+            if (rt) {
+              if (localStream) { try { localStream.addTrack(rt); } catch(e){} }
+              if (filterSrcVideo && filterStream) { try { filterSrcVideo.srcObject = new MediaStream([rt]); } catch(e){} }
+              return true;
+            }
+          } catch(e){}
         }
         return false;
       }
-      async function ensureCamFraming(){ // V133: contain = kabhi crop nahi — canvas SIRF color filter ke liye, aur canvas bhi POORA frame (crop band). Portrait capture ab bhi try karte hain (box zyada bhare, letterbox kam).
+      async function tryPortraitCapture(){ // V135: portrait capture ladder — (1) live track par applyConstraints rungs (aspectRatio ideal + resizeMode crop-and-scale, kabhi exact nahi); (2) sirf ek dafa fresh capture (V131 pattern: purana track PEHLE stop + 120ms settle), fail ho to LENIENT restore — camera kabhi nahi khota. getCapabilities kabhi gate nahi (caps sirf record hote hain — low-end HAL galat/incomplete caps deta hai).
+        var t = rawVideoTrack(); if (!t || !t.applyConstraints) return false;
+        var tid = null; try { tid = t.id || null; } catch(e){}
+        if (camPortraitForTrack !== tid) { camPortraitForTrack = tid; camPortraitAttempted = false; camPortraitGot = false; camPortraitFreshFor = null; } // naya track → flags reset
+        var info0 = camTrackInfo();
+        var a0 = (info0.tw && info0.th) ? info0.tw / info0.th : 0;
+        if (a0 && a0 <= 0.75) { camPortraitAttempted = true; camPortraitGot = true; return true; } // pehle se portrait
+        camPortraitAttempted = true; camPortraitGot = false;
+        try { var caps = t.getCapabilities ? t.getCapabilities() : null; if (caps && caps.aspectRatio) camCapsAspect = { min: caps.aspectRatio.min, max: caps.aspectRatio.max }; } catch(e){} // V135: caps SIRF record — gate kabhi nahi
+        var rungs = [
+          { width: { ideal: 720 }, height: { ideal: 1280 }, aspectRatio: { ideal: 0.5625 }, resizeMode: "crop-and-scale" },
+          { width: { ideal: 480 }, height: { ideal: 854 }, aspectRatio: { ideal: 0.5625 }, resizeMode: "crop-and-scale" },
+          { width: { ideal: 360 }, height: { ideal: 640 }, aspectRatio: { ideal: 0.5625 }, resizeMode: "crop-and-scale" }
+        ];
+        for (var k = 0; k < rungs.length; k++) {
+          try { await t.applyConstraints(rungs[k]); } catch(e){}
+          var info = camTrackInfo(); var a = (info.tw && info.th) ? info.tw / info.th : 0;
+          if (a && a <= 0.75) { camPortraitGot = true; return true; }
+        }
+        if (camPortraitFreshFor === tid) return false; // fresh capture is track par ek dafa hi (har ensureCamFraming par dobara camera band/kholna nahi)
+        camPortraitFreshFor = tid;
+        var oldTrack = rawVideoTrack();
+        var nt = null, attached = false;
+        try {
+          if (oldTrack) { try { if (localStream) localStream.removeTrack(oldTrack); } catch(e){} try { oldTrack.stop(); } catch(e){} }
+          if (filterSrcVideo) { try { filterSrcVideo.srcObject = null; } catch(e){} }
+          await new Promise(function(res){ setTimeout(res, 120); });
+          var ns = await navigator.mediaDevices.getUserMedia({ video: { facingMode: camFacing, width: { ideal: 720 }, height: { ideal: 1280 }, aspectRatio: { ideal: 0.5625 }, resizeMode: "crop-and-scale" }, audio: false });
+          nt = (ns && ns.getVideoTracks) ? ns.getVideoTracks()[0] : null;
+          if (!nt) throw new Error("no-track");
+          if (localStream) { try { localStream.addTrack(nt); attached = true; } catch(e){} }
+          if (!attached) throw new Error("add-track-failed");
+          try { camPortraitForTrack = nt.id || null; } catch(e2){}
+          var info2 = camTrackInfo(); var a2 = (info2.tw && info2.th) ? info2.tw / info2.th : 0;
+          if (a2 && a2 <= 0.75) { camPortraitGot = true; return true; }
+          return false; // fresh capture bhi landscape — naya track kaam kar raha hai, wahi rehne do
+        } catch(e) {
+          if (nt && !attached) { try { nt.stop(); } catch(e3){} }
+          var restored = await v135RestoreCamera(); // lenient restore — camera kabhi nahi khota
+          if (!restored) { try { toast("Camera could not be restarted — please end live and go live again."); } catch(e4){} }
+          return false;
+        }
+      }
+      async function ensureCamFraming(){ // V135: portrait track ho to contain (full frame, demo look); landscape track ho to GPU cover (center portrait slice — band khatam). Canvas SIRF color filter ke liye, aur canvas bhi POORA frame (crop band). Portrait capture ladder tryPortraitCapture mein hai.
         var t = rawVideoTrack(); if (!t) { camCropOn = false; syncVideoFraming(); return; }
         var ca = camContainerAspect();
         var info = camTrackInfo();
